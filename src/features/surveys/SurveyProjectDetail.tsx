@@ -560,6 +560,30 @@ export function SurveyProjectDetail({
                   </section>
 
                   <AuditSummary value={selected.consent} label="Recorded consent" />
+                  {(review || selected.collector_id === userId) && (
+                    <form
+                      className={styles.decisionPanel}
+                      onSubmit={(e) => {
+                        e.preventDefault();
+                        const form = new FormData(e.currentTarget);
+                        act(
+                          () => rpc("withdraw_survey_consent", { p_response: selected.id, p_reason: get(form, "reason") || null }),
+                          "Consent withdrawal recorded in the consent ledger. Existing response is retained under retention policy.",
+                        );
+                      }}
+                    >
+                      <div>
+                        <h4>Withdraw consent</h4>
+                        <p className={styles.operationalCopy}>Records a withdrawal in the consent ledger if the subject/guardian withdraws. The existing response is not silently deleted; retention policy governs it.</p>
+                      </div>
+                      <Field label="Withdrawal reason (optional)">
+                        <input name="reason" maxLength={1000} />
+                      </Field>
+                      <div className={styles.detailActions}>
+                        <Button variant="secondary" disabled={busy}>Record consent withdrawal</Button>
+                      </div>
+                    </form>
+                  )}
                   <AuditSummary value={selected.identity_snapshot} label="Identity at collection / upgrade baseline" />
 
                   {review && selected.status === "submitted" && selected.collector_id !== userId && (
