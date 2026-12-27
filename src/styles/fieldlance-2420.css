@@ -172,3 +172,26 @@ body{background:var(--fl-canvas);color:var(--fl-text)}
  .sidebar nav .nav-item{min-height:44px}
  .sidebar .logout-secondary{min-height:44px}
 }
+
+/* Collapsible account area (2026-12-27): identity row is the toggle, the
+   account actions open as a popover above it, so the pinned footer stays
+   compact (~76px) and navigation keeps the freed height at short
+   viewports (700/800px). In the collapsed rail the popover flies out to
+   the side with labels visible. */
+.sidebar-footer{z-index:30}
+.sidebar .identity small{text-transform:none}
+.sidebar .account-toggle{width:100%;min-height:52px;padding:8px;border-radius:9px;text-align:left}
+.sidebar .account-toggle:hover{background:var(--fl-surface-muted,var(--fl-primary-soft))}
+.sidebar .identity-text{min-width:0;flex:1}
+.sidebar .account-chevron{display:flex;flex-shrink:0;color:var(--fl-text-muted)}
+.sidebar .account-menu{position:absolute;left:0;right:0;bottom:calc(100% + 6px);z-index:70;max-height:calc(100dvh - 120px);overflow-y:auto;padding:6px;background:var(--fl-surface);border:1px solid var(--fl-border);border-radius:12px;box-shadow:0 16px 40px rgb(15 23 42/.18)}
+.sidebar .account-menu .logout{width:100%;text-align:left;border-radius:8px}
+@media(min-width:801px){
+ .nav-collapsed .sidebar .identity-text,.nav-collapsed .sidebar .account-chevron{display:none}
+ .nav-collapsed .sidebar .account-menu{left:calc(100% + 10px);right:auto;bottom:0;width:248px}
+ .nav-collapsed .sidebar .account-menu .logout{justify-content:flex-start;padding:8px 12px}
+ .nav-collapsed .sidebar .account-menu .logout>span{display:inline}
+}
+@media(pointer:coarse){
+ .sidebar .account-toggle{min-height:56px}
+}

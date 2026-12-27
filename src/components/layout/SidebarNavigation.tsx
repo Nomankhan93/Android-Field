@@ -1,6 +1,6 @@
-import {useEffect, useState, type ComponentType} from 'react';
-import {ChevronDown} from 'lucide-react';
-import type {NavigationGroup} from '../../app/navigation';
+import {useEffect, useRef, useState, type ComponentType} from 'react';
+import {ChevronDown, ChevronUp, KeyRound, Lock, LogOut, MonitorSmartphone, Power} from 'lucide-react';
+import {readAccountActionsExpanded, saveAccountActionsExpanded, type NavigationGroup} from '../../app/navigation';
 
 type Props = {
   groups: NavigationGroup[];
@@ -39,4 +39,79 @@ export function SidebarNavigation({groups,items,page,label,onNavigate,unread}: P
       </section>;
     })}
   </nav>;
+}
+
+type AccountActionsProps = {
+  name: string;
+  detail: string;
+  initial: string;
+  securityOpen: boolean;
+  privacyOpen: boolean;
+  onSecurity: ()=>void;
+  onPrivacy: ()=>void;
+  onSignOut: ()=>void;
+  onSignOutOtherDevices: ()=>void;
+  onSignOutAllDevices: ()=>void;
+};
+
+/**
+ * Collapsible account area pinned to the sidebar footer. By default only
+ * the identity row shows; the account actions open as a popover above it
+ * (beside it in the collapsed icon rail, where labels stay visible), so
+ * the navigation keeps the freed height. Explicit toggle choices persist;
+ * Escape, outside click and choosing an action close it transiently and
+ * return focus to the identity toggle.
+ */
+export function AccountActionsMenu({name,detail,initial,securityOpen,privacyOpen,onSecurity,onPrivacy,onSignOut,onSignOutOtherDevices,onSignOutAllDevices}: AccountActionsProps) {
+  const [open,setOpen]=useState(readAccountActionsExpanded);
+  const footerRef=useRef<HTMLDivElement>(null);
+  const toggleRef=useRef<HTMLButtonElement>(null);
+  useEffect(()=>{
+    if(!open||typeof document==='undefined')return;
+    const onPointerDown=(event: PointerEvent)=>{
+      if(footerRef.current&&!footerRef.current.contains(event.target as Node))setOpen(false);
+    };
+    document.addEventListener('pointerdown',onPointerDown);
+    return ()=>document.removeEventListener('pointerdown',onPointerDown);
+  },[open]);
+  const toggle=()=>setOpen(old=>{saveAccountActionsExpanded(!old);return !old;});
+  const closeAndRefocus=()=>{setOpen(false);toggleRef.current?.focus();};
+  const choose=(action: ()=>void)=>()=>{closeAndRefocus();action();};
+  return <div className="sidebar-footer" ref={footerRef}
+    onKeyDown={event=>{if(event.key==='Escape'&&open){event.stopPropagation();closeAndRefocus();}}}>
+    {open&&<div className="account-actions account-menu" id="account-actions-panel" role="group" aria-label="Account">
+      <button type="button" className="logout" onClick={choose(onSecurity)} title="Security (MFA)" aria-label="Security (MFA)" aria-expanded={securityOpen}>
+        <KeyRound size={17} />
+        <span>Security (MFA)</span>
+      </button>
+      <button type="button" className="logout" onClick={choose(onPrivacy)} title="Privacy & consent" aria-label="Privacy & consent" aria-expanded={privacyOpen}>
+        <Lock size={17} />
+        <span>Privacy &amp; consent</span>
+      </button>
+      <div className="account-divider" aria-hidden="true" />
+      <button type="button" className="logout logout-primary" onClick={choose(onSignOut)} title="Sign out" aria-label="Sign out">
+        <LogOut size={17} />
+        <span>Sign out</span>
+      </button>
+      <button type="button" className="logout logout-secondary" onClick={choose(onSignOutOtherDevices)} title="Sign out other devices" aria-label="Sign out other devices">
+        <MonitorSmartphone size={15} />
+        <span>Sign out other devices</span>
+      </button>
+      <button type="button" className="logout logout-secondary logout-danger" onClick={choose(onSignOutAllDevices)} title="Sign out all devices" aria-label="Sign out all devices">
+        <Power size={15} />
+        <span>Sign out all devices</span>
+      </button>
+    </div>}
+    <button type="button" className="identity account-toggle" ref={toggleRef} onClick={toggle}
+      aria-expanded={open} aria-controls="account-actions-panel"
+      aria-label={`Account actions for ${name}, ${detail}`}
+      title={`${name} — ${detail}`}>
+      <span className="avatar" aria-hidden="true">{initial}</span>
+      <span className="identity-text">
+        <strong>{name}</strong>
+        <small>{detail}</small>
+      </span>
+      <span className="account-chevron" aria-hidden="true">{open?<ChevronDown size={16}/>:<ChevronUp size={16}/>}</span>
+    </button>
+  </div>;
 }
