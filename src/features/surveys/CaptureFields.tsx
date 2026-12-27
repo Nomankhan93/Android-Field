@@ -6,16 +6,33 @@ import type { Question } from "./model";
 import { stageAttachment, type LocalAttachment } from "./fieldAttachments";
 import { fieldRecords } from "./offlineSurveyStore";
 import styles from "./CaptureFields.module.css";
+import { captureQuarantineLabel, isCaptureReleased, isSurveyQuarantineUnavailable, SURVEY_QUARANTINE_UNAVAILABLE_MESSAGE, type QuarantineFields } from "../../lib/documentQuarantine";
 
 export function AttachmentView({ id }: { id: string }) {
   const [error, setError] = useState(""),
     [busy, setBusy] = useState(false),
-    [link, setLink] = useState("");
+    [link, setLink] = useState(""),
+    [meta, setMeta] = useState<Omit<QuarantineFields, "state"> | null>(null),
+    [metaUnavailable, setMetaUnavailable] = useState(false),
+    [reason, setReason] = useState("");
   useEffect(() => {
     if (!link) return;
     const timer = window.setTimeout(() => setLink(""), 55000);
     return () => window.clearTimeout(timer);
   }, [link]);
+  useEffect(() => {
+    let live = true;
+    void db!.from("survey_capture_files")
+      .select("scan_status,sha256_hash,hash_mismatch,scanner,scanned_at,quarantine_released_at,quarantine_release_reason")
+      .eq("id", id).maybeSingle()
+      .then((r) => {
+        if (!live) return;
+        if (r.error) { if (isSurveyQuarantineUnavailable(r.error)) setMetaUnavailable(true); return; }
+        if (r.data) setMeta(r.data);
+      });
+    return () => { live = false; };
+  }, [id]);
+  const released = metaUnavailable || !meta || isCaptureReleased(meta);
   async function view() {
     setBusy(true);
     setError("");
@@ -30,11 +47,39 @@ export function AttachmentView({ id }: { id: string }) {
       setBusy(false);
     }
   }
+  async function release() {
+    setBusy(true);
+    setError("");
+    try {
+      const result = await rpc("release_survey_capture_from_quarantine", { p_id: id, p_reason: reason }) as { released?: boolean; hash_mismatch?: boolean };
+      if (!result?.released) throw Error(result?.hash_mismatch ? "Hash mismatch flagged — release refused" : "Release refused");
+      setMeta((m) => m ? { ...m, scan_status: "manual_release", hash_mismatch: false, quarantine_release_reason: reason } : m);
+      setReason("");
+    } catch (e) {
+      setError(isSurveyQuarantineUnavailable(e) ? SURVEY_QUARANTINE_UNAVAILABLE_MESSAGE : (e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
   return (
     <span className={styles.attachmentView}>
-      <Button type="button" variant="secondary" disabled={busy} onClick={() => void view()}>
-        Prepare private attachment link
-      </Button>
+      {meta && <span>{captureQuarantineLabel(meta)}{meta.sha256_hash ? ` · sha256 ${meta.sha256_hash.slice(0, 12)}…` : ""}</span>}
+      {metaUnavailable && <span>{SURVEY_QUARANTINE_UNAVAILABLE_MESSAGE}</span>}
+      {released ? (
+        <Button type="button" variant="secondary" disabled={busy} onClick={() => void view()}>
+          Prepare private attachment link
+        </Button>
+      ) : (
+        <span>
+          <span>Download blocked until scan pass or reviewer manual release.</span>
+          <Field label="Manual release reason (reviewer only)">
+            <input value={reason} onChange={(e) => setReason(e.target.value)} minLength={5} maxLength={1000} placeholder="Why is this attachment safe to release?" />
+          </Field>
+          <Button type="button" variant="secondary" disabled={busy || reason.trim().length < 5} onClick={() => void release()}>
+            Release from quarantine
+          </Button>
+        </span>
+      )}
       {link && (
         <a href={link} target="_blank" rel="noopener noreferrer">
           Open attachment (expires in 60 seconds)

@@ -3,7 +3,8 @@ import type {Database,Json} from '../../lib/supabase/database.types';
 import {validateFile} from '../../lib/files/validateFile';
 import {fieldGeneration,assertFieldGeneration,assertOwner,getFieldRecord,fieldRecords,putFieldRecord,putFieldRecords,deleteFieldRecord,fieldInventory} from './offlineSurveyStore';
 import {resumeTus} from './tusUpload';
-export type LocalAttachment={id:string;project:string;question:string;filename:string;mime:string;size:number;consent:Json;url?:string;offset:number;state:'saved locally'|'uploading'|'uploaded'|'failed';error:string};
+import {sha256Hex,isSurveyQuarantineUnavailable} from '../../lib/documentQuarantine';
+export type LocalAttachment={sha256?:string;id:string;project:string;question:string;filename:string;mime:string;size:number;consent:Json;url?:string;offset:number;state:'saved locally'|'uploading'|'uploaded'|'failed';error:string};
 type SaveArgs=Database['public']['Functions']['save_survey_response']['Args'];
 const bytes64=(bytes:Uint8Array)=>{let s='';for(let i=0;i<bytes.length;i+=32768)s+=String.fromCharCode(...bytes.subarray(i,i+32768));return btoa(s)};
 const from64=(s:string)=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
@@ -19,7 +20,7 @@ export async function stageAttachment(owner:string,project:string,question:strin
  const existing=await fieldRecords<LocalAttachment>(owner,'attachment');
  if(existing.reduce((n,r)=>n+r.value.size,0)+file.size>50*1024*1024)throw Error('50 MiB device attachment limit reached. Sync and clean acknowledged copies first');
  const id=crypto.randomUUID(),bytes=new Uint8Array(await file.arrayBuffer());
- const metadata:LocalAttachment={id,project,question,filename:file.name,mime,size:file.size,consent,offset:0,state:'saved locally',error:''};
+ const metadata:LocalAttachment={id,project,question,filename:file.name,mime,size:file.size,consent,sha256:await sha256Hex(bytes),offset:0,state:'saved locally',error:''};
  assertFieldGeneration(owner,generation);await putFieldRecords(owner,[{kind:'attachment',key:id,value:metadata},{kind:'attachment-bytes',key:id,value:bytes64(bytes)}]);
  return `local-file:${id}`;
 }
@@ -31,8 +32,15 @@ export async function uploadAttachment(owner:string,id:string) {
  try{
    // Confirm acknowledged objects before trying another TUS URL.
    if(await rpc('offline_capture_upload_complete',{p_id:id})){file.state='uploaded';file.offset=file.size;file.error='';await save();return id}
-   await rpc('reserve_offline_capture_file',{p_id:id,p_project:file.project,p_question:file.question,p_filename:file.filename,p_mime:file.mime,p_size:file.size,p_consent:file.consent});
    const stored=await getFieldRecord<string>(owner,'attachment-bytes',id);if(!stored)throw Error('Encrypted attachment bytes are missing; retain the survey and recover the original file');
+   if(!file.sha256){file.sha256=await sha256Hex(from64(stored));await save()}
+   try{
+     await rpc('reserve_offline_capture_file',{p_id:id,p_project:file.project,p_question:file.question,p_filename:file.filename,p_mime:file.mime,p_size:file.size,p_consent:file.consent,p_sha256:file.sha256});
+   }catch(e){
+     // Hosted migration 00820 pending: previous signature, legacy flow.
+     if(!isSurveyQuarantineUnavailable(e))throw e;
+     await rpc('reserve_offline_capture_file',{p_id:id,p_project:file.project,p_question:file.question,p_filename:file.filename,p_mime:file.mime,p_size:file.size,p_consent:file.consent} as never);
+   }
    file.state='uploading';file.error='';await save();
    await resumeTus({endpoint:import.meta.env.VITE_SUPABASE_URL.replace(/\/$/,'')+'/storage/v1/upload/resumable',objectName:id,mime:file.mime,bytes:from64(stored),url:file.url,
      token:async()=>{await assertOwner(owner);const {data,error}=await db!.auth.getSession();if(error||!data.session||data.session.user.id!==owner)throw Error('Sign in as the attachment owner');return data.session.access_token},

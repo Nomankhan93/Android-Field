@@ -131,3 +131,26 @@ export async function verifyDownloadedHash(
   if (!isSha256Hex(doc.sha256_hash)) return "unpinned";
   return (await sha256Hex(data)) === doc.sha256_hash ? "match" : "mismatch";
 }
+
+/** Survey capture files (00820) have scan_status but no state column;
+ *  released = pass/manual_release/legacy, never on hash mismatch. */
+export function isCaptureReleased(doc: Omit<QuarantineFields, "state">): boolean {
+  if (doc.hash_mismatch) return false;
+  const st = scanStatusOf({ ...doc, state: "ready" });
+  return st === "pass" || st === "manual_release" || st === "legacy_unscanned";
+}
+export function captureQuarantineLabel(doc: Omit<QuarantineFields, "state">): string {
+  return quarantineLabel({ ...doc, state: isCaptureReleased(doc) ? "ready" : "quarantined" });
+}
+export const SURVEY_QUARANTINE_UNAVAILABLE_MESSAGE =
+  "Survey attachment quarantine is not active on the server yet " +
+  "(migration 20261013000820 pending — owner: supabase db push). " +
+  "Attachments follow the previous flow until it is applied.";
+export function isSurveyQuarantineUnavailable(error: unknown): boolean {
+  if (!error || typeof error !== "object") return false;
+  const e = error as { message?: string; code?: string };
+  if (e.code === "PGRST202" || e.code === "42883" || e.code === "42703") return true;
+  const m = (e.message || "").toLowerCase();
+  return (m.includes("reserve_offline_capture_file") || m.includes("release_survey_capture") || m.includes("withdraw_survey_consent"))
+    && (m.includes("does not exist") || m.includes("could not find") || m.includes("schema cache"));
+}

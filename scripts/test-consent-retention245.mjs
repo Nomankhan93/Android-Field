@@ -104,14 +104,18 @@ try {
     await assert.rejects(db.query('delete from public.consent_ledger'), /append-only/);
   });
 
-  await ok('beneficiary consent: worker records, org admin reads, other org/user cannot', async () => {
+  await ok('beneficiary consent: direct insert forged history denied (00820), org admin reads recorded row', async () => {
     const beneficiary = crypto.randomUUID();
     await as(ids.worker);
+    await assert.rejects(db.query(`insert into public.consent_ledger(subject_type,subject_id,organization_id,purpose,event_type,consent_version,capture_channel,actor_id)
+      values('beneficiary',$1,$2,'survey_participation','granted','project-consent-v3','survey_form',$3)`,
+      [beneficiary, org, ids.worker]), /row-level security/);
+    await assert.rejects(db.query(`insert into public.consent_ledger(subject_type,subject_id,purpose,event_type,consent_version,capture_channel,actor_id)
+      values('account',$1,'survey_participation','granted','v1','web',$1)`, [ids.worker]), /row-level security/);
+    await root();
     await db.query(`insert into public.consent_ledger(subject_type,subject_id,organization_id,purpose,event_type,consent_version,capture_channel,actor_id)
       values('beneficiary',$1,$2,'survey_participation','granted','project-consent-v3','survey_form',$3)`,
       [beneficiary, org, ids.worker]);
-    assert.equal((await rows('select id from public.consent_ledger where subject_id=$1', [beneficiary])).length, 0,
-      'recording worker must not gain read access');
     await as(ids.manager);
     assert.equal((await rows('select id from public.consent_ledger where subject_id=$1', [beneficiary])).length, 1);
     await as(ids.other);
