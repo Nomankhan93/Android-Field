@@ -13,7 +13,7 @@ import {
   workspacePageNeedsOrganizationDirectory,
   workspacePageNeedsMembershipDirectory,
 } from "./workspaceRefresh";
-import {SidebarNavigation} from "../components/layout/SidebarNavigation";
+import {AccountActionsMenu, SidebarNavigation} from "../components/layout/SidebarNavigation";
 import {FieldLanceBrand} from "../components/ui/FieldLanceBrand";
 import {WorkflowOverview} from "../components/ui/WorkflowOverview";
 import {Button, DataTable, MobileRecordCard, PageHeader} from "../components/ui/FieldLanceUI";
@@ -30,8 +30,6 @@ import {
   FolderKanban,
   FolderLock,
   LayoutTemplate,
-  Lock,
-  MonitorSmartphone,
   PanelLeftClose,
   Scale,
   UserSearch,
@@ -47,7 +45,6 @@ import {
   HeartHandshake,
   KeyRound,
   LayoutDashboard,
-  LogOut,
   MapPin,
   Menu,
   Plus,
@@ -1008,40 +1005,18 @@ export function Workspace({ session, openField }: { session: Session; openField:
           <strong>A network built on trust.</strong>
           <p>Your information. Clear permissions. Accountable decisions.</p>
         </div>}
-        <div className="sidebar-footer">
-        <div className="identity">
-          <span className="avatar" title={account.full_name || account.email}>
-            {(account.full_name || account.email)[0].toUpperCase()}
-          </span>
-          <div>
-            <strong>{account.full_name || "FieldLance member"}</strong>
-            <small>{account.email || currentWorkspaceLabel}</small>
-          </div>
-        </div>
-        <div className="account-actions" role="group" aria-label="Account">
-          <button className="logout" onClick={()=>setShowMfaPanel(v=>!v)} title="Security (MFA)" aria-label="Security (MFA)" aria-expanded={showMfaPanel}>
-            <KeyRound size={17} />
-            <span>Security (MFA)</span>
-          </button>
-          <button className="logout" onClick={()=>setShowPrivacyPanel(v=>!v)} title="Privacy & consent" aria-label="Privacy & consent" aria-expanded={showPrivacyPanel}>
-            <Lock size={17} />
-            <span>Privacy &amp; consent</span>
-          </button>
-          <div className="account-divider" aria-hidden="true" />
-          <button className="logout logout-primary" onClick={()=>void logout()} title="Sign out" aria-label="Sign out">
-            <LogOut size={17} />
-            <span>Sign out</span>
-          </button>
-          <button className="logout logout-secondary" onClick={()=>void signOutOtherDevices()} title="Sign out other devices" aria-label="Sign out other devices">
-            <MonitorSmartphone size={15} />
-            <span>Sign out other devices</span>
-          </button>
-          <button className="logout logout-secondary logout-danger" onClick={()=>{if(window.confirm("Sign out all devices, including this one?"))void logout('global');}} title="Sign out all devices" aria-label="Sign out all devices">
-            <LogOut size={15} />
-            <span>Sign out all devices</span>
-          </button>
-        </div>
-        </div>
+        <AccountActionsMenu
+          name={account.full_name || "FieldLance member"}
+          detail={account.email || currentWorkspaceLabel}
+          initial={(account.full_name || account.email)[0].toUpperCase()}
+          securityOpen={showMfaPanel}
+          privacyOpen={showPrivacyPanel}
+          onSecurity={()=>{setShowMfaPanel(v=>!v);if(menu){setMenu(false);requestAnimationFrame(()=>document.getElementById('navigation-toggle')?.focus());}}}
+          onPrivacy={()=>{setShowPrivacyPanel(v=>!v);if(menu){setMenu(false);requestAnimationFrame(()=>document.getElementById('navigation-toggle')?.focus());}}}
+          onSignOut={()=>void logout()}
+          onSignOutOtherDevices={()=>void signOutOtherDevices()}
+          onSignOutAllDevices={()=>{if(window.confirm("Sign out all devices, including this one?"))void logout('global');}}
+        />
       </aside>
       <main id="workspace-main">
         <Suspense fallback={<p role="status">Loading workspace…</p>}>

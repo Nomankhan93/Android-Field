@@ -170,3 +170,13 @@ export function readSidebarCollapsed(): boolean {
 export function saveSidebarCollapsed(collapsed: boolean) {
   try { localStorage.setItem('fieldlance-sidebar-collapsed', String(collapsed)); } catch { /* Optional preference. */ }
 }
+
+/** Account-actions menu in the sidebar footer: collapsed unless the user
+ *  explicitly expanded it with the identity toggle. Transient closes
+ *  (Escape, outside click, choosing an action) do not overwrite this. */
+export function readAccountActionsExpanded(): boolean {
+  try { return localStorage.getItem('fieldlance-account-actions-expanded') === 'true'; } catch { return false; }
+}
+export function saveAccountActionsExpanded(expanded: boolean) {
+  try { localStorage.setItem('fieldlance-account-actions-expanded', String(expanded)); } catch { /* Optional preference. */ }
+}

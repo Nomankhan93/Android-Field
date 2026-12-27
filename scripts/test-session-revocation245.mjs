@@ -46,8 +46,11 @@ await ok('failed revocation throws instead of silent success (negative)', async 
 
 await ok('AppShell wires others/global with confirmation, local stays default', () => {
   const shell = readFileSync('src/app/AppShell.tsx', 'utf8');
+  const layout = readFileSync('src/components/layout/SidebarNavigation.tsx', 'utf8');
   assert.match(shell, /revokeOtherSessions\(db!\)/);
-  assert.match(shell, /Sign out other devices/);
+  // Label lives in the collapsible account menu; AppShell wires the action.
+  assert.match(layout, /Sign out other devices/);
+  assert.match(shell, /onSignOutOtherDevices=\{\(\)=>void signOutOtherDevices\(\)\}/);
   assert.match(shell, /logout\('global'\)/);
   assert.match(shell, /async function logout\(scope: SignOutScope = 'local'\)/);
   assert.doesNotMatch(shell, /onClick=\{logout\}/);
