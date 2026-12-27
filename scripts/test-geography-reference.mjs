@@ -28,7 +28,7 @@ const denied = (fn, re) => assert.rejects(fn, re);
 
 try {
   await ok("reference migration seeds exactly seven Province/Territory roots", async () => {
-    const r = await rows("select name from public.geographies where parent_id is null and code like 'PKREF-%' order by code");
+    const r = await rows("select name from public.geographies where parent_id is null and kind='province' and code like 'PKREF-%' order by code");
     assert.equal(r.length, 7);
     const names = new Set(r.map((x) => x.name));
     for (const name of [
