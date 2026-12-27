@@ -8,7 +8,8 @@ import styles from "./GeographyManager.module.css";
 export function GeographyManager({ rows, refresh }: { rows: Geo[]; refresh: () => Promise<void> }) {
   const [editing, setEditing] = useState<Geo | null>(null), [kind, setKind] = useState("province"), [parent, setParent] = useState(""), [busy, setBusy] = useState(false), [error, setError] = useState(""), [filter, setFilter] = useState("");
   const rank = (k: string) => (k === "ward" ? 5 : levels.indexOf(k));
-  const filtered = useMemo(() => rows.filter(g => (g.name + " " + g.code).toLowerCase().includes(filter.toLowerCase())), [rows, filter]);
+  // The seeded country node is a system operating-area root, not admin-managed master data.
+  const filtered = useMemo(() => rows.filter(g => g.kind !== "country" && (g.name + " " + g.code).toLowerCase().includes(filter.toLowerCase())), [rows, filter]);
 
   async function save(e: FormEvent<HTMLFormElement>) {
     e.preventDefault(); setBusy(true); setError(""); const el = e.currentTarget, f = new FormData(el);

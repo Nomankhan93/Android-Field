@@ -1,5 +1,5 @@
 import {AreaSelector} from "../geography/AreaSelector";
-import {addOperatingArea,addOperatingAreaLabel,areaCaption,operatingAreaCandidate,selectableArea} from "../geography/areaSelection";
+import {addOperatingArea,addOperatingAreaLabel,operatingAreaCaption,operatingAreaCandidate,selectableArea,wholeAreaSaveError} from "../geography/areaSelection";
 import { useEffect, useState, type FormEvent } from "react";
 import { db, rpc } from "../../lib/supabase/client";
 import { geographyPath, type Geo } from "../geography/model";
@@ -82,7 +82,7 @@ export function OperationsForm({
       setMessage("Operating areas and programs saved.");
       setReload((n) => n + 1);
     } catch (e) {
-      setError((e as Error).message);
+      setError(wholeAreaSaveError((e as Error).message,areasToSave,geographies));
       setBusy(false);
     }
   }
@@ -105,11 +105,11 @@ export function OperationsForm({
       ) : editable ? (
         <form onSubmit={save}>
           <AreaSelector rows={geographies} value={candidate} onChange={setCandidate} title="Operating areas" disabled={!loaded||busy} operatingAreaOnly/>
-          <p>Choose District or a narrower area, then add it. You can keep areas from different provinces. Save operations to commit changes.</p>
+          <p>Choose a whole country, whole province, whole division, district or narrower area, then add it. You can keep areas from different provinces. Save operations to commit changes.</p>
           <button type="button" className="secondary" disabled={!canAdd||!loaded||busy} onClick={()=>{setSelected(old=>addOperatingArea(old,candidate,geographies));setCandidate(null)}}>{addOperatingAreaLabel(selected)}</button>
           {candidate&&candidateState.reason&&<p role="status">{candidateState.reason}</p>}
           <p role="status">{selected.length} / 100 areas selected</p>
-          <ul className="selected-operating-areas">{selected.map(id=><li key={id}><span>{areaCaption(id,geographies)}{!selectableArea(id,geographies)&&' (inactive or unavailable — retained)'}</span><button type="button" className="secondary" disabled={!loaded||busy} aria-label={'Remove '+areaCaption(id,geographies)} onClick={()=>setSelected(old=>old.filter(g=>g!==id))}>Remove</button></li>)}</ul>
+          <ul className="selected-operating-areas">{selected.map(id=><li key={id}><span>{operatingAreaCaption(id,geographies)}{!selectableArea(id,geographies)&&' (inactive or unavailable — retained)'}</span><button type="button" className="secondary" disabled={!loaded||busy} aria-label={'Remove '+operatingAreaCaption(id,geographies)} onClick={()=>setSelected(old=>old.filter(g=>g!==id))}>Remove</button></li>)}</ul>
           {!selected.length&&<p>No operating areas selected.</p>}
           <label className="field">
             Programs (one per line)

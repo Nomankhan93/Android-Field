@@ -21,6 +21,7 @@ docs/IMPLEMENTATION-2.41.6.md
 docs/IMPLEMENTATION-2.41.7.md
 docs/MOBILE-PRODUCTION-ACCEPTANCE-2.41.17.md
 docs/NAVIGATION-CAPABILITY-2.41.14.md
+docs/OPERATING-AREAS.md
 docs/PAYMENTS-AUDIT-2.18.1.md
 docs/PERMISSIONS.md
 docs/PHASE-1.3.md
@@ -985,6 +986,7 @@ supabase/migrations/20261013000770_consent_ledger_retention.sql
 supabase/migrations/20261013000780_document_quarantine.sql
 supabase/migrations/20261013000790_identity_lifecycle.sql
 supabase/migrations/20261013000800_public_rpc_abuse_limits.sql
+supabase/migrations/20261013000810_whole_country_province_division_operating_areas.sql
 supabase/snippets/.gitkeep
 tsconfig.json
 VALIDATION-2.43.1-B.md

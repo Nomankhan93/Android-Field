@@ -25,8 +25,9 @@ import { AreaSelector } from "../geography/AreaSelector";
 import {
   addOperatingArea,
   addOperatingAreaLabel,
-  areaCaption,
+  operatingAreaCaption,
   operatingAreaCandidate,
+  wholeAreaSaveError,
 } from "../geography/areaSelection";
 import type { Geo } from "../geography/model";
 import { Badge, Field, human } from "../../shared/ui/FormFields";
@@ -183,7 +184,7 @@ function OrganizationReview({
       <section className="ngo-review-card">
         <span className="eyebrow">OPERATING AREAS</span>
         <div className="ngo-review-tags">
-          {areas.length ? areas.map((id) => <span key={id}>{areaCaption(id, geographies)}</span>) : <em>No operating areas added.</em>}
+          {areas.length ? areas.map((id) => <span key={id}>{operatingAreaCaption(id, geographies)}</span>) : <em>No operating areas added.</em>}
         </div>
       </section>
       <section className="ngo-review-card">
@@ -732,9 +733,8 @@ export function PartnerNgoApplication({
   const highestReachable = editable ? (firstIncomplete === -1 ? 4 : firstIncomplete) : 4;
 
   // A valid pending selection is committed on Save draft and on
-  // Save & continue alike, so choosing a district and saving never
-  // silently drops it. Province/division candidates are not addable
-  // (district-or-narrower rule) and stay pending with a visible hint.
+  // Save & continue alike, so choosing an area (whole province, whole
+  // division, district or narrower) and saving never silently drops it.
   function commitCandidate() {
     const next = addOperatingArea(areas, candidate, geographies);
     if (next !== areas) {
@@ -748,13 +748,21 @@ export function PartnerNgoApplication({
     if (!application) return false;
     const areasToSave = commitCandidate();
     return runAction(
-      () => rpc("save_partner_ngo_application", {
-        p_id: application.id,
-        p_data: draft,
-        p_areas: areasToSave,
-        p_programs: programs,
-        p_version: application.version,
-      }),
+      async () => {
+        try {
+          await rpc("save_partner_ngo_application", {
+            p_id: application.id,
+            p_data: draft,
+            p_areas: areasToSave,
+            p_programs: programs,
+            p_version: application.version,
+          });
+        } catch (e) {
+          // Hosted RPC predating migration 20261013000810 rejects whole
+          // province/division areas; surface that clearly, never drop.
+          throw new Error(wholeAreaSaveError((e as Error).message, areasToSave, geographies));
+        }
+      },
       success,
     );
   }
@@ -816,9 +824,7 @@ export function PartnerNgoApplication({
     }
     if (step === 1 && addOperatingArea(areas, candidate, geographies).length === 0) {
       setError(
-        candidateState.status === "too-broad"
-          ? "Choose a district to add this area — province/division alone can't be added."
-          : "Add at least one operating area before continuing — choose a district or narrower area, then press Add this area.",
+        "Add at least one operating area before continuing — choose a whole country, whole province, whole division, district or narrower area, then press Add this area.",
       );
       return;
     }
@@ -1039,13 +1045,13 @@ export function PartnerNgoApplication({
           <div className="ngo-selected-areas">
             {areas.map((id) => (
               <div className="ngo-area-chip" key={id}>
-                <MapPin size={15}/><span>{areaCaption(id, geographies)}</span>
-                {editable && <button type="button" aria-label={`Remove ${areaCaption(id, geographies)}`} onClick={() => setAreas((old) => old.filter((x) => x !== id))}><X size={15}/></button>}
+                <MapPin size={15}/><span>{operatingAreaCaption(id, geographies)}</span>
+                {editable && <button type="button" aria-label={`Remove ${operatingAreaCaption(id, geographies)}`} onClick={() => setAreas((old) => old.filter((x) => x !== id))}><X size={15}/></button>}
               </div>
             ))}
           </div>
-          {!areas.length && <div className="ngo-empty-state"><MapPin size={24}/><strong>No operating areas added yet.</strong><span>Choose a district or narrower area above, then press Add this area.</span></div>}
-          {attempted.has(1) && !areasComplete && <small className="field-error">At least one operating area is required — choose a district or narrower area.</small>}
+          {!areas.length && <div className="ngo-empty-state"><MapPin size={24}/><strong>No operating areas added yet.</strong><span>Choose a whole country, whole province, whole division, district or narrower area above, then press Add this area.</span></div>}
+          {attempted.has(1) && !areasComplete && <small className="field-error">At least one operating area is required — choose a whole country, whole province, whole division, district or narrower area.</small>}
           {editable && <StepActions busy={busy} onBack={() => setStep(0)} onSave={() => void saveDraft()} onNext={() => void continueStep()} />}
         </section>
       )}
