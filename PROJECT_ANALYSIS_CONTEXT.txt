@@ -211,10 +211,10 @@ Existing migration filenames are immutable historical ordering identifiers. New 
 - 20261013000810_whole_country_province_division_operating_areas.sql
 
 ===== TEST / SOURCE INVENTORY =====
-Test scripts (scripts/test-*.mjs): 189
+Test scripts (scripts/test-*.mjs): 190
 TypeScript/TSX source files: 146
 Markdown docs: 433
-Inventory files (excluding local/build/temp/backup state): 999
+Inventory files (excluding local/build/temp/backup state): 1000
 
 ===== RELEASE COMMANDS =====
 npm run metadata:check

@@ -21,7 +21,22 @@ import {getMobileNavigation, getNavigationGroups, readSidebarCollapsed, saveSide
 import type { Session } from "@supabase/supabase-js";
 import {
   Activity,
+  Award,
+  BadgeCheck,
+  Briefcase,
+  ClipboardCheck,
+  Database as DatabaseIcon,
+  FileText,
+  FolderKanban,
+  FolderLock,
+  LayoutTemplate,
+  Lock,
+  MonitorSmartphone,
   PanelLeftClose,
+  Scale,
+  UserSearch,
+  UsersRound,
+  Wallet,
   PanelLeftOpen,
   ArrowRight,
   Bell,
@@ -129,14 +144,20 @@ function navigationIcon(page: string) {
   if (page === "Data sharing") return Share2;
   if (page === "Notifications" || page === "Invitations") return Bell;
   if (["Reports & Analytics", "Project funding", "Activity"].includes(page)) return Activity;
-  if ([
-    "Work experience", "Volunteers", "Project team", "Workforce marketplace", "Available Opportunities",
-    "My Applications", "My Assigned Surveys", "Workforce payables", "Memberships", "Recruitment",
-  ].includes(page)) return Users;
-  if ([
-    "Reputation & Certificates", "Private documents", "Survey projects", "Verification", "Project governance",
-    "Survey templates", "Canonical registry",
-  ].includes(page)) return ShieldCheck;
+  if (page === "Work experience" || page === "Reputation & Certificates") return Award;
+  if (page === "Available Opportunities") return Briefcase;
+  if (page === "My Applications") return FileText;
+  if (page === "My Assigned Surveys") return ClipboardCheck;
+  if (page === "Workforce payables") return Wallet;
+  if (page === "Recruitment" || page === "Workforce marketplace") return UserSearch;
+  if (page === "Project team") return UsersRound;
+  if (["Volunteers", "Memberships"].includes(page)) return Users;
+  if (page === "Private documents") return FolderLock;
+  if (page === "Survey projects") return FolderKanban;
+  if (page === "Verification") return BadgeCheck;
+  if (page === "Project governance") return Scale;
+  if (page === "Survey templates") return LayoutTemplate;
+  if (page === "Canonical registry") return DatabaseIcon;
   return LayoutDashboard;
 }
 
@@ -963,14 +984,16 @@ export function Workspace({ session, openField }: { session: Session; openField:
         <button type="button" className="rail-workspace" title={`Switch workspace: ${currentWorkspaceLabel}`} aria-label="Expand workspace selector" onClick={()=>{setCollapsed(false);saveSidebarCollapsed(false);requestAnimationFrame(()=>document.getElementById('scope')?.focus());}}><Building2 size={19}/></button>
         <div className="workspace-select">
           <label htmlFor="scope">WORKSPACE</label>
-          <select
-            id="scope"
-            value={scope}
-            onChange={(e) => void switchWorkspace(e.target.value)}
-          >
-            {scope === 'access' && <option value="access">Account access</option>}
-            {access.workspaces.map(w => <option key={w.id} value={w.id}>{w.label}</option>)}
-          </select>
+          {access.workspaces.length + (scope === 'access' ? 1 : 0) <= 1
+            ? <div className="workspace-static" id="scope">{currentWorkspaceLabel}</div>
+            : <select
+                id="scope"
+                value={scope}
+                onChange={(e) => void switchWorkspace(e.target.value)}
+              >
+                {scope === 'access' && <option value="access">Account access</option>}
+                {access.workspaces.map(w => <option key={w.id} value={w.id}>{w.label}</option>)}
+              </select>}
         </div>
         <details className="workspace-actions"><summary>Add workspace</summary>
           <button disabled={busy} onClick={() => void beginOnboarding('organization')}>Register an Organization</button>
@@ -980,40 +1003,45 @@ export function Workspace({ session, openField }: { session: Session; openField:
           groups={getNavigationGroups(onboardingWorkspace?'onboarding':accessWorkspace?'access':poem?'staff':organizationWorkspace?'organization':projectScope?'project':'personal', nav.map(([name])=>name))}
           items={nav} page={page} unread={unreadNotifications} onNavigate={change}
           label={name=>poem ? staffPageLabel(name) : organizationWorkspace ? organizationPageLabel(name) : workspacePageLabel(name, personalWorkspace)}/>
-        <div className="trust">
+        {!poem && <div className="trust">
           <ShieldCheck />
           <strong>A network built on trust.</strong>
           <p>Your information. Clear permissions. Accountable decisions.</p>
-        </div>
+        </div>}
+        <div className="sidebar-footer">
         <div className="identity">
           <span className="avatar" title={account.full_name || account.email}>
             {(account.full_name || account.email)[0].toUpperCase()}
           </span>
           <div>
             <strong>{account.full_name || "FieldLance member"}</strong>
-            <small>{currentWorkspaceLabel}</small>
+            <small>{account.email || currentWorkspaceLabel}</small>
           </div>
         </div>
-        <button className="logout" onClick={()=>void logout()} title="Sign out" aria-label="Sign out">
-          <LogOut size={17} />
-          <span>Sign out</span>
-        </button>
-        <button className="logout" onClick={()=>setShowMfaPanel(v=>!v)} title="Security (MFA)" aria-label="Security (MFA)" aria-expanded={showMfaPanel}>
-          <ShieldCheck size={17} />
-          <span>Security (MFA)</span>
-        </button>
-        <button className="logout" onClick={()=>setShowPrivacyPanel(v=>!v)} title="Privacy & consent" aria-label="Privacy & consent" aria-expanded={showPrivacyPanel}>
-          <ShieldCheck size={17} />
-          <span>Privacy &amp; consent</span>
-        </button>
-        <button className="logout" onClick={()=>void signOutOtherDevices()} title="Sign out other devices" aria-label="Sign out other devices">
-          <ShieldCheck size={17} />
-          <span>Sign out other devices</span>
-        </button>
-        <button className="logout" onClick={()=>{if(window.confirm("Sign out all devices, including this one?"))void logout('global');}} title="Sign out all devices" aria-label="Sign out all devices">
-          <LogOut size={17} />
-          <span>Sign out all devices</span>
-        </button>
+        <div className="account-actions" role="group" aria-label="Account">
+          <button className="logout" onClick={()=>setShowMfaPanel(v=>!v)} title="Security (MFA)" aria-label="Security (MFA)" aria-expanded={showMfaPanel}>
+            <KeyRound size={17} />
+            <span>Security (MFA)</span>
+          </button>
+          <button className="logout" onClick={()=>setShowPrivacyPanel(v=>!v)} title="Privacy & consent" aria-label="Privacy & consent" aria-expanded={showPrivacyPanel}>
+            <Lock size={17} />
+            <span>Privacy &amp; consent</span>
+          </button>
+          <div className="account-divider" aria-hidden="true" />
+          <button className="logout logout-primary" onClick={()=>void logout()} title="Sign out" aria-label="Sign out">
+            <LogOut size={17} />
+            <span>Sign out</span>
+          </button>
+          <button className="logout logout-secondary" onClick={()=>void signOutOtherDevices()} title="Sign out other devices" aria-label="Sign out other devices">
+            <MonitorSmartphone size={15} />
+            <span>Sign out other devices</span>
+          </button>
+          <button className="logout logout-secondary logout-danger" onClick={()=>{if(window.confirm("Sign out all devices, including this one?"))void logout('global');}} title="Sign out all devices" aria-label="Sign out all devices">
+            <LogOut size={15} />
+            <span>Sign out all devices</span>
+          </button>
+        </div>
+        </div>
       </aside>
       <main id="workspace-main">
         <Suspense fallback={<p role="status">Loading workspace…</p>}>

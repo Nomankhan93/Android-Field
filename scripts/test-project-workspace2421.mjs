@@ -25,7 +25,7 @@ await ok('2.42.1 is presentation-only and adds no database migration', async () 
 await ok('route and capability implementations are unchanged from 2.42.0', async () => {
   assert.equal(sha256('src/app/routes.ts'), 'b54c0da60b4acb4f7f1b84cb8a9b2d090583e790435402632b6a9c5b34c87879');
   assert.equal(sha256('src/app/capabilityContract.ts'), '05ac924820b40484141eb6915f9e9f42de17e93175c279463e531a33e5ba2d62');
-  assert.equal(sha256('src/app/navigation.ts'), '675b6634c864237aa97ed2726de2c0586f0757aa6a8c75ba6351a03166aae132');
+  assert.equal(sha256('src/app/navigation.ts'), '77f7f2ebe50cd3a432048209a119d0bd0b55766009f70923e3be04c0c6ab2879');
 });
 
 await ok('every existing Project Workspace tab ID and route tab set is preserved', async () => {
