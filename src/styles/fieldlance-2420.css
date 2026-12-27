@@ -157,3 +157,18 @@ body{background:var(--fl-canvas);color:var(--fl-text)}
 @media(max-width:639px){.action-dialog{padding:20px}.action-dialog-actions{flex-direction:column-reverse}.action-dialog-actions button{width:100%;min-height:48px}}
 
 @keyframes fieldlance-spin{to{transform:rotate(360deg)}}
+
+/* Sidebar minimal-fix package (2026-12-27 audit): pinned account footer,
+   regrouped account actions, single-workspace static label. */
+.sidebar .workspace-static{padding:4px 0 2px;color:var(--fl-text);font-size:13px;font-weight:700}
+.sidebar-footer{position:sticky;bottom:0;margin-top:auto;padding-top:10px;padding-bottom:2px;background:var(--fl-surface);border-top:1px solid var(--fl-border)}
+.sidebar .account-actions{display:flex;flex-direction:column}
+.sidebar .account-divider{height:1px;margin:6px 12px;background:var(--fl-border)}
+.sidebar .logout-secondary{min-height:34px;padding-top:4px;padding-bottom:4px;font-size:12px;opacity:.85}
+.sidebar .logout-danger:hover{background:var(--fl-danger-bg);color:var(--fl-danger)}
+.nav-collapsed .sidebar .trust{display:none}
+.nav-collapsed .sidebar-footer{padding-top:6px}
+@media(pointer:coarse){
+ .sidebar nav .nav-item{min-height:44px}
+ .sidebar .logout-secondary{min-height:44px}
+}

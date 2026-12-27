@@ -61,7 +61,7 @@ ok("work experience reuses the NGO-confirmable workflow from its separate sideba
   const iconNames = source.statements.filter(node => ts.isImportDeclaration(node) && node.moduleSpecifier.text === "lucide-react")
     .flatMap(node => node.importClause.namedBindings.elements.map(binding => binding.name.text));
   const resolveIcon = new Function(...iconNames, `${outputText}; return navigationIcon;`)(...iconNames.map(name => icons[name]));
-  assert.equal(resolveIcon("Work experience"), icons.Users);
+  assert.equal(resolveIcon("Work experience"), icons.Award); // distinct icon per sidebar audit F-6
   assert.match(experience, /Choose role/);
   assert.match(experience, /Other role/);
   assert.match(experience, /Work performed/);

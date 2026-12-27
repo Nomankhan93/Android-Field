@@ -21,7 +21,7 @@ const protectedHashes = new Map([
   ['src/features/maps/fieldMapViewState.ts', 'e4807349a52eb72525cf4c2714b33ddeef00ea716ef8aa0c3cf692367a61fa73'],
   ['src/app/routes.ts', 'b54c0da60b4acb4f7f1b84cb8a9b2d090583e790435402632b6a9c5b34c87879'],
   ['src/app/capabilityContract.ts', '05ac924820b40484141eb6915f9e9f42de17e93175c279463e531a33e5ba2d62'],
-  ['src/app/navigation.ts', '675b6634c864237aa97ed2726de2c0586f0757aa6a8c75ba6351a03166aae132'],
+  ['src/app/navigation.ts', '77f7f2ebe50cd3a432048209a119d0bd0b55766009f70923e3be04c0c6ab2879'],
   ['src/features/projects/ProjectWorkspace.tsx', 'f1edb171031d1d2e2d1f5c240470914384e0731ba317fbbe586f8ceaf9dbfdd8'],
   ['src/features/projects/workspacePermissions.ts', 'ab5ec24668bb14a01561610f16a008e1a819ff02fd1879ba268e49f207d99fd7'],
   ['src/features/projects/projectNavigation.ts', '4108763147b73ad7ddd969711d6b270270941cabfffca7c83c9da512b51104b7'],

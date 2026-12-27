@@ -18,9 +18,9 @@ const permissions = read('src/features/projects/workspacePermissions.ts');
 const migrations = readdirSync('supabase/migrations').filter(name => name.endsWith('.sql')).sort();
 
 const protectedHashes = {
-  'src/app/AppShell.tsx': 'ddbcb177ef0aaad4b103a1010640aaa6fc0393189ed4141da48662c46a977f46',
+  'src/app/AppShell.tsx': '4ee4d0a5a670b72a6ffbdfa3eba0c60bf5467a6094f30018355e1c0dfe593d3d',
   'src/app/routes.ts': 'b54c0da60b4acb4f7f1b84cb8a9b2d090583e790435402632b6a9c5b34c87879',
-  'src/app/navigation.ts': '675b6634c864237aa97ed2726de2c0586f0757aa6a8c75ba6351a03166aae132',
+  'src/app/navigation.ts': '77f7f2ebe50cd3a432048209a119d0bd0b55766009f70923e3be04c0c6ab2879',
   'src/app/capabilityContract.ts': '05ac924820b40484141eb6915f9e9f42de17e93175c279463e531a33e5ba2d62',
   'src/features/projects/ProjectWorkspace.tsx': 'f1edb171031d1d2e2d1f5c240470914384e0731ba317fbbe586f8ceaf9dbfdd8',
   'src/features/projects/workspacePermissions.ts': 'ab5ec24668bb14a01561610f16a008e1a819ff02fd1879ba268e49f207d99fd7',

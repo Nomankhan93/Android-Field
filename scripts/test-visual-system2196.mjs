@@ -43,10 +43,13 @@ ok('public signup offers Worker and Organization; login uses server-authorized w
   assert.match(intent,/poem-workspace-entry-intent/);
 });
 
-ok('navigation groups are centralized and include worker earnings recruitment and administration',()=>{
+ok('navigation groups are centralized per workspace and include worker earnings recruitment and administration',()=>{
+  // Dead legacy navigationGroups removed 2026-12-27 (sidebar audit F-5);
+  // presentation grouping now lives in workspaceGroups via getNavigationGroups.
   assert.equal(existsSync('src/app/navigation.ts'),true);
-  for(const label of ['Overview','Work & earnings','People & recruitment','Field operations','Administration']) assert.match(nav,new RegExp(`label: "${label.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')}"`));
-  for(const page of ['Available Opportunities','My Applications','My Assigned Surveys','Recruitment','E-Wallets & withdrawals','Withdrawal operations','Beneficiary cases','Assistance ledger']) assert.match(nav,new RegExp(`"${page.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')}"`));
+  assert.doesNotMatch(nav,/export const navigationGroups/);
+  for(const label of ['Overview','Find work','Field operations','Career','Organizations & people','Governance','System']) assert.match(nav,new RegExp(`label:'${label.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')}'`));
+  for(const page of ['Available Opportunities','My Applications','My Assigned Surveys','Recruitment','E-Wallets & withdrawals','Withdrawal operations','Beneficiary cases','Assistance ledger']) assert.match(nav,new RegExp(`'${page.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')}'`));
   assert.match(shell,/from "\.\/navigation"/);
 });
 
