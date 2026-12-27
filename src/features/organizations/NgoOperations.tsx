@@ -1,5 +1,5 @@
 import {AreaSelector} from "../geography/AreaSelector";
-import {addOperatingArea,areaCaption,selectableArea,operatingKinds} from "../geography/areaSelection";
+import {addOperatingArea,addOperatingAreaLabel,areaCaption,operatingAreaCandidate,selectableArea} from "../geography/areaSelection";
 import { useEffect, useState, type FormEvent } from "react";
 import { db, rpc } from "../../lib/supabase/client";
 import { geographyPath, type Geo } from "../geography/model";
@@ -62,13 +62,17 @@ export function OperationsForm({
   }, [orgId, reload]);
   async function save(e: FormEvent) {
     e.preventDefault();
+    // Commit a valid pending selection on save, same as the
+    // organization application, so it is never silently dropped.
+    const areasToSave=addOperatingArea(selected,candidate,geographies);
+    if(areasToSave!==selected){setSelected(areasToSave);setCandidate(null)}
     setBusy(true);
     setError("");
     setMessage("");
     try {
       await rpc("save_ngo_operations", {
         p_org: orgId,
-        p_areas: selected,
+        p_areas: areasToSave,
         p_programs: programs
           .split("\n")
           .map((p) => p.trim())
@@ -82,7 +86,8 @@ export function OperationsForm({
       setBusy(false);
     }
   }
-  const canAdd=Boolean(candidate&&selectableArea(candidate,geographies)&&operatingKinds.includes(geographies.find(g=>g.id===candidate)?.kind||'')&&!selected.includes(candidate)&&selected.length<100);
+  const candidateState=operatingAreaCandidate(selected,candidate,geographies);
+  const canAdd=candidateState.status==='addable';
   return (
     <section className="operations">
       <h3>Structured NGO operations</h3>
@@ -99,9 +104,10 @@ export function OperationsForm({
         <p>Loading…</p>
       ) : editable ? (
         <form onSubmit={save}>
-          <AreaSelector rows={geographies} value={candidate} onChange={setCandidate} title="Operating areas" disabled={!loaded||busy}/>
+          <AreaSelector rows={geographies} value={candidate} onChange={setCandidate} title="Operating areas" disabled={!loaded||busy} operatingAreaOnly/>
           <p>Choose District or a narrower area, then add it. You can keep areas from different provinces. Save operations to commit changes.</p>
-          <button type="button" className="secondary" disabled={!canAdd||!loaded||busy} onClick={()=>setSelected(old=>addOperatingArea(old,candidate,geographies))}>{candidate&&selected.includes(candidate)?'Area already added':'Add area'}</button>
+          <button type="button" className="secondary" disabled={!canAdd||!loaded||busy} onClick={()=>{setSelected(old=>addOperatingArea(old,candidate,geographies));setCandidate(null)}}>{addOperatingAreaLabel(selected)}</button>
+          {candidate&&candidateState.reason&&<p role="status">{candidateState.reason}</p>}
           <p role="status">{selected.length} / 100 areas selected</p>
           <ul className="selected-operating-areas">{selected.map(id=><li key={id}><span>{areaCaption(id,geographies)}{!selectableArea(id,geographies)&&' (inactive or unavailable — retained)'}</span><button type="button" className="secondary" disabled={!loaded||busy} aria-label={'Remove '+areaCaption(id,geographies)} onClick={()=>setSelected(old=>old.filter(g=>g!==id))}>Remove</button></li>)}</ul>
           {!selected.length&&<p>No operating areas selected.</p>}

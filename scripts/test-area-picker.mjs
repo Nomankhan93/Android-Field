@@ -15,5 +15,11 @@ test('skipped division hierarchy works',()=>assert(render('i').includes('Islamab
 test('inactive ancestors missing parents and cycles cannot be selected',()=>{assert(!h.selectableArea('offchild',rows));assert(!h.selectableArea('bad',rows));assert(!h.selectableArea('cycle',[g('cycle','cycle','district')]))});
 test('multi-area add preserves saved IDs and prevents duplicates',()=>{const old=['saved-inactive'];const a=h.addOperatingArea(old,'t',rows);assert.deepEqual(a,['saved-inactive','t']);assert.equal(h.addOperatingArea(a,'t',rows),a);assert.equal(h.addOperatingArea(old,'s',rows),old);assert.equal(h.addOperatingArea(old,'off',rows),old);assert(h.areaCaption('saved-inactive',rows).includes('saved-inactive'))});
 test('selection maximum retained',()=>{const old=Array.from({length:100},(_,i)=>String(i));assert.equal(h.addOperatingArea(old,'t',rows),old)});
+test('division and province candidates are too-broad with a visible reason',()=>{for(const id of ['div','s']){const state=h.operatingAreaCandidate([],id,rows);assert.equal(state.status,'too-broad');assert(state.reason.includes('Choose a district'));assert.equal(h.addOperatingArea([],id,rows).length,0)}});
+test('first-area label differs from subsequent label',()=>{assert.equal(h.addOperatingAreaLabel([]),'+ Add this area');assert.equal(h.addOperatingAreaLabel(['d']),'+ Add another area')});
+test('select district then save auto-commits without pressing Add',()=>{const committed=h.addOperatingArea([],h.operatingAreaCandidate([],'d',rows).status==='addable'?'d':null,rows);assert.deepEqual(committed,['d'])});
+test('duplicate candidate reports already-added reason',()=>{const state=h.operatingAreaCandidate(['d'],'d',rows);assert.equal(state.status,'duplicate');assert(state.reason.includes('already added'))});
+test('operating selector rewords division default and explains the rule',()=>{const html=renderToStaticMarkup(React.createElement(AreaSelector,{rows,value:'div',onChange(){},operatingAreaOnly:true}));assert(html.includes('Select a district'));assert(!html.includes('Whole Mirpurkhas'));assert(html.includes('cannot be added as operating areas'))});
+test('non-operating selector keeps whole-parent wording',()=>{assert(render('div').includes('Whole Mirpurkhas'))});
 console.log(count+' area picker scenarios passed');
 }finally{rmSync(dir,{recursive:true,force:true})}
