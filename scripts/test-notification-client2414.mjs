@@ -68,9 +68,10 @@ console.log('PASS linked task renders outside the queue, permits filter changes 
 const oldSession={id:'old-session',worker_id:'alice',assignment_id:'old-assignment',project_title:'Historic project',organization_name:'NGO',work_date:'2025-01-01',status:'approved',effective_check_in_at:'2025-01-01T08:00:00Z',effective_check_out_at:'2025-01-01T09:00:00Z',duration_minutes:60,check_in_accuracy_m:null,check_out_accuracy_m:null,check_in_latitude:null,check_in_longitude:null,check_out_latitude:null,check_out_longitude:null};
 const attendanceCalls=[];
 const focusManagement=load('src/components/system/focusManagement.ts');
+const useOverlayFocus=load('src/components/system/useOverlayFocus.ts',{'./focusManagement':focusManagement});
 const fieldLanceUI=load('src/components/ui/FieldLanceUI.tsx',{
- '../system/focusManagement':focusManagement,
- './ActionDialog':load('src/components/ui/ActionDialog.tsx',{'../system/focusManagement':focusManagement}),
+ '../system/useOverlayFocus':useOverlayFocus,
+ './ActionDialog':load('src/components/ui/ActionDialog.tsx',{'../system/useOverlayFocus':useOverlayFocus}),
  'lucide-react':icons,
 });
 const {AttendanceWorkspace}=load('src/features/workforce/AttendanceWorkspace.tsx',{

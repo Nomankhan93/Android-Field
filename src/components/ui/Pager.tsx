@@ -10,8 +10,9 @@ export function Pager({
   onChange: (n: number) => void;
 }) {
   return (
-    <div className="actions" aria-label="Pagination">
+    <div className="actions" role="group" aria-label="Pagination">
       <button
+        type="button"
         className="secondary"
         disabled={busy || page === 0}
         onClick={() => onChange(page - 1)}
@@ -20,6 +21,7 @@ export function Pager({
       </button>
       <span aria-live="polite">Page {page + 1}</span>
       <button
+        type="button"
         className="secondary"
         disabled={busy || !more}
         onClick={() => onChange(page + 1)}

@@ -190,9 +190,14 @@ ok('touched screens use shared form vocabulary without widening unrelated global
 ok('ActionDialog API and accessibility behavior stay compatible while presentation uses current targets', () => {
   for (const token of ['open','title','description','confirmLabel','cancelLabel','danger','reasonLabel','initialReason','minReasonLength','busy','onCancel','onConfirm']) assert.match(actionDialog, new RegExp(`\\b${token}\\b`));
   assert.match(actionDialog, /useId\(\)/);
-  assert.match(actionDialog, /trapFocus\(event, dialogRef\.current\)/);
-  assert.match(actionDialog, /event\.key === "Escape"/);
-  assert.match(actionDialog, /return \(\) => previous\?\.focus\?\.\(\)/);
+  assert.match(actionDialog, /useOverlayFocus\(/);
+  assert.match(actionDialog, /onKeyDown=\{onKeyDown\}/);
+  assert.match(actionDialog, /onMouseDown=\{onBackdropMouseDown\}/);
+  assert.match(actionDialog, /if \(submissionRef\.current\) return;/);
+  const overlayFocus = read('src/components/system/useOverlayFocus.ts');
+  assert.match(overlayFocus, /trapFocus\(event, ref\.current\)/);
+  assert.match(overlayFocus, /event\.key !== "Escape"/);
+  assert.match(overlayFocus, /opener\?\.focus\?\.\(\)/);
   assert.match(foundationCss, /\.action-dialog-actions button\{min-height:44px\}/);
   assert.match(foundationCss, /@media\(max-width:639px\).*\.action-dialog-actions button\{width:100%;min-height:48px\}/s);
   const dialogCss = foundationCss.slice(foundationCss.indexOf('.action-dialog-backdrop'), foundationCss.indexOf('@keyframes fieldlance-spin'));

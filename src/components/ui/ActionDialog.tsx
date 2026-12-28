@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState } from "react";
-import { trapFocus } from "../system/focusManagement";
+import { useOverlayFocus } from "../system/useOverlayFocus";
 
 export function ActionDialog({
   open,
@@ -29,47 +29,69 @@ export function ActionDialog({
   onConfirm: (reason: string) => void | Promise<void>;
 }) {
   const [reason, setReason] = useState(initialReason);
-  const dialogRef = useRef<HTMLElement>(null);
+  const [wasOpen, setWasOpen] = useState(open);
+  const [pending, setPending] = useState(false);
+  const submissionRef = useRef<object | null>(null);
   const cancelRef = useRef<HTMLButtonElement>(null);
   const reasonRef = useRef<HTMLTextAreaElement>(null);
   const titleId = useId();
   const descriptionId = useId();
-  const onCancelRef = useRef(onCancel);
-  onCancelRef.current = onCancel;
+  const working = busy || pending;
+  const { ref, onKeyDown, onBackdropMouseDown } = useOverlayFocus(
+    open,
+    () => { if (!working) onCancel(); },
+    () => (reasonLabel ? reasonRef.current : cancelRef.current),
+  );
+
+  // Each opening starts with a fresh reason. Typing is never wiped while the dialog stays open.
+  if (open !== wasOpen) {
+    setWasOpen(open);
+    if (open) setReason(initialReason);
+  }
 
   useEffect(() => {
     if (!open) return;
-    setReason(initialReason);
-    const previous = document.activeElement as HTMLElement | null;
-    requestAnimationFrame(() => (reasonLabel ? reasonRef.current : cancelRef.current)?.focus());
-    return () => previous?.focus?.();
-  }, [open, initialReason, reasonLabel]);
+    return () => {
+      submissionRef.current = null;
+      setPending(false);
+    };
+  }, [open]);
+
+  // Disabling the focused button drops focus to the page, so hold it on the dialog.
+  useEffect(() => {
+    if (open && working) ref.current?.focus();
+  }, [open, working, ref]);
+
+  // The ref blocks a second click even before the disabled state has rendered.
+  async function confirm() {
+    if (submissionRef.current) return;
+    const submission = (submissionRef.current = {});
+    setPending(true);
+    try {
+      await onConfirm(reason.trim());
+    } finally {
+      if (submissionRef.current === submission) {
+        submissionRef.current = null;
+        setPending(false);
+      }
+    }
+  }
 
   if (!open) return null;
-  const reasonRequired = Boolean(reasonLabel);
-  const valid = !reasonRequired || reason.trim().length >= minReasonLength;
+  const valid = !reasonLabel || reason.trim().length >= minReasonLength;
 
   return (
-    <div className="action-dialog-backdrop" role="presentation" onMouseDown={(event) => {
-      if (event.target === event.currentTarget && !busy) onCancel();
-    }}>
+    <div className="action-dialog-backdrop" role="presentation" onMouseDown={onBackdropMouseDown}>
       <section
-        ref={dialogRef}
+        ref={ref}
         className="action-dialog"
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
         aria-describedby={description ? descriptionId : undefined}
-        aria-busy={busy || undefined}
+        aria-busy={working || undefined}
         tabIndex={-1}
-        onKeyDown={(event) => {
-          if (event.key === "Escape" && !busy) {
-            event.preventDefault();
-            onCancelRef.current();
-            return;
-          }
-          trapFocus(event, dialogRef.current);
-        }}
+        onKeyDown={onKeyDown}
       >
         <div className="action-dialog-copy">
           <span className="eyebrow">CONFIRM ACTION</span>
@@ -85,14 +107,15 @@ export function ActionDialog({
               onChange={(event) => setReason(event.target.value)}
               minLength={minReasonLength}
               maxLength={2000}
+              readOnly={working}
               required
             />
           </label>
         )}
         <div className="action-dialog-actions">
-          <button ref={cancelRef} type="button" className="secondary" disabled={busy} onClick={onCancel}>{cancelLabel}</button>
-          <button type="button" className={danger ? "danger-action" : "primary"} disabled={busy || !valid} onClick={() => void onConfirm(reason.trim())}>
-            {busy ? "Please wait…" : confirmLabel}
+          <button ref={cancelRef} type="button" className="secondary" disabled={working} onClick={onCancel}>{cancelLabel}</button>
+          <button type="button" className={danger ? "danger-action" : "primary"} disabled={working || !valid} onClick={() => void confirm()}>
+            {working ? "Please wait…" : confirmLabel}
           </button>
         </div>
       </section>

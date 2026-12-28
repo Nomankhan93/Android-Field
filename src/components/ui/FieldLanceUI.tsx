@@ -11,7 +11,7 @@ import {
   type TextareaHTMLAttributes,
 } from "react";
 import { ChevronDown, MoreHorizontal, X } from "lucide-react";
-import { trapFocus } from "../system/focusManagement";
+import { useOverlayFocus } from "../system/useOverlayFocus";
 import { ActionDialog } from "./ActionDialog";
 
 export type ButtonVariant = "primary" | "secondary" | "tertiary" | "danger";
@@ -60,25 +60,57 @@ export function SectionHeader({ eyebrow, title, description, actions, className 
 }
 
 export function ActionMenu({ label = "More actions", children, className = "" }: { label?: string; children: ReactNode; className?: string }) {
-  return <details className={`fl-action-menu ${className}`.trim()}>
+  const ref = useRef<HTMLDetailsElement>(null);
+  useEffect(() => {
+    if (typeof document === "undefined") return;
+    const closeOnOutsidePress = (event: PointerEvent) => {
+      if (ref.current?.open && !ref.current.contains(event.target as Node)) ref.current.open = false;
+    };
+    document.addEventListener("pointerdown", closeOnOutsidePress);
+    return () => document.removeEventListener("pointerdown", closeOnOutsidePress);
+  }, []);
+  const onKeyDown = (event: KeyboardEvent<HTMLDetailsElement>) => {
+    const menu = event.currentTarget;
+    if (event.key !== "Escape" || !menu.open || event.defaultPrevented) return;
+    event.preventDefault();
+    event.stopPropagation();
+    menu.open = false;
+    menu.querySelector("summary")?.focus();
+  };
+  return <details ref={ref} onKeyDown={onKeyDown} className={`fl-action-menu ${className}`.trim()}>
     <summary aria-label={label} title={label}><MoreHorizontal size={18} /><span className="sr-only">{label}</span></summary>
     <div className="fl-action-menu-popover">{children}</div>
   </details>;
 }
 
-export function Field({ label, children, hint, error, required = false, className = "" }: {
+export function Field({ label, children, hint, error, required = false, className = "", labelId, messageId }: {
   label: ReactNode;
   children: ReactNode;
   hint?: ReactNode;
   error?: ReactNode;
   required?: boolean;
   className?: string;
+  labelId?: string;
+  messageId?: string;
 }) {
   return <label className={`fl-field ${error ? "has-error" : ""} ${className}`.trim()}>
-    <span className="fl-field-label">{label}{required && <span aria-hidden="true"> *</span>}</span>
+    <span className="fl-field-label" id={labelId}>{label}{required && <span aria-hidden="true"> *</span>}</span>
     {children}
-    {error ? <span className="fl-field-message fl-field-error" role="alert">{error}</span> : hint ? <span className="fl-field-message">{hint}</span> : null}
+    {error ? <span className="fl-field-message fl-field-error" id={messageId} role="alert">{error}</span> : hint ? <span className="fl-field-message" id={messageId}>{hint}</span> : null}
   </label>;
+}
+
+/** Keeps the control's name to its label, and reads the hint or error as its description. */
+function useFieldAria(props: { "aria-label"?: string; "aria-describedby"?: string }, hasMessage: boolean) {
+  const id = useId();
+  const labelId = `${id}-label`;
+  const messageId = `${id}-message`;
+  return {
+    labelId,
+    messageId,
+    labelledBy: props["aria-label"] ? undefined : labelId,
+    describedBy: [props["aria-describedby"], hasMessage && messageId].filter(Boolean).join(" ") || undefined,
+  };
 }
 
 export function Select({ label, hint, error, options, className = "", ...props }: SelectHTMLAttributes<HTMLSelectElement> & {
@@ -87,8 +119,9 @@ export function Select({ label, hint, error, options, className = "", ...props }
   error?: ReactNode;
   options?: readonly { value: string; label: string; disabled?: boolean }[];
 }) {
-  return <Field label={label} hint={hint} error={error} required={props.required}>
-    <select {...props} className={`fl-control ${className}`.trim()} aria-invalid={Boolean(error) || undefined}>
+  const aria = useFieldAria(props, Boolean(error || hint));
+  return <Field label={label} hint={hint} error={error} required={props.required} labelId={aria.labelId} messageId={aria.messageId}>
+    <select aria-labelledby={aria.labelledBy} {...props} className={`fl-control ${className}`.trim()} aria-describedby={aria.describedBy} aria-invalid={Boolean(error) || undefined}>
       {options?.map(option => <option key={option.value} value={option.value} disabled={option.disabled}>{option.label}</option>)}
       {props.children}
     </select>
@@ -100,8 +133,9 @@ export function Textarea({ label, hint, error, className = "", ...props }: Texta
   hint?: ReactNode;
   error?: ReactNode;
 }) {
-  return <Field label={label} hint={hint} error={error} required={props.required}>
-    <textarea {...props} className={`fl-control fl-textarea ${className}`.trim()} aria-invalid={Boolean(error) || undefined} />
+  const aria = useFieldAria(props, Boolean(error || hint));
+  return <Field label={label} hint={hint} error={error} required={props.required} labelId={aria.labelId} messageId={aria.messageId}>
+    <textarea aria-labelledby={aria.labelledBy} {...props} className={`fl-control fl-textarea ${className}`.trim()} aria-describedby={aria.describedBy} aria-invalid={Boolean(error) || undefined} />
   </Field>;
 }
 
@@ -217,8 +251,22 @@ export function Tabs<T extends string>({ items, activeId, onChange, label = "Sec
   label?: string;
   className?: string;
 }) {
-  return <div className={`fl-tabs ${className}`.trim()} role="tablist" aria-label={label}>
-    {items.map(item => <button key={item.id} type="button" role="tab" aria-selected={activeId === item.id} disabled={item.disabled} className={activeId === item.id ? "active" : ""} onClick={() => onChange(item.id)}>{item.label}</button>)}
+  const enabled = items.filter(item => !item.disabled);
+  // The list is one tab stop; the arrow, Home and End keys move between tabs.
+  const tabStop = (enabled.find(item => item.id === activeId) ?? enabled[0])?.id;
+  const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    const tabs = Array.from(event.currentTarget.querySelectorAll<HTMLButtonElement>('[role="tab"]:not(:disabled)'));
+    const index = tabs.indexOf(event.target as HTMLButtonElement);
+    const moves: Record<string, number> = { ArrowLeft: index - 1, ArrowRight: index + 1, Home: 0, End: tabs.length - 1 };
+    const move = moves[event.key];
+    if (index < 0 || move === undefined) return;
+    event.preventDefault();
+    const next = tabs[(move + tabs.length) % tabs.length];
+    next?.focus();
+    next?.click();
+  };
+  return <div className={`fl-tabs ${className}`.trim()} role="tablist" aria-label={label} onKeyDown={onKeyDown}>
+    {items.map(item => <button key={item.id} type="button" role="tab" tabIndex={item.id === tabStop ? 0 : -1} aria-selected={activeId === item.id} disabled={item.disabled} className={activeId === item.id ? "active" : ""} onClick={() => onChange(item.id)}>{item.label}</button>)}
   </div>;
 }
 
@@ -262,22 +310,6 @@ export function MobileSectionPicker<T extends string>({ groups, activeId, onChan
   return <label className={`fl-mobile-section-picker ${className}`.trim()}><span>{label}</span><div><select value={activeId} disabled={disabled} onChange={event => onChange(event.target.value as T)}>{groups.map(group => <optgroup key={group.label} label={group.label}>{group.items.map(item => <option key={item.id} value={item.id} disabled={item.disabled}>{item.label}</option>)}</optgroup>)}</select><ChevronDown size={17} aria-hidden="true" /></div></label>;
 }
 
-function useOverlayFocus(open: boolean, onClose: () => void) {
-  const ref = useRef<HTMLElement>(null);
-  const closeRef = useRef(onClose);
-  closeRef.current = onClose;
-  useEffect(() => {
-    if (!open) return;
-    const previous = document.activeElement as HTMLElement | null;
-    requestAnimationFrame(() => ref.current?.focus());
-    return () => previous?.focus?.();
-  }, [open]);
-  return { ref, onKeyDown: (event: KeyboardEvent<HTMLElement>) => {
-    if (event.key === "Escape") { event.preventDefault(); closeRef.current(); return; }
-    trapFocus(event, ref.current);
-  }};
-}
-
 export function Dialog({ open, title, description, children, actions, onClose, className = "" }: {
   open: boolean;
   title: ReactNode;
@@ -291,9 +323,9 @@ export function Dialog({ open, title, description, children, actions, onClose, c
   const descriptionId = useId();
   const focus = useOverlayFocus(open, onClose);
   if (!open) return null;
-  return <div className="fl-dialog-backdrop" role="presentation" onMouseDown={event => { if (event.target === event.currentTarget) onClose(); }}>
+  return <div className="fl-dialog-backdrop" role="presentation" onMouseDown={focus.onBackdropMouseDown}>
     <section ref={focus.ref} tabIndex={-1} onKeyDown={focus.onKeyDown} role="dialog" aria-modal="true" aria-labelledby={titleId} aria-describedby={description ? descriptionId : undefined} className={`fl-dialog ${className}`.trim()}>
-      <div className="fl-dialog-heading"><div><h2 id={titleId}>{title}</h2>{description && <p id={descriptionId}>{description}</p>}</div><IconButton label="Close dialog" onClick={onClose}><X size={18} /></IconButton></div>
+      <div className="fl-dialog-heading"><div><h2 id={titleId}>{title}</h2>{description && <p id={descriptionId}>{description}</p>}</div><IconButton type="button" label="Close dialog" onClick={onClose}><X size={18} /></IconButton></div>
       {children && <div className="fl-dialog-content">{children}</div>}
       {actions && <div className="fl-dialog-actions">{actions}</div>}
     </section>
@@ -312,14 +344,14 @@ export function Drawer({ open, title, children, onClose, side = "left", classNam
   const titleId = useId();
   const focus = useOverlayFocus(open, onClose);
   if (!open) return null;
-  return <div className="fl-overlay-backdrop" role="presentation" onMouseDown={event => { if (event.target === event.currentTarget) onClose(); }}><aside ref={focus.ref} tabIndex={-1} onKeyDown={focus.onKeyDown} role="dialog" aria-modal="true" aria-labelledby={titleId} className={`fl-drawer fl-drawer-${side} ${className}`.trim()}><div className="fl-overlay-heading"><h2 id={titleId}>{title}</h2><IconButton label="Close drawer" onClick={onClose}><X size={18}/></IconButton></div>{children}</aside></div>;
+  return <div className="fl-overlay-backdrop" role="presentation" onMouseDown={focus.onBackdropMouseDown}><aside ref={focus.ref} tabIndex={-1} onKeyDown={focus.onKeyDown} role="dialog" aria-modal="true" aria-labelledby={titleId} className={`fl-drawer fl-drawer-${side} ${className}`.trim()}><div className="fl-overlay-heading"><h2 id={titleId}>{title}</h2><IconButton type="button" label="Close drawer" onClick={onClose}><X size={18}/></IconButton></div>{children}</aside></div>;
 }
 
 export function BottomSheet({ open, title, children, onClose, className = "" }: { open: boolean; title: ReactNode; children: ReactNode; onClose: () => void; className?: string }) {
   const titleId = useId();
   const focus = useOverlayFocus(open, onClose);
   if (!open) return null;
-  return <div className="fl-overlay-backdrop fl-bottom-sheet-backdrop" role="presentation" onMouseDown={event => { if (event.target === event.currentTarget) onClose(); }}><section ref={focus.ref} tabIndex={-1} onKeyDown={focus.onKeyDown} role="dialog" aria-modal="true" aria-labelledby={titleId} className={`fl-bottom-sheet ${className}`.trim()}><div className="fl-bottom-sheet-handle" aria-hidden="true"/><div className="fl-overlay-heading"><h2 id={titleId}>{title}</h2><IconButton label="Close sheet" onClick={onClose}><X size={18}/></IconButton></div>{children}</section></div>;
+  return <div className="fl-overlay-backdrop fl-bottom-sheet-backdrop" role="presentation" onMouseDown={focus.onBackdropMouseDown}><section ref={focus.ref} tabIndex={-1} onKeyDown={focus.onKeyDown} role="dialog" aria-modal="true" aria-labelledby={titleId} className={`fl-bottom-sheet ${className}`.trim()}><div className="fl-bottom-sheet-handle" aria-hidden="true"/><div className="fl-overlay-heading"><h2 id={titleId}>{title}</h2><IconButton type="button" label="Close sheet" onClick={onClose}><X size={18}/></IconButton></div>{children}</section></div>;
 }
 
 export function StickyActionBar({ children, className = "" }: { children: ReactNode; className?: string }) {
