@@ -45,6 +45,24 @@ await ok('rendered navigation has accessible names active indication and notific
   assert.match(html,/aria-label="Main navigation"/);assert.match(html,/aria-label="Updates, 5 unread"/);assert.match(html,/aria-current="page"/);assert.match(html,/title="Updates"/);assert.match(html,/aria-controls="sidebar-group-0"/);
  }finally{await server.close()}
 });
+await ok('account menu aria-controls never dangles and panel toggles name their panels',async()=>{
+ const {createServer}=await import('vite');const React=await import('react');const {renderToStaticMarkup}=await import('react-dom/server');
+ const server=await createServer({optimizeDeps:{noDiscovery:true,include:[]},server:{middlewareMode:true},appType:'custom'});
+ const props={name:'Test User',detail:'test@example.com',initial:'T',securityOpen:true,privacyOpen:false,onSecurity:()=>{},onPrivacy:()=>{},onSignOut:()=>{},onSignOutOtherDevices:()=>{},onSignOutAllDevices:()=>{}};
+ try{
+  const {AccountActionsMenu}=await server.ssrLoadModule('/src/components/layout/SidebarNavigation.tsx');
+  globalThis.localStorage={getItem:()=>null,setItem:()=>{}};
+  const closed=renderToStaticMarkup(React.createElement(AccountActionsMenu,props));
+  assert.match(closed,/aria-expanded="false"/);assert.doesNotMatch(closed,/aria-controls=/);assert.doesNotMatch(closed,/account-actions-panel/);
+  globalThis.localStorage={getItem:k=>k==='fieldlance-account-actions-expanded'?'true':null,setItem:()=>{}};
+  const open=renderToStaticMarkup(React.createElement(AccountActionsMenu,props));
+  assert.match(open,/aria-controls="account-actions-panel"/);assert.match(open,/id="account-actions-panel"/);
+  assert.match(open,/aria-expanded="true" aria-controls="account-security-panel"/);
+  assert.doesNotMatch(open,/aria-controls="account-privacy-panel"/);
+  const shell=readFileSync('src/app/AppShell.tsx','utf8');
+  assert.match(shell,/id=\{SECURITY_PANEL_ID\}/);assert.match(shell,/id=\{PRIVACY_PANEL_ID\}/);
+ }finally{delete globalThis.localStorage;await server.close()}
+});
 await ok('production sandbox rendering and import are dev-gated; unavailable channels are not shown',()=>{
  const shell=readFileSync('src/app/AppShell.tsx','utf8'),notifications=readFileSync('src/features/notifications/Notifications.tsx','utf8'),capabilityContract=readFileSync('src/app/capabilityContract.ts','utf8');
  assert.match(shell,/const MockEWalletSandbox = import\.meta\.env\.DEV \? lazy/);assert.match(shell,/dev: import\.meta\.env\.DEV/);assert.match(capabilityContract,/if \(input\.dev\) pages\.push\('E-Wallet sandbox'\)/);assert.match(shell,/page === "E-Wallet sandbox" && import\.meta\.env\.DEV/);

@@ -77,7 +77,7 @@ ok('Access status stays the access-workspace panel item (documented pseudo-page)
 
 ok('account actions regrouped with distinct icons', () => {
   const footer = layout.slice(layout.indexOf('export function AccountActionsMenu'));
-  const order = ['Security (MFA)', 'Privacy &amp; consent', 'account-divider', '>Sign out<',
+  const order = ['Security (MFA)', 'Privacy & consent', 'account-divider', 'label="Sign out"',
     'Sign out other devices', 'Sign out all devices'];
   let at = -1;
   for (const marker of order) {
@@ -85,14 +85,14 @@ ok('account actions regrouped with distinct icons', () => {
     assert.ok(next > at, `${marker} in order`);
     at = next;
   }
-  assert.ok(footer.includes('<KeyRound size={17} />'), 'MFA uses KeyRound');
-  assert.ok(footer.includes('<Lock size={17} />'), 'Privacy uses Lock');
-  assert.ok(footer.includes('<MonitorSmartphone size={15} />'), 'other devices uses MonitorSmartphone');
+  assert.ok(footer.includes('icon={KeyRound}'), 'MFA uses KeyRound');
+  assert.ok(footer.includes('icon={Lock}'), 'Privacy uses Lock');
+  assert.ok(footer.includes('icon={MonitorSmartphone} iconSize={15}'), 'other devices uses MonitorSmartphone');
   assert.ok(!footer.includes('ShieldCheck'), 'no ShieldCheck in account actions');
   assert.ok(footer.includes('logout-secondary logout-danger'), 'all-devices is secondary/danger');
-  assert.ok(footer.includes('<LogOut size={17} />'), 'sign out uses LogOut');
-  assert.ok(footer.includes('<Power size={15} />'), 'all-devices uses Power, distinct from LogOut');
-  assert.equal((footer.match(/<LogOut/g) || []).length, 1, 'LogOut used once in account actions');
+  assert.ok(footer.includes('icon={LogOut}'), 'sign out uses LogOut');
+  assert.ok(footer.includes('icon={Power} iconSize={15}'), 'all-devices uses Power, distinct from LogOut');
+  assert.equal((footer.match(/icon=\{LogOut\}/g) || []).length, 1, 'LogOut used once in account actions');
   assert.ok(footer.includes('role="group" aria-label="Account"'));
 });
 
@@ -197,7 +197,7 @@ ok('account menu is a compact popover; rail fly-out keeps labels; email not capi
   let view = await render();
   assert.equal(panelOf(view).length, 0, 'collapsed by default');
   assert.equal(toggleOf(view).props['aria-expanded'], false);
-  assert.equal(toggleOf(view).props['aria-controls'], 'account-actions-panel');
+  assert.equal(toggleOf(view).props['aria-controls'], undefined, 'no dangling aria-controls while panel unmounted');
   assert.ok(JSON.stringify(view.toJSON()).includes('alishunoman@gmail.com'), 'email not capitalized');
   assert.ok(!JSON.stringify(view.toJSON()).includes('Alishunoman@Gmail.Com'));
 
@@ -205,6 +205,7 @@ ok('account menu is a compact popover; rail fly-out keeps labels; email not capi
   await act(async () => toggleOf(view).props.onClick());
   assert.equal(panelOf(view).length, 1, 'expanded after toggle');
   assert.equal(toggleOf(view).props['aria-expanded'], true);
+  assert.equal(toggleOf(view).props['aria-controls'], 'account-actions-panel');
   assert.equal(store.get('fieldlance-account-actions-expanded'), 'true', 'explicit expand persists');
   for (const label of ['Security (MFA)', 'Privacy & consent', 'Sign out', 'Sign out other devices', 'Sign out all devices']) {
     assert.ok(buttonOf(view, label), `${label} present with label`);
@@ -225,8 +226,7 @@ ok('account menu is a compact popover; rail fly-out keeps labels; email not capi
   await act(async () => toggleOf(view).props.onClick());
   assert.equal(panelOf(view).length, 1);
   let stopped = false; const focusBefore = focusCount;
-  const footer = view.root.findAllByType('div').find((n) => (n.props.className || '').includes('sidebar-footer'));
-  await act(async () => footer.props.onKeyDown({ key: 'Escape', stopPropagation: () => { stopped = true; } }));
+  await act(async () => docHandlers.keydown({ key: 'Escape', stopPropagation: () => { stopped = true; } }));
   assert.equal(panelOf(view).length, 0, 'Escape closes');
   assert.ok(stopped, 'Escape does not bubble to drawer handler');
   assert.ok(focusCount > focusBefore, 'focus returns to toggle on Escape');
