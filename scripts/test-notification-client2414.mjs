@@ -52,7 +52,7 @@ console.log('PASS rendered notification click retains unavailable feedback and n
 
 const task={id:'outside-queue',title:'Linked distant task',task_type:'manual',source_page:'Task Center',priority:'low',status:'completed',due_at:new Date().toISOString(),description:'Exact target',version:1};
 let detail=task;const taskCalls=[];
-const {TaskCenter}=load('src/features/operations/TaskCenter.tsx',{'../../lib/supabase/client':{rpc:async(name,args)=>{taskCalls.push({name,args});return name==='operational_task_detail'?detail:name==='operational_task_queue'?{rows:[],count:0}:0;}},'../../shared/ui/FormFields':{human:s=>s},'lucide-react':icons});
+const {TaskCenter}=load('src/features/operations/TaskCenter.tsx',{'../../lib/observability':load('src/lib/observability.ts'),'../../lib/supabase/client':{rpc:async(name,args)=>{taskCalls.push({name,args});return name==='operational_task_detail'?detail:name==='operational_task_queue'?{rows:[],count:0}:0;}},'../../shared/ui/FormFields':{human:s=>s},'lucide-react':icons});
 await act(async()=>{view=create(React.createElement(TaskCenter,{mode:'personal',onNavigate:()=>{},canCreate:false,initialTaskId:task.id}));});
 assert.equal(view.root.findAll(n=>n.props.id==='task-'+task.id).length,1);
 await act(async()=>view.root.findAllByType('button').find(n=>n.children.includes('Completed')).props.onClick());
@@ -74,6 +74,7 @@ const fieldLanceUI=load('src/components/ui/FieldLanceUI.tsx',{
  'lucide-react':icons,
 });
 const {AttendanceWorkspace}=load('src/features/workforce/AttendanceWorkspace.tsx',{
+ '../../lib/observability':load('src/lib/observability.ts'),
  '../../components/ui/FieldLanceUI':fieldLanceUI,
  './AttendanceWorkspace.module.css':{__esModule:true,default:new Proxy({},{get:(_,name)=>String(name)})},
  '../../lib/supabase/client':{db:{from:()=>({select(){return this},eq(){return this},order(){return this},limit:async()=>({data:[],error:null})})},rpc:async(name)=>{attendanceCalls.push(name);return name==='attendance_session_detail'?oldSession:{rows:[],count:0,summary:{},page:0};}},

@@ -16,6 +16,8 @@ import { CaptureField } from "./CaptureFields";
 import { visibleAnswers, isVisible, answerText, captureErrors } from "./capture";
 import { Alert, Button, StatusBadge } from "../../components/ui/FieldLanceUI";
 import styles from "./SurveyForm.module.css";
+import {friendlyError} from "../../lib/observability";
+
 
 const blankConsent = {
   agreed: false,
@@ -160,7 +162,7 @@ export function SurveyForm({
         setRestored(true);
       })
       .catch((e) => {
-        if (live) setDraftError((e as Error).message);
+        if (live) setDraftError(friendlyError(e));
       })
       .finally(() => {
         if (live) setHydrated(true);
@@ -194,7 +196,7 @@ export function SurveyForm({
         })
         .catch((e) => {
           if(draftWriteRevision.current===writeRevision)setDraftWriteState("error");
-          setDraftError((e as Error).message);
+          setDraftError(friendlyError(e));
         });
     }, 50);
     return () => window.clearTimeout(timer);
@@ -248,7 +250,7 @@ export function SurveyForm({
       finalizing.current=true;await draftWrites.current;
       if(dirty)await saveSurveyDeviceDraft(userId,project.id,draftResponse,{person,household,name,birth,householdLabel,answers,consent:{...consent,governance_version:project.governance_version}});
       cancel();
-    }catch(e){finalizing.current=false;setDraftError((e as Error).message)}
+    }catch(e){finalizing.current=false;setDraftError(friendlyError(e))}
   }
   async function discardDraft() {
     if (!window.confirm("Discard the encrypted device draft and clear this form?")) return;
@@ -496,7 +498,7 @@ export function SurveyForm({
                       setDirty(true);
                       setReviewed(false);
                     })
-                    .catch((e) => setDraftError(e.message))
+                    .catch((e) => setDraftError(friendlyError(e)))
                     .finally(() => setCaptureBusy((n) => n - 1));
                 }}
               >

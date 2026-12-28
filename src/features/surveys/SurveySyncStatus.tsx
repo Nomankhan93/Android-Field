@@ -6,30 +6,44 @@ import {
   syncSurveyQueue,
   type SurveyQueueSummary,
 } from './offlineSurveyStore';
+import {deviceInventory} from './fieldDeviceLifecycle';
+import {deriveSyncLabel} from './syncStatusLabel';
 import styles from './SurveySyncStatus.module.css';
+import {friendlyError} from "../../lib/observability";
 
-const empty:SurveyQueueSummary={pending:0,attention:0,total:0};
+type DeviceCounts={drafts:number;attendance:number;attachments:number};
 
 export function SurveySyncStatus({userId}:{userId:string}){
-  const [summary,setSummary]=useState<SurveyQueueSummary>(empty),[online,setOnline]=useState(navigator.onLine),[syncing,setSyncing]=useState(false),[error,setError]=useState('');
+  // Null until the first successful refresh: the label must not claim
+  // "Synced" before the queue and device copies have actually been read.
+  const [summary,setSummary]=useState<SurveyQueueSummary|null>(null),[device,setDevice]=useState<DeviceCounts|null>(null),[online,setOnline]=useState(navigator.onLine),[syncing,setSyncing]=useState(false),[error,setError]=useState('');
   const [copies,setCopies]=useState<Awaited<ReturnType<typeof attentionSurveyCopies>>>([]),[preview,setPreview]=useState<Record<string,string>>({}),[notice,setNotice]=useState(''),[discardId,setDiscardId]=useState<string|null>(null);
   const syncingRef=useRef(false);
 
   const refresh=useCallback(async()=>{
-    try{setSummary(await surveyQueueSummary(userId));setCopies(await attentionSurveyCopies(userId));setError('');}
-    catch(e){setError((e as Error).message);}
+    try{
+      const [nextSummary,nextCopies,inventory]=await Promise.all([
+        surveyQueueSummary(userId),
+        attentionSurveyCopies(userId),
+        deviceInventory(userId),
+      ]);
+      setSummary(nextSummary);setCopies(nextCopies);
+      setDevice({drafts:inventory.unsynced.drafts,attendance:inventory.unsynced.attendance,attachments:inventory.unsynced.attachments});
+      setError('');
+    }
+    catch(e){setError(friendlyError(e));}
   },[userId]);
 
   const sync=useCallback(async(force=false)=>{
     if(!navigator.onLine||syncingRef.current)return;
     syncingRef.current=true;setSyncing(true);
-    try{setSummary(await syncSurveyQueue(userId,force));setError('');}
-    catch(e){setError((e as Error).message);}
+    try{setSummary(await syncSurveyQueue(userId,force));await refresh();}
+    catch(e){setError(friendlyError(e));}
     finally{syncingRef.current=false;setSyncing(false);}
-  },[userId]);
+  },[userId,refresh]);
 
   useEffect(()=>{
-    setCopies([]);setPreview({});setNotice('');setDiscardId(null);void refresh();
+    setSummary(null);setDevice(null);setCopies([]);setPreview({});setNotice('');setDiscardId(null);setError('');void refresh();
     const queue=()=>void refresh();
     const onOnline=()=>{setOnline(true);void sync();};
     const onOffline=()=>setOnline(false);
@@ -39,21 +53,28 @@ export function SurveySyncStatus({userId}:{userId:string}){
     return()=>{window.removeEventListener('poem:survey-queue-change',queue);window.removeEventListener('online',onOnline);window.removeEventListener('offline',onOffline);window.clearInterval(timer);};
   },[refresh,sync]);
 
-  const label=!online?summary.total?`Offline · ${summary.total} on device`:'Offline':summary.attention?`${summary.attention} survey${summary.attention===1?'':'s'} need attention`:summary.pending?`${summary.pending} waiting to sync`:'Survey sync ready';
-  const tone=!online?'warning':summary.attention?'danger':summary.pending?'warning':'success';
+  const label=deriveSyncLabel({
+    online,syncing,error,now:Date.now(),
+    loaded:Boolean(summary&&device),
+    counts:{
+      pending:summary?.pending??0,attention:summary?.attention??0,total:summary?.total??0,
+      waiting:summary?.waiting??0,backoffUntil:summary?.backoffUntil??null,
+      drafts:device?.drafts??0,attendance:device?.attendance??0,attachments:device?.attachments??0,
+    },
+  });
 
   return <>
     <details className={`${styles.surveySync} ${styles.syncPanel}`}>
-      <summary aria-label={syncing?'Syncing surveys…':label}><span className={styles.syncFull}>{syncing?'Syncing surveys…':label}</span><span className={styles.syncCompact} aria-hidden="true">{!online?'Offline'+(summary.total?' · '+summary.total:''):summary.attention?'Attention · '+summary.attention:syncing?'Syncing…':summary.pending?'Pending · '+summary.pending:'Synced'}</span></summary>
+      <summary aria-label={label.full}><span className={styles.syncFull}>{label.full}</span><span className={styles.syncCompact} aria-hidden="true">{label.compact}</span></summary>
       <div className={styles.syncBody}>
-        <div className={styles.syncHeading}><div><strong>{online?'Field sync':'Working offline'}</strong><p>{summary.pending} queued · {summary.attention} need attention. Survey payloads in the device queue are encrypted.</p></div><div className={styles.syncActions}><StatusBadge tone={tone}>{!online?'Offline':summary.attention?'Attention':summary.pending?'Pending':'Synced'}</StatusBadge><Button type="button" disabled={!online||syncing||!summary.pending} onClick={()=>void sync(true)}>{syncing?'Syncing…':'Sync now'}</Button></div></div>
+        <div className={styles.syncHeading}><div><strong>{online?'Field sync':'Working offline'}</strong><p>{summary?`${summary.pending} queued · ${summary.attention} need attention`:'Checking device copies…'}{device?` · ${device.drafts} drafts · ${device.attendance} attendance · ${device.attachments} attachments on device`:''}. Survey payloads in the device queue are encrypted.</p></div><div className={styles.syncActions}><StatusBadge tone={label.tone}>{label.badge}</StatusBadge><Button type="button" disabled={!online||syncing||!summary?.pending} onClick={()=>void sync(true)}>{syncing?'Syncing…':'Sync now'}</Button></div></div>
         {error&&<Alert tone="danger" title="Survey sync needs attention">{error}</Alert>}
         {notice&&<Alert tone="success" title="Recovery copy prepared">{notice}</Alert>}
         <div className={styles.copyList}>{copies.map(copy=><article key={copy.id} className={styles.copyCard}>
           <div className={styles.copyHeading}><div><strong>Project {copy.projectId}</strong><p>{copy.responseId?`Response ${copy.responseId}`:'New survey'} · {new Date(copy.createdAt).toLocaleString()}</p></div><StatusBadge tone="danger">Needs attention</StatusBadge></div>
-          <p>{copy.error}</p>
+          <p>{friendlyError(copy.error)}</p>
           {copy.recoveredAt&&<Alert tone="info" title="Recovered for editing">Review the saved draft; original retry is disabled.</Alert>}
-          <div className={styles.copyActions}><Button type="button" disabled={syncing} onClick={()=>{void inspectAttentionSurvey(userId,copy.id).then(args=>setPreview(p=>({...p,[copy.id]:JSON.stringify(args,null,2)}))).catch(e=>setError(e.message));}}>View saved answers</Button><Button type="button" disabled={syncing||Boolean(copy.recoveredAt)} onClick={()=>{void retryAttentionSurvey(userId,copy.id).then(refresh).catch(e=>setError(e.message));}}>Retry original request</Button>{copy.failureKind==='rejected'&&!copy.recoveredAt&&<Button type="button" disabled={syncing} onClick={()=>{void recoverAttentionSurvey(userId,copy.id).then(result=>setNotice(`Recovery draft saved. Close any open survey form, then open project ${result.projectId} and ${result.responseId?`response ${result.responseId}`:'Start survey'}. Review the recovered answers against the current record before saving. The failed copy remains here.`)).then(refresh).catch(e=>setError(e.message));}}>Recover for editing</Button>}<Button type="button" variant="danger" disabled={syncing} onClick={()=>setDiscardId(copy.id)}>Discard this copy</Button></div>
+          <div className={styles.copyActions}><Button type="button" disabled={syncing} onClick={()=>{void inspectAttentionSurvey(userId,copy.id).then(args=>setPreview(p=>({...p,[copy.id]:JSON.stringify(args,null,2)}))).catch(e=>setError(friendlyError(e)));}}>View saved answers</Button><Button type="button" disabled={syncing||Boolean(copy.recoveredAt)} onClick={()=>{void retryAttentionSurvey(userId,copy.id).then(refresh).catch(e=>setError(friendlyError(e)));}}>Retry original request</Button>{copy.failureKind==='rejected'&&!copy.recoveredAt&&<Button type="button" disabled={syncing} onClick={()=>{void recoverAttentionSurvey(userId,copy.id).then(result=>setNotice(`Recovery draft saved. Close any open survey form, then open project ${result.projectId} and ${result.responseId?`response ${result.responseId}`:'Start survey'}. Review the recovered answers against the current record before saving. The failed copy remains here.`)).then(refresh).catch(e=>setError(friendlyError(e)));}}>Recover for editing</Button>}<Button type="button" variant="danger" disabled={syncing} onClick={()=>setDiscardId(copy.id)}>Discard this copy</Button></div>
           {preview[copy.id]&&<pre className={styles.preview}>{preview[copy.id]}</pre>}
         </article>)}</div>
         <p className={styles.invariant}>Pending saves retain their original request ID. Only confirmed rejections can be recovered for editing. Recovery never overwrites an existing draft.</p>

@@ -11,6 +11,7 @@ const Null=()=>null;
 function MapFixture(){return null;}
 const emptyQuery={select(){return this},eq(){return this},maybeSingle:async()=>({data:{title:'Project'},error:null})};
 const mocks={
+ '../../lib/observability':{friendlyError:(e)=>e?.message||String(e),userFacingError:(e,f)=>e?.message||f,reportDiagnostic:()=>{}},
  '../../lib/supabase/client':{db:{from:()=>emptyQuery}},
  '../../components/ui/FieldLanceUI':{MobileSectionPicker:Null,SectionNav:Null},
  './ProjectWorkspaceHeader':{ProjectWorkspaceHeader:Null,deriveProjectLifecycleStage:()=>null},

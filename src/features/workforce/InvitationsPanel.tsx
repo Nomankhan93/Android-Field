@@ -4,6 +4,8 @@ import { db, rpc } from "../../lib/supabase/client";
 import { geographyPath, type Geo } from "../geography/model";
 import { Invitation, Opportunity, Org } from "./model";
 import styles from "./InvitationsPanel.module.css";
+import {friendlyError} from "../../lib/observability";
+
 
 export function InvitationsPanel({
   userId,
@@ -87,7 +89,7 @@ export function InvitationsPanel({
     }
     load()
       .catch((e) => {
-        if (live) setError(e.message);
+        if (live) setError(friendlyError(e));
       })
       .finally(() => {
         if (live) setBusy(false);
@@ -106,7 +108,7 @@ export function InvitationsPanel({
       setMessage(success);
       setRevision((n) => n + 1);
     } catch (e) {
-      setError((e as Error).message);
+      setError(friendlyError(e));
       setBusy(false);
     }
   }

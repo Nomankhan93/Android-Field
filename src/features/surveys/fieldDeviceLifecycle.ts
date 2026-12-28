@@ -2,6 +2,8 @@ import {assertOwner,fieldInventory,fieldRecords,eraseOwnerFieldData,clearFieldRe
 import {attendanceInventory,eraseAttendanceDeviceData,clearAttendanceReceipts} from '../workforce/attendanceOfflineStore';
 import {cleanupAcknowledgedAttachments,type LocalAttachment} from './fieldAttachments';
 import {flushActiveDraft} from './activeDraft';
+import {friendlyError} from "../../lib/observability";
+
 
 export async function deviceInventory(ownerId:string){
   await assertOwner(ownerId);
@@ -28,7 +30,7 @@ export async function eraseDeviceData(ownerId:string){
     // Independent databases cannot share a transaction. On failure retain a visible error and allow retry.
     await eraseAttendanceDeviceData(ownerId);
     await eraseOwnerFieldData(ownerId);
-  }catch(error){throw new Error('Device cleanup was incomplete. Remaining copies are retained; retry cleanup. '+(error as Error).message);}
+  }catch(error){throw new Error('Device cleanup was incomplete. Remaining copies are retained; retry cleanup. '+friendlyError(error));}
   finally{window.localStorage.removeItem(marker);window.dispatchEvent(new Event('poem:survey-queue-change'));}
 }
 export async function cleanDeviceReceipts(ownerId:string){

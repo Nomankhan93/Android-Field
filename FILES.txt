@@ -704,6 +704,7 @@ scripts/test-task-center2230.mjs
 scripts/test-template-library.mjs
 scripts/test-ui-consistency24211.mjs
 scripts/test-ui-foundation2420.mjs
+scripts/test-uiux-quick-wins.mjs
 scripts/test-upgrade-baselines-j1.mjs
 scripts/test-upgrade-control-j1.mjs
 scripts/test-upgrade-recovery2431h.mjs
@@ -783,6 +784,7 @@ src/features/operations/FieldLanceStaffDashboard.module.css
 src/features/operations/FieldLanceStaffDashboard.tsx
 src/features/operations/TaskCenter.module.css
 src/features/operations/TaskCenter.tsx
+src/features/organizations/applicationDraft.ts
 src/features/organizations/MembershipActions.tsx
 src/features/organizations/MembershipForm.tsx
 src/features/organizations/MembershipWorkspace.module.css
@@ -852,6 +854,7 @@ src/features/surveys/SurveySyncStatus.module.css
 src/features/surveys/SurveySyncStatus.tsx
 src/features/surveys/SurveyTemplates.module.css
 src/features/surveys/SurveyTemplates.tsx
+src/features/surveys/syncStatusLabel.ts
 src/features/surveys/templateLibrary.ts
 src/features/surveys/TemplatePreview.tsx
 src/features/surveys/tusUpload.ts

@@ -5,6 +5,8 @@ import {EmptyState} from '../../components/ui/WorkflowOverview';
 import {Alert,Button,Card,DataTable,FilterBar,MetricCard,MobileRecordCard,SectionHeader,Select,StatusBadge,type SemanticTone} from '../../components/ui/FieldLanceUI';
 import styles from './DelegatedCasesWorkspace.module.css';
 import {rpc} from '../../lib/supabase/client';
+import {friendlyError} from "../../lib/observability";
+
 
 type Call=(name:string,args?:Record<string,unknown>)=>Promise<unknown>;
 const call=rpc as unknown as Call;
@@ -63,20 +65,20 @@ export function DelegatedCasesWorkspace({view='cases',projectId=null,initialCase
     const request=view==='cases'
       ?call('my_delegated_case_queue',{p_view:caseView,p_project:projectId,p_limit:100})
       :call('my_delegated_followup_queue',{p_view:followupView,p_project:projectId,p_limit:100});
-    request.then(result=>{if(!live)return;if(view==='cases')setCaseQueue(result as CaseQueue);else setFollowupQueue(result as FollowupQueue)}).catch(e=>{if(live)setError((e as Error).message)}).finally(()=>{if(live)setLoading(false)});
+    request.then(result=>{if(!live)return;if(view==='cases')setCaseQueue(result as CaseQueue);else setFollowupQueue(result as FollowupQueue)}).catch(e=>{if(live)setError(friendlyError(e))}).finally(()=>{if(live)setLoading(false)});
     return()=>{live=false};
   },[view,projectId,caseView,followupView,revision]);
 
   useEffect(()=>{
     if(!selectedCase){setDetail(null);return}
     let live=true;setError('');
-    call('my_delegated_case_detail',{p_case:selectedCase}).then(result=>{if(live)setDetail(result as Detail)}).catch(e=>{if(live){setError((e as Error).message);selectCase(null)}});
+    call('my_delegated_case_detail',{p_case:selectedCase}).then(result=>{if(live)setDetail(result as Detail)}).catch(e=>{if(live){setError(friendlyError(e));selectCase(null)}});
     return()=>{live=false};
   },[selectedCase,revision]);
 
   async function run(task:()=>Promise<unknown>,message:string){
     setBusy(true);setError('');setNotice('');
-    try{const result=await task();setNotice(message);refresh();return result}catch(e){setError((e as Error).message);return null}finally{setBusy(false)}
+    try{const result=await task();setNotice(message);refresh();return result}catch(e){setError(friendlyError(e));return null}finally{setBusy(false)}
   }
 
   return <section className={styles.workspace} aria-label={view==='cases'?'My delegated beneficiary cases':'My delegated beneficiary follow-ups'}>
@@ -163,7 +165,7 @@ function FollowupLocationCapture({followup,busy,run}:{followup:DetailFollowup;bu
   function capture(){
     setError('');setWorking(true);
     if(!navigator.geolocation){setError('Browser location is unavailable. Record an unavailable reason instead.');setWorking(false);return}
-    navigator.geolocation.getCurrentPosition(position=>{void save(position.coords.latitude,position.coords.longitude,position.coords.accuracy,'granted','',new Date(position.timestamp).toISOString()).finally(()=>setWorking(false))},failure=>{setError(failure.message+' — retry or record an unavailable reason.');setWorking(false)},{enableHighAccuracy:true,timeout:20000,maximumAge:0});
+    navigator.geolocation.getCurrentPosition(position=>{void save(position.coords.latitude,position.coords.longitude,position.coords.accuracy,'granted','',new Date(position.timestamp).toISOString()).finally(()=>setWorking(false))},failure=>{setError(friendlyError(failure.message, 'Location is unavailable')+' — retry or record an unavailable reason.');setWorking(false)},{enableHighAccuracy:true,timeout:20000,maximumAge:0});
   }
   return <div className={styles.followupLocationCapture}><strong>Explicit visit location</strong><p>Optional evidence for this field/office visit only. No background tracking is used.</p><button type="button" className="fl-button fl-button-secondary" disabled={busy||working||Boolean(pending)} onClick={capture}>{working?'Locating…':'Capture current location'}</button><div className={styles.followupLocationUnavailable}><label className="field">If location is unavailable<input value={reason} minLength={5} maxLength={500} onChange={event=>setReason(event.target.value)} placeholder="Permission denied, GPS unavailable, indoor visit…"/></label><button type="button" className="fl-button fl-button-secondary" disabled={busy||working||Boolean(pending)||reason.trim().length<5} onClick={()=>{setWorking(true);setError('');void save(null,null,null,'unavailable',reason.trim(),null).finally(()=>setWorking(false))}}>Record unavailable</button></div>{pending&&<button type="button" className="fl-button fl-button-secondary" disabled={busy||working} onClick={()=>{setWorking(true);void submit(pending).finally(()=>setWorking(false));}}>Retry saved capture</button>}{error&&<p className="notice warning" role="status">{error}</p>}</div>;
 }

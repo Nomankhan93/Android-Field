@@ -1,4 +1,5 @@
 import { rpc } from "./supabase/client";
+import {friendlyError} from "./observability.ts";
 
 // Organization identity + operating-areas enforcement (migration 00860).
 // The frontend deploys ahead of the hosted database: until the owner applies
@@ -70,5 +71,5 @@ export function identityConflictMessage(conflicts: IdentityConflicts | null): st
 export function identityChangeError(error: unknown): string {
   if (isMissingRpc(error))
     return `Organization identity re-verification is not active on the server yet. Your name/registration change was not saved — it will work after the pending database update (migration ${identityEnforcementMigration}) is applied. Contact details can still be saved with the current name and registration number.`;
-  return String((error as Error)?.message || error || "Identity change request failed.");
+  return friendlyError(error, "Identity change request failed.");
 }

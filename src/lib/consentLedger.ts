@@ -188,7 +188,7 @@ export async function recordConsentEvent(
     related_record_id: input.relatedRecordId ?? null,
   });
   if (error) {
-    throw new Error(isConsentLedgerUnavailable(error) ? CONSENT_UNAVAILABLE_MESSAGE : error.message);
+    throw isConsentLedgerUnavailable(error) ? new Error(CONSENT_UNAVAILABLE_MESSAGE) : error;
   }
 }
 
@@ -203,7 +203,7 @@ export async function loadOwnConsentHistory(
     .limit(200);
   if (error) {
     if (isConsentLedgerUnavailable(error)) return { available: false, events: [] };
-    throw new Error(error.message);
+    throw Object.assign(new Error(error.message), error);
   }
   const events = ((data ?? []) as ConsentLedgerEvent[])
     .filter((e) => e.subject_type === "account" && e.subject_id === userId);
@@ -219,7 +219,7 @@ export async function loadRetentionPolicies(
     .limit(20);
   if (error) {
     if (isConsentLedgerUnavailable(error)) return { available: false, policies: RETENTION_POLICY_FALLBACK };
-    throw new Error(error.message);
+    throw Object.assign(new Error(error.message), error);
   }
   return { available: true, policies: (data ?? []) as RetentionPolicy[] };
 }
@@ -233,7 +233,7 @@ export async function loadRetentionProofs(
     .limit(50);
   if (error) {
     if (isConsentLedgerUnavailable(error)) return { available: false, proofs: [] };
-    throw new Error(error.message);
+    throw Object.assign(new Error(error.message), error);
   }
   return { available: true, proofs: (data ?? []) as RetentionProof[] };
 }
@@ -242,7 +242,7 @@ export async function loadRetentionProofs(
 export async function runRetentionPreview(client: ConsentClient): Promise<RetentionRunResult> {
   const { data, error } = await client.rpc("retention_preview", { p_batch_limit: 500 });
   if (error) {
-    throw new Error(isConsentLedgerUnavailable(error) ? CONSENT_UNAVAILABLE_MESSAGE : error.message);
+    throw isConsentLedgerUnavailable(error) ? new Error(CONSENT_UNAVAILABLE_MESSAGE) : error;
   }
   return data as RetentionRunResult;
 }

@@ -10,7 +10,7 @@ function load(file,mocks,extra=""){const module={exports:{}};const code=ts.trans
 globalThis.window=new EventTarget();window.setInterval=setInterval;window.clearInterval=clearInterval;window.indexedDB=indexedDB;globalThis.indexedDB=indexedDB;
 Object.defineProperty(globalThis,'navigator',{value:{onLine:true},configurable:true});
 let owner='alice',fail=false,calls=[],onRpc=null;
-const mocks={'../../lib/supabase/client':{rpc:async(name,args)=>{calls.push({name,args});if(onRpc)await onRpc(name,args);if(fail)throw Error('Network unavailable');return{id:'session',version:1};}},'../surveys/offlineSurveyStore':{fieldGeneration:()=> '0',assertFieldGeneration:()=>{},assertOwner:async id=>{if(id!==owner)throw Error('Owner mismatch');}}};
+const mocks={'../../lib/observability':{friendlyError:(e)=>e?.message||String(e),userFacingError:(e,f)=>e?.message||f,reportDiagnostic:()=>{}},'../../lib/supabase/client':{rpc:async(name,args)=>{calls.push({name,args});if(onRpc)await onRpc(name,args);if(fail)throw Error('Network unavailable');return{id:'session',version:1};}},'../surveys/offlineSurveyStore':{fieldGeneration:()=> '0',assertFieldGeneration:()=>{},assertOwner:async id=>{if(id!==owner)throw Error('Owner mismatch');}}};
 const store=()=>load('src/features/workforce/attendanceOfflineStore.ts',mocks);
 let queue=store();
 const start={p_assignment:'assignment-a',p_captured_at:new Date().toISOString(),p_latitude:null,p_longitude:null,p_accuracy_m:null,p_permission_state:'not_requested',p_location_note:'',p_request:'start-request'};
@@ -67,7 +67,7 @@ const client={db:{from:()=>{const query={select:()=>query,eq:()=>query,order:()=
   if(name==='start_assignment_work_session'){rows=[{id:'session',assignment_id:'a',status:'open',version:1,check_in_captured_at:start.p_captured_at,check_in_accuracy_m:null,check_out_accuracy_m:null,check_in_latitude:null,check_in_longitude:null,check_out_latitude:null,check_out_longitude:null,duration_minutes:null}];return{id:'session',version:1};}
   if(name==='checkout_assignment_work_session'){checkoutCalls++;rows=[];return{};}throw Error(name);
 }};
-const {AttendanceWorkspace}=load('src/features/workforce/AttendanceWorkspace.tsx',{'../../lib/supabase/client':client,'./attendanceDownload':{readAttendanceDownload:async()=>null,attendanceFreshness:()=>({usable:false,label:'Not downloaded'}),downloadAttendance:async()=>null,invalidateAttendanceDownload:async()=>{}},'./attendanceOfflineStore':{pendingAttendance:async()=>[],syncAttendanceQueue:async()=>({synced:0,failed:0,errors:[]})},'../../components/ui/FieldLanceUI':uiMocks,'../../shared/ui/FormFields':{human:v=>v||''},'./AttendanceWorkspace.module.css':new Proxy({},{get:(_,name)=>String(name)}),'lucide-react':new Proxy({},{get:()=>()=>null})});
+const {AttendanceWorkspace}=load('src/features/workforce/AttendanceWorkspace.tsx',{'../../lib/observability':{friendlyError:(e)=>e?.message||String(e),userFacingError:(e,f)=>e?.message||f,reportDiagnostic:()=>{}},'../../lib/supabase/client':client,'./attendanceDownload':{readAttendanceDownload:async()=>null,attendanceFreshness:()=>({usable:false,label:'Not downloaded'}),downloadAttendance:async()=>null,invalidateAttendanceDownload:async()=>{}},'./attendanceOfflineStore':{pendingAttendance:async()=>[],syncAttendanceQueue:async()=>({synced:0,failed:0,errors:[]})},'../../components/ui/FieldLanceUI':uiMocks,'../../shared/ui/FormFields':{human:v=>v||''},'./AttendanceWorkspace.module.css':new Proxy({},{get:(_,name)=>String(name)}),'lucide-react':new Proxy({},{get:()=>()=>null})});
 let view;await act(async()=>{view=create(React.createElement(AttendanceWorkspace,{userId:'alice'}));});
 const text=node=>typeof node==='string'?node:(node?.children||[]).map(text).join('');
 const button=label=>view.root.findAllByType('button').find(n=>text(n).includes(label));
@@ -86,6 +86,7 @@ console.log('PASS assignment switch discards late policy responses');
 
 const captures=[];
 const {FollowupLocationCapture}=load('src/features/cases/DelegatedCasesWorkspace.tsx',{
+  '../../lib/observability':{friendlyError:(e)=>e?.message||String(e),userFacingError:(e,f)=>e?.message||f,reportDiagnostic:()=>{}},
   '../../lib/supabase/client':{rpc:async(name,args)=>{assert.equal(name,'record_beneficiary_case_followup_location_versioned');captures.push(structuredClone(args));if(captures.length===1)throw Error('Response lost');return{id:'visit',version:4};}},
   '../../app/version':{APP_VERSION:'2.40.1'},
   '../../shared/ui/FormFields':{Badge:()=>null},

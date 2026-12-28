@@ -18,6 +18,8 @@ import {
   type RetentionProof,
   type RetentionRunResult,
 } from "../../lib/consentLedger";
+import {friendlyError} from "../../lib/observability";
+
 
 // WP-4 UI: own consent history with grant/withdraw (append-only events,
 // version pinned), plus a platform-ops retention view (policy, dry-run
@@ -59,7 +61,7 @@ export function ConsentRetentionPanel({
         setProofs(proofResult.proofs);
       }
     } catch (e) {
-      setError((e as Error).message);
+      setError(friendlyError(e));
     }
   }, [client, userId, canManageRetention]);
 
@@ -88,7 +90,7 @@ export function ConsentRetentionPanel({
       );
       await refresh();
     } catch (e) {
-      setError((e as Error).message);
+      setError(friendlyError(e));
     } finally {
       setBusy(false);
     }
@@ -102,7 +104,7 @@ export function ConsentRetentionPanel({
       setPreview(await runRetentionPreview(client));
       await refresh();
     } catch (e) {
-      setError((e as Error).message);
+      setError(friendlyError(e));
     } finally {
       setBusy(false);
     }

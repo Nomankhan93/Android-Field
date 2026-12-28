@@ -3,6 +3,8 @@ import { db, rpc } from "../../lib/supabase/client";
 import { type Database } from "../../lib/supabase/database.types";
 import { AssistancePanel } from "../assistance/AssistancePanel";
 import { NeedsPanel } from "../needs/NeedsPanel";
+import {friendlyError} from "../../lib/observability";
+
 export type T = Database["public"]["Tables"];
 export type Person = T["registry_persons"]["Row"];
 export type Entry = T["assistance_entries"]["Row"];
@@ -81,7 +83,7 @@ export function RegistryOperations({
     }
     load()
       .catch((e) => {
-        if (live) setError(e.message);
+        if (live) setError(friendlyError(e));
       })
       .finally(() => {
         if (live) setBusy(false);
@@ -106,7 +108,7 @@ export function RegistryOperations({
       .limit(50)
       .then((r) => {
         if (!live) return;
-        if (r.error) setError(r.error.message);
+        if (r.error) setError(friendlyError(r.error));
         else setHouses(r.data || []);
       });
     return () => {
@@ -128,7 +130,7 @@ export function RegistryOperations({
       setRev((n) => n + 1);
       changed();
     } catch (e) {
-      setError((e as Error).message);
+      setError(friendlyError(e));
       setBusy(false);
     }
   }
@@ -161,7 +163,7 @@ export function RegistryOperations({
       .eq("person_b", b)
       .order("version", { ascending: false })
       .limit(50);
-    if (r.error) setError(r.error.message);
+    if (r.error) setError(friendlyError(r.error));
     else {
       setMatchHistory(r.data || []);
       setMatchOpen(c.id);

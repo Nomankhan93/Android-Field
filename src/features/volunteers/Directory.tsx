@@ -5,6 +5,8 @@ import { geographyPath, type Geo } from "../geography/model";
 import { InviteVolunteer } from "../workforce/InviteVolunteer";
 import { Alert, Button, DataTable, Field, FieldGroup, FormActions, MobileRecordCard, Select, StatusBadge, Textarea, type SemanticTone } from "../../components/ui/FieldLanceUI";
 import styles from "./Directory.module.css";
+import {friendlyError} from "../../lib/observability";
+
 export type Profile = Database["public"]["Tables"]["volunteer_profiles"]["Row"];
 export type DirectoryRow = Profile & {
   shortlist_status: string | null;
@@ -72,7 +74,7 @@ export function Directory({
           setData(result as unknown as Result);
       })
       .catch((e) => {
-        if (alive) setError(e.message);
+        if (alive) setError(friendlyError(e));
       })
       .finally(() => {
         if (alive) setBusy(false);
@@ -104,7 +106,7 @@ export function Directory({
       setEditing(null);
       setRefresh((n) => n + 1);
     } catch (e) {
-      setError((e as Error).message);
+      setError(friendlyError(e));
     } finally {
       setSaving(false);
     }

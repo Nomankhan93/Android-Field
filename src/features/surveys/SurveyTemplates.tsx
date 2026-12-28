@@ -24,6 +24,8 @@ import {
   Textarea,
 } from "../../components/ui/FieldLanceUI";
 import styles from "./SurveyTemplates.module.css";
+import {friendlyError} from "../../lib/observability";
+
 
 type Draft = Database["public"]["Tables"]["survey_template_drafts"]["Row"];
 type ReviewEvent = Database["public"]["Tables"]["survey_template_review_events"]["Row"];
@@ -119,9 +121,9 @@ export function SurveyTemplates({
       const requests = [mine, db!.from("survey_template_review_events").select("*").order("created_at").limit(500)] as const;
       const [draftResult, eventResult] = await Promise.all(requests);
       if (!live) return;
-      if (draftResult.error) setError(draftResult.error.message);
+      if (draftResult.error) setError(friendlyError(draftResult.error));
       else setDrafts(draftResult.data || []);
-      if (eventResult.error) setError(eventResult.error.message);
+      if (eventResult.error) setError(friendlyError(eventResult.error));
       else setReviewEvents(eventResult.data || []);
     }
     void loadDrafts();
@@ -142,7 +144,7 @@ export function SurveyTemplates({
     if (ngoMode) query = query.eq("organization_id", organization!);
     query.then((r) => {
       if (!live) return;
-      if (r.error) setError(r.error.message);
+      if (r.error) setError(friendlyError(r.error));
       else {
         setRows((r.data || []).slice(0, 50));
         setMore((r.data || []).length > 50);
@@ -214,7 +216,7 @@ export function SurveyTemplates({
       setMessage(ngoMode ? "Organization template draft saved." : "Draft saved.");
       setRev((n) => n + 1);
     } catch (e) {
-      setError((e as Error).message);
+      setError(friendlyError(e));
     } finally {
       setBusy(false);
     }
@@ -278,7 +280,7 @@ export function SurveyTemplates({
       setMineView("published");
       setRev((n) => n + 1);
     } catch (e) {
-      setError((e as Error).message);
+      setError(friendlyError(e));
     } finally {
       setBusy(false);
     }
@@ -299,7 +301,7 @@ export function SurveyTemplates({
       setMessage(action === "restore" ? "Template restriction cleared. Temporarily blocked work can resume; operationally removed work remains closed or cancelled and must be reopened or reassigned deliberately." : "Template moderation applied. Projects using it are paused from new operational work.");
       setRev((n) => n + 1);
     } catch (e) {
-      setError((e as Error).message);
+      setError(friendlyError(e));
     } finally {
       setBusy(false);
     }

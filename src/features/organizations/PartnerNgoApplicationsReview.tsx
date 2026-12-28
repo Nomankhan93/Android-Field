@@ -7,6 +7,8 @@ import { Alert, Button, ConfirmDialog, DataTable, FormActions, MobileRecordCard,
 import { PartnerNgoDocuments } from "./PartnerNgoApplication";
 import { OrganizationLogoImage } from "./OrganizationLogo";
 import styles from "./PartnerNgoApplicationsReview.module.css";
+import {friendlyError} from "../../lib/observability";
+
 
 type Application = import("../../lib/supabase/database.types").Database["public"]["Tables"]["partner_ngo_applications"]["Row"];
 type PendingDecision = { id: string; decision: string; note: string; version: number; label: string; organization: string };
@@ -20,8 +22,8 @@ export function PartnerNgoApplicationsReview({ geographies, onChanged }: { geogr
   // table pre-migration simply leaves the section empty.
   async function loadIdentityRequests() { try { const r = await db!.from("organization_identity_change_requests").select("*").eq("status", "pending").order("created_at", { ascending: true }); if (!r.error) setIdentityRequests(r.data || []); } catch { /* pre-00860 hosted database */ } }
   useEffect(() => { void loadIdentityRequests(); }, []);
-  useEffect(() => { let alive = true; setLoading(true); db!.from("partner_ngo_applications").select("*").order("submitted_at", { ascending: false, nullsFirst: false }).order("created_at", { ascending: false }).then(r => { if (!alive) return; if (r.error) setError(r.error.message); else { setRows(r.data || []); if (r.data?.length) setSelectedId(old => old || r.data![0].id); } setLoading(false); }); return () => { alive = false; }; }, []);
-  async function action(fn: () => Promise<unknown>, success: string) { setBusy(true); setError(""); setMessage(""); try { await fn(); await load(); await onChanged(); setMessage(success); } catch (e) { setError((e as Error).message); } finally { setBusy(false); } }
+  useEffect(() => { let alive = true; setLoading(true); db!.from("partner_ngo_applications").select("*").order("submitted_at", { ascending: false, nullsFirst: false }).order("created_at", { ascending: false }).then(r => { if (!alive) return; if (r.error) setError(friendlyError(r.error)); else { setRows(r.data || []); if (r.data?.length) setSelectedId(old => old || r.data![0].id); } setLoading(false); }); return () => { alive = false; }; }, []);
+  async function action(fn: () => Promise<unknown>, success: string) { setBusy(true); setError(""); setMessage(""); try { await fn(); await load(); await onChanged(); setMessage(success); } catch (e) { setError(friendlyError(e)); } finally { setBusy(false); } }
   const selected = rows.find(a => a.id === selectedId) || null;
 
   return <div className={`${styles.ngoReviewWorkspace} ${styles.root}`}>

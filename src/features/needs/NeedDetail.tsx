@@ -2,6 +2,8 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { db, rpc } from "../../lib/supabase/client";
 import { Entry, Link, Need, states, T, title, val } from "./model";
 import { Pager } from "../../components/ui/Pager";
+import {friendlyError} from "../../lib/observability";
+
 export function NeedDetail({
   id,
   close,
@@ -88,7 +90,7 @@ export function NeedDetail({
     }
     load()
       .catch((e) => {
-        if (live) setError(e.message);
+        if (live) setError(friendlyError(e));
       })
       .finally(() => {
         if (live) setBusy(false);
@@ -107,7 +109,7 @@ export function NeedDetail({
       setRev((n) => n + 1);
       changed();
     } catch (e) {
-      setError((e as Error).message);
+      setError(friendlyError(e));
       setBusy(false);
     }
   }
@@ -374,7 +376,7 @@ export function NeedDetail({
                   .limit(50),
               ]);
               if (h.error || l.error)
-                setError(h.error?.message || l.error!.message);
+                setError(friendlyError(h.error || l.error));
               else {
                 setHistory(h.data || []);
                 setLinkHistory(l.data || []);

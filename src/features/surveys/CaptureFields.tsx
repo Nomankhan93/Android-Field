@@ -7,6 +7,8 @@ import { stageAttachment, type LocalAttachment } from "./fieldAttachments";
 import { fieldRecords } from "./offlineSurveyStore";
 import styles from "./CaptureFields.module.css";
 import { captureQuarantineLabel, isCaptureReleased, isSurveyQuarantineUnavailable, SURVEY_QUARANTINE_UNAVAILABLE_MESSAGE, type QuarantineFields } from "../../lib/documentQuarantine";
+import {friendlyError} from "../../lib/observability";
+
 
 export function AttachmentView({ id }: { id: string }) {
   const [error, setError] = useState(""),
@@ -43,7 +45,7 @@ export function AttachmentView({ id }: { id: string }) {
       if (r.error) throw r.error;
       setLink(r.data.signedUrl);
     } catch (e) {
-      setError((e as Error).message);
+      setError(friendlyError(e));
     } finally {
       setBusy(false);
     }
@@ -57,7 +59,7 @@ export function AttachmentView({ id }: { id: string }) {
       setMeta((m) => m ? { ...m, scan_status: "manual_release", hash_mismatch: false, quarantine_release_reason: reason } : m);
       setReason("");
     } catch (e) {
-      setError(isSurveyQuarantineUnavailable(e) ? SURVEY_QUARANTINE_UNAVAILABLE_MESSAGE : (e as Error).message);
+      setError(isSurveyQuarantineUnavailable(e) ? SURVEY_QUARANTINE_UNAVAILABLE_MESSAGE : friendlyError(e));
     } finally {
       setBusy(false);
     }
@@ -135,7 +137,7 @@ export function CaptureField({
           if (live) setSavedFiles(rows.map((r) => r.value).filter((f) => f.project === projectId && f.question === q.id));
         })
         .catch((e) => {
-          if (live) setError(e.message);
+          if (live) setError(friendlyError(e));
         });
     };
     load();
@@ -164,7 +166,7 @@ export function CaptureField({
       );
       onChange(id);
     } catch (e) {
-      setError((e as Error).message);
+      setError(friendlyError(e));
     } finally {
       setWorking(false);
       onBusy(false);
@@ -195,7 +197,7 @@ export function CaptureField({
         done();
       },
       (e) => {
-        setError(e.message + " — enter a reason or retry.");
+        setError(friendlyError(e) + " — enter a reason or retry.");
         done();
       },
       { enableHighAccuracy: true, timeout: 20000, maximumAge: 0 },

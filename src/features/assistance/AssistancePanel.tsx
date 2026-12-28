@@ -1,6 +1,8 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { db, rpc } from "../../lib/supabase/client";
 import type { Database } from "../../lib/supabase/database.types";
+import {friendlyError} from "../../lib/observability";
+
 type Entry = Database["public"]["Tables"]["assistance_entries"]["Row"];
 const text = (f: FormData, k: string) => String(f.get(k) || "").trim();
 export function AssistancePanel({
@@ -33,7 +35,7 @@ export function AssistancePanel({
       .range(page * 50, page * 50 + 50)
       .then((r) => {
         if (!live) return;
-        if (r.error) setError(r.error.message);
+        if (r.error) setError(friendlyError(r.error));
         else {
           setEntries((r.data || []).slice(0, 50));
           setMore((r.data || []).length > 50);
@@ -58,7 +60,7 @@ export function AssistancePanel({
       setRev((n) => n + 1);
       changed();
     } catch (e) {
-      setError((e as Error).message);
+      setError(friendlyError(e));
     } finally {
       setBusy(false);
     }

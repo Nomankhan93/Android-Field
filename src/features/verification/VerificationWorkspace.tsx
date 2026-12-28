@@ -1,6 +1,8 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { db, rpc } from "../../lib/supabase/client";
 import type { Database } from "../../lib/supabase/database.types";
+import {friendlyError} from "../../lib/observability";
+
 type Case = Database["public"]["Tables"]["independent_verifications"]["Row"] & {effective_status:string};
 type Event = Database["public"]["Tables"]["independent_verification_events"]["Row"];
 type Kind = "organization"|"volunteer"|"beneficiary";
@@ -14,12 +16,12 @@ export function VerificationWorkspace({userId,managers}:{userId:string;managers:
  const [busy,setBusy]=useState(false),[error,setError]=useState(""),[message,setMessage]=useState("");
  const [events,setEvents]=useState<Record<string,Event[]>>({});
  useEffect(()=>{let live=true;setBusy(true);setRows([]);setSubjects([]);setEvents({});setError("");
-  Promise.all([rpc("list_independent_verifications",{p_kind:kind,p_offset:offset,p_limit:25}),rpc("verification_subjects",{p_kind:kind,p_query:query})]).then(([list,subjects])=>{if(!live)return;const r=list as unknown as {rows:Case[];has_more:boolean};setRows(r.rows);setMore(r.has_more);setSubjects(subjects as unknown as {id:string;label:string}[])}).catch(e=>{if(live)setError(e.message)}).finally(()=>{if(live)setBusy(false)});return()=>{live=false};
+  Promise.all([rpc("list_independent_verifications",{p_kind:kind,p_offset:offset,p_limit:25}),rpc("verification_subjects",{p_kind:kind,p_query:query})]).then(([list,subjects])=>{if(!live)return;const r=list as unknown as {rows:Case[];has_more:boolean};setRows(r.rows);setMore(r.has_more);setSubjects(subjects as unknown as {id:string;label:string}[])}).catch(e=>{if(live)setError(friendlyError(e))}).finally(()=>{if(live)setBusy(false)});return()=>{live=false};
  },[kind,offset,revision,query]);
- async function act(task:()=>Promise<unknown>){if(busy)return;setBusy(true);setError("");setMessage("");try{await task();setMessage("Saved. Verification is separate from operational status and profile publication.");setRevision(v=>v+1)}catch(e){setError((e as Error).message)}finally{setBusy(false)}}
+ async function act(task:()=>Promise<unknown>){if(busy)return;setBusy(true);setError("");setMessage("");try{await task();setMessage("Saved. Verification is separate from operational status and profile publication.");setRevision(v=>v+1)}catch(e){setError(friendlyError(e))}finally{setBusy(false)}}
  function request(e:FormEvent<HTMLFormElement>){e.preventDefault();const f=new FormData(e.currentTarget);void act(()=>rpc("request_independent_verification",{p_kind:kind,p_subject:String(f.get("subject")),p_evidence:String(f.get("evidence")),p_note:String(f.get("note"))}));}
  function review(e:FormEvent<HTMLFormElement>,c:Case){e.preventDefault();const f=new FormData(e.currentTarget);if(f.get("ack")!=="on")return;const expiry=String(f.get("expiry")||"");void act(()=>rpc("review_independent_verification",{p_id:c.id,p_decision:String(f.get("decision")),p_method:String(f.get("method")||"document_review"),p_note:String(f.get("note")),p_expires:expiry?new Date(expiry+"T23:59:59Z").toISOString():new Date().toISOString(),p_version:c.version}));}
- async function history(id:string){try{const r=await db!.from("independent_verification_events").select("*").eq("verification_id",id).order("id",{ascending:false}).limit(50);if(r.error)throw r.error;setEvents(x=>({...x,[id]:r.data||[]}))}catch(e){setError((e as Error).message)}}
+ async function history(id:string){try{const r=await db!.from("independent_verification_events").select("*").eq("verification_id",id).order("id",{ascending:false}).limit(50);if(r.error)throw r.error;setEvents(x=>({...x,[id]:r.data||[]}))}catch(e){setError(friendlyError(e))}}
  return <section className="panel detail"><h1>Independent verification</h1><p>Record a separate evidence review for NGO registration or identity. Publishing a profile, approving a survey or activating an NGO does not verify it. A different authorized reviewer must assess the request.</p>
  <nav className="document-actions" aria-label="Verification category">{kinds.map(k=><button key={k} className="secondary" disabled={busy} aria-pressed={kind===k} onClick={()=>{setKind(k);setQuery("");setOffset(0);setMessage("")}}>{labels[k]}</button>)}</nav>
  {error&&<p role="alert" className="error-text">{error}</p>}{message&&<p role="status">{message}</p>}{busy&&<p role="status">Loading…</p>}

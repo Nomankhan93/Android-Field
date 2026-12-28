@@ -22,6 +22,8 @@ import {human} from "../../shared/ui/FormFields";
 import {pendingAttendance,queueAttendanceCheckout,queueAttendanceStart,syncAttendanceQueue,type AttendanceCheckoutPayload,type AttendanceStartPayload} from "./attendanceOfflineStore";
 import {readAttendanceDownload,downloadAttendance,invalidateAttendanceDownload,attendanceFreshness,type AttendanceDownload} from "./attendanceDownload";
 import styles from "./AttendanceWorkspace.module.css";
+import {friendlyError} from "../../lib/observability";
+
 
 type Tables=Database["public"]["Tables"];
 export type Assignment=Tables["work_assignments"]["Row"];
@@ -53,7 +55,7 @@ function dateInTimezone(d:Date,timezone:string){
   return dateString(d);
 }
 const duration=(minutes:number|null)=>minutes===null?"—":`${Math.floor(minutes/60)}h ${minutes%60}m`;
-const networkError=(e:unknown)=>!navigator.onLine||/fetch|network|offline|connection/i.test((e as Error).message||"");
+const networkError=(e:unknown)=>!navigator.onLine||/fetch|network|offline|connection/i.test((e as Error)?.message||"");
 function timestamp(value:string|null){return value?new Date(value).toLocaleString():"—";}
 // Exact attendance coordinates never leave the app: no external map
 // link is built from them. The UI only states that a location was
@@ -140,7 +142,7 @@ export function AttendanceWorkspace({
       if((a as any).error)throw (a as any).error;
       setWorkspace(w);setAssignments(((a as any).data||[]) as Assignment[]);setPending(q);
       if(!projectId&&!selectedAssignment){const first=initialAssignmentId||(((a as any).data||[])[0]?.id||"");if(first)setSelectedAssignment(first);}
-    }catch(e){if(current())setError((e as Error).message);}finally{if(current())setLoading(false);}
+    }catch(e){if(current())setError(friendlyError(e));}finally{if(current())setLoading(false);}
   }
   useEffect(()=>{let current=true;void load(()=>current);return()=>{current=false;};},[projectId,userId,view,page,status,revision,online]);
   useEffect(()=>{
@@ -153,18 +155,18 @@ export function AttendanceWorkspace({
     if(!policyProject){setPolicy(null);return;}
     if(!online){setPolicy(download?.policies[policyProject]||null);return;}
     void (rpc as any)("project_attendance_policy",{p_project:policyProject}).then((p:Policy)=>{if(current)setPolicy(p);}).catch((e:Error)=>{
-      if(current){if(!networkError(e)||!download||!attendanceFreshness(download).usable)setPolicy(null);setError(e.message);}
+      if(current){if(!networkError(e)||!download||!attendanceFreshness(download).usable)setPolicy(null);setError(friendlyError(e));}
     });
     return()=>{current=false;};
   },[policyProject,userId,revision,online,download]);
   useEffect(()=>{if(projectId)return;const sync=()=>{if(navigator.onLine)void syncPending(false);};window.addEventListener("online",sync);return()=>window.removeEventListener("online",sync);},[projectId,userId]);
 
-  async function run(fn:()=>Promise<unknown>,message:string){setBusy(true);setError("");setNotice("");try{await fn();setNotice(message);setRevision(v=>v+1);}catch(e){setError((e as Error).message);}finally{setBusy(false);}}
-  async function syncPending(force=true){setBusy(true);setError("");try{const result=await syncAttendanceQueue(userId,force);if(result.synced)await refreshExistingDownload();setNotice(result.failed?`${result.synced} attendance record(s) synced; ${result.failed} still need attention. ${result.errors.join("; ")}`:`${result.synced} pending attendance record(s) synced.`);setRevision(v=>v+1);}catch(e){setError((e as Error).message);}finally{setBusy(false);}}
+  async function run(fn:()=>Promise<unknown>,message:string){setBusy(true);setError("");setNotice("");try{await fn();setNotice(message);setRevision(v=>v+1);}catch(e){setError(friendlyError(e));}finally{setBusy(false);}}
+  async function syncPending(force=true){setBusy(true);setError("");try{const result=await syncAttendanceQueue(userId,force);if(result.synced)await refreshExistingDownload();setNotice(result.failed?`${result.synced} attendance record(s) synced; ${result.failed} still need attention. ${result.errors.join("; ")}`:`${result.synced} pending attendance record(s) synced.`);setRevision(v=>v+1);}catch(e){setError(friendlyError(e));}finally{setBusy(false);}}
 
   const offlineReady=Boolean(download&&download.ownerId===userId&&attendanceFreshness(download).usable);
   const freshness=download?attendanceFreshness(download):null;
-  async function refreshDownload(){setBusy(true);setError("");try{setDownload(await downloadAttendance(userId));setNotice("Attendance assignments and policy downloaded for up to 24 hours. Sync always rechecks server access.");setRevision(v=>v+1);}catch(e){setError((e as Error).message);}finally{setBusy(false);}}
+  async function refreshDownload(){setBusy(true);setError("");try{setDownload(await downloadAttendance(userId));setNotice("Attendance assignments and policy downloaded for up to 24 hours. Sync always rechecks server access.");setRevision(v=>v+1);}catch(e){setError(friendlyError(e));}finally{setBusy(false);}}
   async function refreshExistingDownload(){if(download&&navigator.onLine&&await readAttendanceDownload(userId)){try{setDownload(await downloadAttendance(userId));}catch{await invalidateAttendanceDownload(userId);setError("Action saved on server, but attendance download could not be refreshed. Refresh it before going offline.");setDownload(null);}}}
   async function start(){
     if(!assignment||!policy||loading)return;
@@ -178,7 +180,7 @@ export function AttendanceWorkspace({
       if(!navigator.onLine){await queueAttendanceStart(userId,args);setPending(await pendingAttendance(userId));setNotice("Check-in saved encrypted on this device and will sync when online.");}
       else try{await (rpc as any)("start_assignment_work_session",args);setNotice("Field work started. Location was captured only for this explicit check-in.");await refreshExistingDownload();setRevision(v=>v+1);}catch(e){if(!networkError(e))throw e;await queueAttendanceStart(userId,args);setPending(await pendingAttendance(userId));setNotice("Network unavailable. Check-in saved encrypted on this device for later sync.");}
       setLocationNote("");
-    }catch(e){setError((e as Error).message);}finally{setBusy(false);}
+    }catch(e){setError(friendlyError(e));}finally{setBusy(false);}
   }
 
   async function finish(session:AttendanceRow|null,pendingStart=false){
@@ -195,7 +197,7 @@ export function AttendanceWorkspace({
       if(pendingStart||!navigator.onLine){await queueAttendanceCheckout(userId,selectedAssignment,args);setPending(await pendingAttendance(userId));setNotice("Checkout and submission saved encrypted on this device and will sync when online.");}
       else try{await (rpc as any)("checkout_assignment_work_session",args);setNotice("Workday ended and submitted for review.");await refreshExistingDownload();setRevision(v=>v+1);}catch(e){if(!networkError(e))throw e;await queueAttendanceCheckout(userId,selectedAssignment,args);setPending(await pendingAttendance(userId));setNotice("Network unavailable. Checkout saved encrypted for later sync.");}
       setWorkNote("");setLocationNote("");
-    }catch(e){setError((e as Error).message);}finally{setBusy(false);}
+    }catch(e){setError(friendlyError(e));}finally{setBusy(false);}
   }
 
   async function resubmit(row:AttendanceRow){if(correctionNote.trim().length<2){setError("Add an updated workday note.");return;}await run(()=> (rpc as any)("resubmit_attendance_session",{p_session:row.id,p_worker_note:correctionNote.trim(),p_version:row.version}),"Attendance correction resubmitted.");setCorrectionNote("");setCorrectionSession(null);}

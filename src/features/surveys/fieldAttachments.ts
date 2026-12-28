@@ -5,6 +5,8 @@ import {fieldGeneration,assertFieldGeneration,assertOwner,getFieldRecord,fieldRe
 import {resumeTus} from './tusUpload';
 import {sha256Hex,isSurveyQuarantineUnavailable} from '../../lib/documentQuarantine';
 import {stripImageMetadata} from '../../lib/exifStrip';
+import {friendlyError} from "../../lib/observability";
+
 export type LocalAttachment={sha256?:string;id:string;project:string;question:string;filename:string;mime:string;size:number;consent:Json;url?:string;offset:number;state:'saved locally'|'uploading'|'uploaded'|'failed';error:string};
 type SaveArgs=Database['public']['Functions']['save_survey_response']['Args'];
 const bytes64=(bytes:Uint8Array)=>{let s='';for(let i=0;i<bytes.length;i+=32768)s+=String.fromCharCode(...bytes.subarray(i,i+32768));return btoa(s)};
@@ -61,7 +63,7 @@ export async function uploadAttachment(owner:string,id:string) {
    if(!await rpc('offline_capture_upload_complete',{p_id:id}))throw Error('Waiting for server attachment confirmation; retry original upload');
    await finalize();
    file.state='uploaded';file.error='';await save();return id;
- }catch(e){file.state='failed';file.error=(e as Error).message||'Attachment upload failed';await save();throw e}
+ }catch(e){file.state='failed';file.error=friendlyError(e)||'Attachment upload failed';await save();throw e}
 }
 export async function prepareSurveyAttachments(owner:string,args:SaveArgs):Promise<SaveArgs> {
  const answers={...args.p_answers as Record<string,Json>};

@@ -5,6 +5,8 @@ import {EmptyState} from '../../components/ui/WorkflowOverview';
 import {rpc} from '../../lib/supabase/client';
 import {FinanceJourney} from './FinanceJourney';
 import styles from "./Payments.module.css";
+import {friendlyError} from "../../lib/observability";
+
 
 type Wallet={
   id:string;provider:'jazzcash'|'easypaisa';account_title:string;account_masked:string;
@@ -63,7 +65,7 @@ export function EWalletWithdrawalWorkspace({onNavigate}:{onNavigate?:(page:strin
 
   async function run(task:()=>Promise<unknown>,message:string){
     setBusy(true);setError('');setNotice('');
-    try{const result=await task();setNotice(message);refresh();return result}catch(e){setError(e instanceof WalletGuidanceError?e.message:'The wallet action could not be completed. Refresh the current status and try again.');return null}finally{setBusy(false)}
+    try{const result=await task();setNotice(message);refresh();return result}catch(e){setError(e instanceof WalletGuidanceError?friendlyError(e):'The wallet action could not be completed. Refresh the current status and try again.');return null}finally{setBusy(false)}
   }
 
   function linkWallet(event:FormEvent<HTMLFormElement>){

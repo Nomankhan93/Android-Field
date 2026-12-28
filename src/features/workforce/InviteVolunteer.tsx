@@ -3,6 +3,8 @@ import { Button, Alert } from "../../components/ui/FieldLanceUI";
 import { db, rpc } from "../../lib/supabase/client";
 import { Opportunity, text } from "./model";
 import styles from "./InviteVolunteer.module.css";
+import {friendlyError} from "../../lib/observability";
+
 
 export function InviteVolunteer({
   organization,
@@ -37,7 +39,7 @@ export function InviteVolunteer({
       .range(page * 50, page * 50 + 50)
       .then((r) => {
         if (!live) return;
-        if (r.error) setError(r.error.message);
+        if (r.error) setError(friendlyError(r.error));
         else {
           setRows((r.data || []).slice(0, 50));
           setMore((r.data || []).length > 50);
@@ -76,7 +78,7 @@ export function InviteVolunteer({
                 });
                 setMessage("Invitation sent.");
               } catch (e) {
-                setError((e as Error).message);
+                setError(friendlyError(e));
               } finally {
                 setBusy(false);
               }

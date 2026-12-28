@@ -3,6 +3,8 @@ import { CalendarDays, Clock3, Gauge, MapPin, Plus, Trash2 } from "lucide-react"
 import { rpc } from "../../lib/supabase/client";
 import { Badge, human } from "../../shared/ui/FormFields";
 import styles from "./WorkAvailabilitySchedule.module.css";
+import {friendlyError} from "../../lib/observability";
+
 
 type Preference = {
   timezone: string;
@@ -119,7 +121,7 @@ export function WorkAvailabilitySchedule({ view }: { userId: string; view: View 
         const byDay = new Map((nextProfile.rules || []).map((rule): [number, Rule] => [Number(rule.weekday), rule]));
         setRules(defaultRules().map((fallback) => byDay.get(fallback.weekday) || fallback));
       })
-      .catch((e) => { if (live) setError((e as Error).message); })
+      .catch((e) => { if (live) setError(friendlyError(e)); })
       .finally(() => { if (live) setBusy(false); });
     return () => { live = false; };
   }, [revision]);
@@ -148,7 +150,7 @@ export function WorkAvailabilitySchedule({ view }: { userId: string; view: View 
       setMessage("Availability and workload preferences saved.");
       setRevision((value) => value + 1);
     } catch (e) {
-      setError((e as Error).message);
+      setError(friendlyError(e));
       setBusy(false);
     }
   }
@@ -170,7 +172,7 @@ export function WorkAvailabilitySchedule({ view }: { userId: string; view: View 
       setMessage("Unavailable dates added to your schedule.");
       setRevision((value) => value + 1);
     } catch (e) {
-      setError((e as Error).message);
+      setError(friendlyError(e));
       setBusy(false);
     }
   }
@@ -184,7 +186,7 @@ export function WorkAvailabilitySchedule({ view }: { userId: string; view: View 
       setMessage("Unavailable period removed.");
       setRevision((value) => value + 1);
     } catch (e) {
-      setError((e as Error).message);
+      setError(friendlyError(e));
       setBusy(false);
     }
   }

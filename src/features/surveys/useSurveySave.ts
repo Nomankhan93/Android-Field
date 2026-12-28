@@ -9,6 +9,8 @@ import {
   markQueuedSurveyPending,
   removeQueuedSurveySave,
 } from "./offlineSurveyStore";
+import {friendlyError} from "../../lib/observability";
+
 
 type Args = Database["public"]["Functions"]["save_survey_response"]["Args"];
 
@@ -77,13 +79,13 @@ export function useSurveySave(
         if (result.error) {
           if (definitiveSurveySaveError(result.error)) {
             if (durable)
-              await markQueuedSurveyAttention(ownerId, requestId, result.error.message);
+              await markQueuedSurveyAttention(ownerId, requestId, friendlyError(result.error));
             request.current = null;
             setUncertain(false);
             throw result.error;
           }
           if (durable) {
-            await markQueuedSurveyPending(ownerId, requestId, result.error.message);
+            await markQueuedSurveyPending(ownerId, requestId, friendlyError(result.error));
             request.current = null;
             setUncertain(false);
             setQueued(true);
@@ -103,9 +105,9 @@ export function useSurveySave(
         clearTimeout(timer);
       }
     } catch (e) {
-      if (callbackStarted) { setError("Survey save state retained; refresh the workspace. " + ((e as Error).message || "")); return; }
+      if (callbackStarted) { setError("Survey save state retained; refresh the workspace. " + (friendlyError(e) || "")); return; }
       if (durable && request.current) {
-        await markQueuedSurveyPending(ownerId, requestId, (e as Error).message || "No confirmed response received.");
+        await markQueuedSurveyPending(ownerId, requestId, friendlyError(e) || "No confirmed response received.");
         request.current = null;
         setUncertain(false);
         setQueued(true);
@@ -113,7 +115,7 @@ export function useSurveySave(
       } else if (request.current) {
         setUncertain(true);
       }
-      setError((e as Error).message || "No confirmed response received.");
+      setError(friendlyError(e) || "No confirmed response received.");
     } finally {
       inFlight.current = false;
       setSaving(false);

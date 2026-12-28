@@ -3,6 +3,8 @@ import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { db, rpc } from "../../lib/supabase/client";
 import type { Database, Json } from "../../lib/supabase/database.types";
 import { Badge, human } from "../../shared/ui/FormFields";
+import {friendlyError} from "../../lib/observability";
+
 
 type Tables = Database["public"]["Tables"];
 type Request = Tables["data_access_requests"]["Row"];
@@ -109,7 +111,7 @@ export function DataSharingWorkspace({
         }
       } else setPeople([]);
     } catch (e) {
-      setError((e as Error).message);
+      setError(friendlyError(e));
     } finally {
       setBusy(false);
     }
@@ -127,7 +129,7 @@ export function DataSharingWorkspace({
         if (live) setSources(rows as unknown as Source[]);
       })
       .catch((e) => {
-        if (live) setError((e as Error).message);
+        if (live) setError(friendlyError(e));
       });
     return () => {
       live = false;
@@ -146,7 +148,7 @@ export function DataSharingWorkspace({
       setRevision((n) => n + 1);
       return true;
     } catch (e) {
-      setError((e as Error).message);
+      setError(friendlyError(e));
       return false;
     } finally {
       setBusy(false);
@@ -208,7 +210,7 @@ export function DataSharingWorkspace({
     try {
       const value = await rpc("data_access_request_context", { p_request: requestId });
       setContexts((old) => ({ ...old, [requestId]: value as unknown as RequestContext }));
-    } catch (e) { setError((e as Error).message); }
+    } catch (e) { setError(friendlyError(e)); }
     finally { setBusy(false); }
   }
 
@@ -218,7 +220,7 @@ export function DataSharingWorkspace({
       const value = await rpc("get_shared_beneficiary_summary", { p_grant: grant.id });
       setSummary(value as unknown as Summary);
       setMessage("Shared summary loaded. This access was logged.");
-    } catch (e) { setError((e as Error).message); }
+    } catch (e) { setError(friendlyError(e)); }
     finally { setBusy(false); }
   }
 

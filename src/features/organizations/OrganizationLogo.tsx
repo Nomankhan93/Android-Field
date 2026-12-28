@@ -3,6 +3,8 @@ import { ImagePlus, Trash2 } from "lucide-react";
 import { db, rpc } from "../../lib/supabase/client";
 import { stripImageMetadata } from "../../lib/exifStrip";
 import styles from "./OrganizationLogo.module.css";
+import {friendlyError} from "../../lib/observability";
+
 
 async function organizationLogoType(file: File) {
   if (file.size < 1 || file.size > 2097152) {
@@ -98,7 +100,7 @@ export function PartnerNgoLogoEditor({
       await rpc("set_partner_ngo_application_logo", { p_application: applicationId, p_present: true });
       onChanged(objectPath, new Date().toISOString());
     } catch (e) {
-      setError((e as Error).message);
+      setError(friendlyError(e));
     } finally {
       setBusy(false);
     }
@@ -114,7 +116,7 @@ export function PartnerNgoLogoEditor({
       await rpc("set_partner_ngo_application_logo", { p_application: applicationId, p_present: false });
       onChanged("", new Date().toISOString());
     } catch (e) {
-      setError((e as Error).message);
+      setError(friendlyError(e));
     } finally {
       setBusy(false);
     }

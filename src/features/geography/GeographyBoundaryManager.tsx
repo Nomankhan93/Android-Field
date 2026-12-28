@@ -4,6 +4,8 @@ import { rpc } from "../../lib/supabase/client";
 import type { Geo } from "./model";
 import { geographyPath } from "./model";
 import styles from "./GeographyBoundaryManager.module.css";
+import {friendlyError} from "../../lib/observability";
+
 
 type BoundaryRow = { geography_id: string; name: string; kind: string; code: string; geometry: unknown; source_note: string; source_version: string; updated_at: string };
 type Call = (name: string, args?: Record<string, unknown>) => Promise<unknown>;
@@ -19,7 +21,7 @@ export function GeographyBoundaryManager({ rows }: { rows: Geo[] }) {
     void call("geography_boundary_catalog", { p_geography: area }).then(result => {
       if (!live) return; const row = ((result as BoundaryRow[]) || [])[0] || null; setExisting(row);
       if (row) { setGeojson(JSON.stringify(row.geometry, null, 2)); setSource(row.source_note); setVersion(row.source_version || ""); }
-    }).catch(cause => { if (live) setError((cause as Error).message); });
+    }).catch(cause => { if (live) setError(friendlyError(cause)); });
     return () => { live = false; };
   }, [area]);
 
@@ -30,13 +32,13 @@ export function GeographyBoundaryManager({ rows }: { rows: Geo[] }) {
       await call("save_geography_boundary", { p_geography: area, p_geojson: parsed, p_source: source, p_source_version: version });
       const list = await call("geography_boundary_catalog", { p_geography: area }) as BoundaryRow[]; const row = list[0] || null; setExisting(row);
       if (row) setGeojson(JSON.stringify(row.geometry, null, 2)); setNotice("Authoritative geography boundary saved.");
-    } catch (cause) { setError(cause instanceof SyntaxError ? "GeoJSON is not valid JSON." : (cause as Error).message); }
+    } catch (cause) { setError(cause instanceof SyntaxError ? "GeoJSON is not valid JSON." : friendlyError(cause)); }
     finally { setBusy(false); }
   }
   async function remove(event: FormEvent<HTMLFormElement>) {
     event.preventDefault(); const form = new FormData(event.currentTarget); setBusy(true); setError(""); setNotice("");
     try { await call("remove_geography_boundary", { p_geography: area, p_reason: String(form.get("reason") || "") }); setExisting(null); setGeojson(""); setSource(""); setVersion(""); setNotice("Boundary removed; geographic quality will safely return unable to determine until a replacement is loaded."); event.currentTarget.reset(); }
-    catch (cause) { setError((cause as Error).message); } finally { setBusy(false); }
+    catch (cause) { setError(friendlyError(cause)); } finally { setBusy(false); }
   }
   const eligible = rows.filter(item => item.active && ["province", "division", "district", "taluka", "uc", "village", "ward"].includes(item.kind));
   return <details className={styles.geographyBoundaryManager}>

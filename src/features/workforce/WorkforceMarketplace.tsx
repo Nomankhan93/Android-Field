@@ -11,8 +11,10 @@ import { AreaSelector } from "../geography/AreaSelector";
 import { human } from "../../shared/ui/FormFields";
 import { compensationUnitLabel, financialActionError, fundingPresentation } from "../finance/financialPresentation";
 import { OrganizationLogoImage } from "../organizations/OrganizationLogo";
-import { Alert, BottomSheet, Button, StatusBadge, Tabs, type SemanticTone } from "../../components/ui/FieldLanceUI";
+import { Alert, BottomSheet, Button, ConfirmDialog, ReasonDialog, StatusBadge, Tabs, type SemanticTone } from "../../components/ui/FieldLanceUI";
 import styles from "./WorkforceMarketplace.module.css";
+import {friendlyError} from "../../lib/observability";
+
 
 type Tables = Database["public"]["Tables"];
 type Project = Tables["survey_projects"]["Row"];
@@ -88,7 +90,7 @@ const opportunityCompensation = (o?: Pick<Opportunity, "payment_type" | "payment
         : "Volunteer / unpaid"
       : `${human(o.payment_type)} · legacy terms${o.payment_note ? ` · ${o.payment_note}` : ""}`;
 const recruitmentActionError = (error: unknown) => {
-  const message = error instanceof Error ? error.message : String(error || "");
+  const message = error instanceof Error ? error.message : String((error as {message?:string})?.message || "");
   if (message.includes("FINITE_PAYABLE_CAP_REQUIRED")) return "Set an explicit maximum payable-unit cap before creating paid recruitment or a formal paid offer.";
   if (message.includes("INSUFFICIENT_PAID_PUBLICATION_FUNDING") || message.includes("INSUFFICIENT_CONTRACT_COVERAGE")) return "Paid work is not fully funded. Add project funding or reduce the authorized capacity before retrying.";
   if (message.includes("FUNDING_REVIEW_REQUIRED")) return "Funding protection needs review before this paid offer can continue. Refresh the project funding workspace and resolve the flagged exposure.";
@@ -172,6 +174,8 @@ export function WorkforceMarketplace({
   const applicationDialog=useRef<HTMLDialogElement>(null);
   const applicationOpener=useRef<HTMLElement|null>(null);
   const actionFlight=useRef(false);
+  const [pendingConfirm,setPendingConfirm]=useState<{title:string;description:string;confirmLabel:string;danger?:boolean;task:()=>Promise<unknown>;message:string}|null>(null);
+  const [pendingReview,setPendingReview]=useState<{application:Application;status:"shortlisted"|"selected"|"rejected"}|null>(null);
   const offerRequests=useRef(createOfferRequestTracker());
   useEffect(()=>{
     setOpportunityFilter(initialOpportunityId);
@@ -648,7 +652,7 @@ export function WorkforceMarketplace({
                   </div>
                   <p className={styles.helper}><strong>Terms:</strong> {a.terms_note}</p>
                   <AssignmentFinancialTerms assignment={a} className={styles.helper} />
-                  {a.status === "offered" && <div className={styles.offerCallout}><div><strong>Formal assignment offer</strong><p>Accepting activates the assignment under the existing rules. Compensation and terms are frozen for this offer.</p></div><div className={styles.actionGroup}><Button variant="secondary" type="button" disabled={busy} onClick={() => void act(() => rpc("respond_work_assignment", { p_id: a.id, p_status: "declined", p_version: a.version, p_request: a.work_mode === "paid" ? crypto.randomUUID() : null }), "Offer declined.")}>Decline</Button><Button variant="primary" type="button" disabled={busy} onClick={() => void act(() => rpc("respond_work_assignment", { p_id: a.id, p_status: "accepted", p_version: a.version, p_request: a.work_mode === "paid" ? crypto.randomUUID() : null }), "Offer accepted. Survey access is active only while the assignment and project are eligible.")}>Accept offer</Button></div></div>}
+                  {a.status === "offered" && <div className={styles.offerCallout}><div><strong>Formal assignment offer</strong><p>Accepting activates the assignment under the existing rules. Compensation and terms are frozen for this offer.</p></div><div className={styles.actionGroup}><Button variant="secondary" type="button" disabled={busy} onClick={() => setPendingConfirm({title:"Decline this assignment offer?",description:`${a.project_title} · ${a.organization_name}. ${money(a)} · ${shortDate(a.start_date)} – ${shortDate(a.end_date)} · target ${a.target_surveys} surveys. Declining ends this offer.`,confirmLabel:"Decline offer",danger:true,task:() => rpc("respond_work_assignment", { p_id: a.id, p_status: "declined", p_version: a.version, p_request: a.work_mode === "paid" ? crypto.randomUUID() : null }),message:"Offer declined."})}>Decline</Button><Button variant="primary" type="button" disabled={busy} onClick={() => setPendingConfirm({title:a.work_mode==="paid"?"Accept this paid assignment offer?":"Accept this assignment offer?",description:`${a.project_title} · ${a.organization_name}. Compensation: ${money(a)}. ${shortDate(a.start_date)} – ${shortDate(a.end_date)} · target ${a.target_surveys} surveys. Terms: ${a.terms_note} Accepting activates the assignment; compensation and terms are frozen for this offer.`,confirmLabel:"Accept offer",task:() => rpc("respond_work_assignment", { p_id: a.id, p_status: "accepted", p_version: a.version, p_request: a.work_mode === "paid" ? crypto.randomUUID() : null }),message:"Offer accepted. Survey access is active only while the assignment and project are eligible."})}>Accept offer</Button></div></div>}
                   {a.status === "active" && <Alert tone="success" title="Field work active">Offer accepted. Open field work to check current collection eligibility; project restrictions, dates and revocation still apply.</Alert>}
                   {a.status === "completed" && <Alert tone="success" title="Completed">This assignment is retained in your verified FieldLance work history.</Alert>}
                   <div className={styles.actionGroup}><Button variant="tertiary" type="button" onClick={()=>a.status==="active"&&onOpenField?onOpenField(a.survey_project_id):onFocusChange?.("assignment",a.id)}>{a.status==="active"?"Open field work":a.status==="offered"?"Review offer":"View assignment details"}</Button>{a.status === "active" && <Button variant="secondary" type="button" onClick={()=>onAttendance?.(a.id)}>Attendance / timesheet</Button>}</div>
@@ -731,8 +735,8 @@ export function WorkforceMarketplace({
                   <div className={styles.cardActions}><span className={styles.nextStep}>{o.marketplace_origin === "project_auto" ? "Automatic all-Field-Workers listing" : `${human(o.visibility)} recruitment`}</span><div className={styles.actionGroup}>
                     <Button variant="secondary" type="button" onClick={() => { setApplicationFilter("all"); setOpportunityFilter(o.id);selectOrganizationView("applications");onOpportunityChange?.(o.id); }}>View applicants</Button>
                     {o.marketplace_origin === "project_auto" ? <span className={styles.helper}>Use the project recruitment plan to pause or reopen this listing.</span> : <>
-                      {o.publication_state === "draft" && <Button variant="primary" type="button" disabled={busy} onClick={()=>void act(()=>rpc("set_work_opportunity_state",{p_id:o.id,p_state:"published",p_version:o.version}),"Recruitment published and applications opened.")}>Publish</Button>}
-                      {o.publication_state === "published" && o.status === "open" && o.applications_open && <Button variant="secondary" type="button" disabled={busy} onClick={()=>void act(()=>rpc("set_work_opportunity_state",{p_id:o.id,p_state:"closed",p_version:o.version}),"New applications closed. Existing applications remain reviewable.")}>Close applications</Button>}
+                      {o.publication_state === "draft" && <Button variant="primary" type="button" disabled={busy} onClick={()=>setPendingConfirm({title:"Publish this recruitment?",description:`“${o.title}” (${project?.title || "Survey project"}) becomes visible to eligible Field Workers and applications open. Compensation: ${opportunityCompensation(o)}.`,confirmLabel:"Publish recruitment",task:()=>rpc("set_work_opportunity_state",{p_id:o.id,p_state:"published",p_version:o.version}),message:"Recruitment published and applications opened."})}>Publish</Button>}
+                      {o.publication_state === "published" && o.status === "open" && o.applications_open && <Button variant="secondary" type="button" disabled={busy} onClick={()=>setPendingConfirm({title:"Close applications?",description:`“${o.title}” stops accepting new applications. Existing applications remain reviewable.`,confirmLabel:"Close applications",task:()=>rpc("set_work_opportunity_state",{p_id:o.id,p_state:"closed",p_version:o.version}),message:"New applications closed. Existing applications remain reviewable."})}>Close applications</Button>}
                       {o.publication_state === "published" && o.status === "open" && !o.applications_open && <Button variant="primary" type="button" disabled={busy} onClick={()=>void act(()=>rpc("set_work_opportunity_state",{p_id:o.id,p_state:"published",p_version:o.version}),"Applications reopened.")}>Reopen applications</Button>}
                     </>}
                   </div></div>
@@ -830,12 +834,13 @@ export function WorkforceMarketplace({
           {opportunities.length > 0 && <p className={styles.footnote}>{opportunities.length} linked project opportunit{opportunities.length === 1 ? "y" : "ies"}. Closing recruitment blocks only new applications; existing applications remain reviewable.</p>}
         </div>
       )}
+      <ConfirmDialog open={Boolean(pendingConfirm)} title={pendingConfirm?.title||""} description={pendingConfirm?.description} confirmLabel={pendingConfirm?.confirmLabel} danger={pendingConfirm?.danger} busy={busy} onCancel={()=>setPendingConfirm(null)} onConfirm={async()=>{const pending=pendingConfirm;if(!pending)return;setPendingConfirm(null);await act(pending.task,pending.message);}}/>
+      <ReasonDialog open={Boolean(pendingReview)} title={pendingReview?`Mark application ${human(pendingReview.status)}?`:""} description={pendingReview?`Applicant: ${pendingReview.application.volunteer_name||"Field Worker"}. The note is recorded with this review decision.`:undefined} reasonLabel="Review note" initialReason={pendingReview?.status==="selected"?"Selected for a formal assignment offer.":"Reviewed by project recruitment administrator."} confirmLabel={pendingReview?`Mark ${human(pendingReview.status)}`:"Confirm"} danger={pendingReview?.status==="rejected"} busy={busy} onCancel={()=>setPendingReview(null)} onConfirm={async(note)=>{const pending=pendingReview;if(!pending)return;setPendingReview(null);await act(() => rpc("review_work_application", { p_id: pending.application.id, p_status: pending.status, p_note: note, p_version: pending.application.version }), `Application marked ${human(pending.status)}.`);}}/>
     </section>
   );
 
   function reviewApplication(application: Application, status: "shortlisted" | "selected" | "rejected") {
-    const note = window.prompt(`Review note for ${human(status)}:`, status === "selected" ? "Selected for a formal assignment offer." : "Reviewed by project recruitment administrator.");
-    if (note) void act(() => rpc("review_work_application", { p_id: application.id, p_status: status, p_note: note, p_version: application.version }), `Application marked ${human(status)}.`);
+    setPendingReview({application, status});
   }
 }
 
@@ -982,7 +987,7 @@ function AssignmentOfferForm({ offer, project, opportunity, compensation, busy, 
       setChecking(true);setCheckError("");
       void rpc("check_work_assignment_conflicts",{p_project:project.id,p_user:offer.user_id,p_start:start,p_end:end,p_target_surveys:targetValue})
         .then((result)=>{if(live)setConflict(result as unknown as ConflictPreview)})
-        .catch((error)=>{if(live){setConflict(null);setCheckError((error as Error).message)}})
+        .catch((error)=>{if(live){setConflict(null);setCheckError(friendlyError(error))}})
         .finally(()=>{if(live)setChecking(false)});
     },250);
     return()=>{live=false;window.clearTimeout(timer)};
@@ -1024,6 +1029,7 @@ function AssignmentCard({ assignment: a, project, orgName, mode, busy, act, focu
   onFocus?: () => void;
 }) {
   const [complete, setComplete] = useState(false);
+  const [pendingCancel, setPendingCancel] = useState<"cancel"|"withdraw"|null>(null);
   return <article tabIndex={-1} id={`workforce-assignment-${a.id}`} className={styles.assignmentCard} data-route-focus={focused || undefined}>
     <div className={styles.assignmentHeader}><div><span>{a.organization_name || orgName || a.organization_id}</span><h4>{a.project_title || project?.title || a.survey_project_id}</h4>{a.opportunity_title && <small>{a.opportunity_title}</small>}</div><StatusBadge tone={statusTone(a.status)}>{human(a.status)}</StatusBadge></div>
     <div className={`${styles.metaGrid} ${styles.metaGridThree}`}><WorkforceMeta icon={<CalendarDays size={15} />} label="Assignment dates" value={`${shortDate(a.start_date)} – ${shortDate(a.end_date)}`} /><WorkforceMeta icon={<FileCheck2 size={15} />} label="Survey target" value={`${a.target_surveys} surveys`} /><WorkforceMeta icon={<CircleDollarSign size={15} />} label="Compensation" value={money(a)} /></div>
@@ -1034,9 +1040,10 @@ function AssignmentCard({ assignment: a, project, orgName, mode, busy, act, focu
     {a.completion_note && <Alert tone="success" title="Completion">{a.completion_note}</Alert>}
     {a.cancellation_note && <Alert tone="neutral" title="Cancellation">{a.cancellation_note}</Alert>}
     <div className={styles.cardActions}><span className={styles.nextStep}>{assignmentNextStep(a.status)}</span><div className={styles.actionGroup}><Button variant="tertiary" type="button" onClick={onFocus}>Open assignment link</Button>
-      {(mode === "ngo" || mode === "project") && a.status === "active" && <><Button variant="primary" type="button" disabled={busy} onClick={() => setComplete((v) => !v)}>Complete assignment</Button><Button variant="danger" type="button" disabled={busy} onClick={() => { const note=window.prompt("Cancellation reason:","Assignment cancelled by project administrator."); if(note) void act(() => rpc("cancel_work_assignment",{p_id:a.id,p_note:note,p_version:a.version,p_request:a.work_mode === "paid" ? crypto.randomUUID() : null}),"Assignment cancelled and survey access revoked."); }}>Cancel assignment</Button></>}
-      {mode !== "personal" && a.status === "offered" && <Button variant="secondary" type="button" disabled={busy} onClick={() => { const note=window.prompt("Cancellation reason:","Assignment offer withdrawn by project administrator."); if(note) void act(() => rpc("cancel_work_assignment",{p_id:a.id,p_note:note,p_version:a.version,p_request:a.work_mode === "paid" ? crypto.randomUUID() : null}),"Assignment offer cancelled."); }}>Withdraw offer</Button>}
+      {(mode === "ngo" || mode === "project") && a.status === "active" && <><Button variant="primary" type="button" disabled={busy} onClick={() => setComplete((v) => !v)}>Complete assignment</Button><Button variant="danger" type="button" disabled={busy} onClick={() => setPendingCancel("cancel")}>Cancel assignment</Button></>}
+      {mode !== "personal" && a.status === "offered" && <Button variant="secondary" type="button" disabled={busy} onClick={() => setPendingCancel("withdraw")}>Withdraw offer</Button>}
     </div></div>
+    <ReasonDialog open={Boolean(pendingCancel)} title={pendingCancel==="withdraw"?"Withdraw this assignment offer?":"Cancel this assignment?"} description={`${a.volunteer_name} · ${a.project_title || project?.title || "Survey project"}. ${money(a)}. ${pendingCancel==="withdraw"?"The offer is withdrawn before acceptance.":"Survey access is revoked for this assignment."}`} reasonLabel="Cancellation reason" initialReason={pendingCancel==="withdraw"?"Assignment offer withdrawn by project administrator.":"Assignment cancelled by project administrator."} confirmLabel={pendingCancel==="withdraw"?"Withdraw offer":"Cancel assignment"} danger busy={busy} onCancel={()=>setPendingCancel(null)} onConfirm={async(note)=>{const kind=pendingCancel;if(!kind)return;setPendingCancel(null);await act(() => rpc("cancel_work_assignment",{p_id:a.id,p_note:note,p_version:a.version,p_request:a.work_mode === "paid" ? crypto.randomUUID() : null}),kind==="withdraw"?"Assignment offer cancelled.":"Assignment cancelled and survey access revoked.");}}/>
     {complete && (mode === "ngo" || mode === "project") && <form className={styles.completionForm} onSubmit={(e) => {
       e.preventDefault();const f=new FormData(e.currentTarget);
       const feedback: Json={professionalism:Number(val(f,"professionalism")),communication:Number(val(f,"communication")),field_discipline:Number(val(f,"discipline")),data_quality:Number(val(f,"quality")),task_completion:Number(val(f,"completion"))};

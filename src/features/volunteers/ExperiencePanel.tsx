@@ -2,6 +2,8 @@ import { useEffect, useState, type FormEvent } from "react";
 import { db, rpc } from "../../lib/supabase/client";
 import { Experience, Org, text } from "../workforce/model";
 import styles from "./Profile.module.css";
+import {friendlyError} from "../../lib/observability";
+
 
 type PlatformExperience = {
   id: string;
@@ -68,7 +70,7 @@ export function ExperiencePanel({
     if (readonly) q = q.eq("status", "verified");
     q.then((r) => {
       if (!live) return;
-      if (r.error) setError(r.error.message);
+      if (r.error) setError(friendlyError(r.error));
       else {
         setRows((r.data || []).slice(0, 50));
         setMore((r.data || []).length > 50);
@@ -95,7 +97,7 @@ export function ExperiencePanel({
         setPlatformMore((pageData.page + 1) * pageData.page_size < pageData.total);
       })
       .catch((e) => {
-        if (live) setError((e as Error).message);
+        if (live) setError(friendlyError(e));
       })
       .finally(() => {
         if (live) setPlatformBusy(false);
@@ -115,7 +117,7 @@ export function ExperiencePanel({
       setMessage(success);
       setRevision((n) => n + 1);
     } catch (e) {
-      setError((e as Error).message);
+      setError(friendlyError(e));
       setBusy(false);
     }
   }

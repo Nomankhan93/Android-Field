@@ -12,6 +12,8 @@ import {
   type MfaState,
   type StepUpCapability,
 } from "../../lib/mfaStepUp";
+import {friendlyError} from "../../lib/observability";
+
 
 // WP-3 UI: TOTP enrollment (QR + secret + verify), step-up prompt for an
 // AAL1 session entering a gated capability, and factor management
@@ -51,7 +53,7 @@ export function MfaSecurityPanel({
     try {
       setState(await loadMfaState(client));
     } catch (e) {
-      setError((e as Error).message);
+      setError(friendlyError(e));
     }
   }, [client]);
 
@@ -69,7 +71,7 @@ export function MfaSecurityPanel({
       setError(
         isMfaUnavailableError(err)
           ? "Two-factor authentication is not enabled on the hosted auth service yet. An administrator must enable TOTP MFA in the hosted Supabase dashboard before this can work; you are not locked out."
-          : err.message,
+          : friendlyError(err),
       );
     } finally {
       setBusy(false);

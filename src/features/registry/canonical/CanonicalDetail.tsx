@@ -3,13 +3,15 @@ import { rpc } from "../../../lib/supabase/client";
 import type { Json } from "../../../lib/supabase/database.types";
 import { MatchReview } from "./MatchReview";
 import { beneficiary,date,identityLabel,type Identity,type Merge,type Page,type Section,type Source } from "./model";
+import {friendlyError} from "../../../lib/observability";
+
 type DataRow = Record<string,Json|undefined>;
 const sections:Section[]=["sources","merges","history","decisions","assistance"];
 export function CanonicalDetail({id,open,changed}:{id:string;open:(id:string)=>void;changed:()=>void}) {
  const [section,setSection]=useState<Section>("sources"),[offset,setOffset]=useState(0),[revision,setRevision]=useState(0),[identity,setIdentity]=useState<Identity|null>(null),[rows,setRows]=useState<DataRow[]>([]),[more,setMore]=useState(false),[busy,setBusy]=useState(false),[error,setError]=useState(""),[notice,setNotice]=useState(""),[anchor,setAnchor]=useState("");
- useEffect(()=>{let live=true;setBusy(true);setError("");setRows([]);void rpc("canonical_workbench_detail",{p_canonical:id,p_section:section,p_offset:offset,p_limit:25}).then(r=>{if(!live)return;const data=r as unknown as Page<DataRow>&{identity:Identity};setIdentity(data.identity);setRows(data.rows);setMore(data.has_more)}).catch(e=>{if(live)setError(e.message)}).finally(()=>{if(live)setBusy(false)});return()=>{live=false}},[id,section,offset,revision]);
+ useEffect(()=>{let live=true;setBusy(true);setError("");setRows([]);void rpc("canonical_workbench_detail",{p_canonical:id,p_section:section,p_offset:offset,p_limit:25}).then(r=>{if(!live)return;const data=r as unknown as Page<DataRow>&{identity:Identity};setIdentity(data.identity);setRows(data.rows);setMore(data.has_more)}).catch(e=>{if(live)setError(friendlyError(e))}).finally(()=>{if(live)setBusy(false)});return()=>{live=false}},[id,section,offset,revision]);
  function refresh(){setAnchor("");setRevision(v=>v+1);changed()}
- async function action(task:()=>Promise<unknown>,message:string){if(busy)return;setBusy(true);setError("");try{await task();setNotice(message);refresh()}catch(e){setError((e as Error).message+" Reload before trying again.")}finally{setBusy(false)}}
+ async function action(task:()=>Promise<unknown>,message:string){if(busy)return;setBusy(true);setError("");try{await task();setNotice(message);refresh()}catch(e){setError(friendlyError(e)+" Reload before trying again.")}finally{setBusy(false)}}
  function reconcile(e:FormEvent<HTMLFormElement>,s:Source){e.preventDefault();if(!identity)return;const f=new FormData(e.currentTarget);if(f.get("ack")!=="on")return;void action(()=>rpc("reconcile_canonical_identity",{p_person:s.id,p_source_version:s.version,p_canonical_version:identity.version,p_reason:String(f.get("reason"))}),"Canonical display identity updated from the reviewed source. Sharing requires fresh authorization.")}
  function revert(e:FormEvent<HTMLFormElement>,m:Merge){e.preventDefault();const f=new FormData(e.currentTarget);if(f.get("ack")!=="on")return;void action(()=>rpc("revert_canonical_merge",{p_event:m.id,p_reason:String(f.get("reason")),p_primary_version:m.primary_version,p_secondary_version:m.secondary_version}),"Merge reversed. Review the restored identities and any new sharing requests.")}
  return <section className="panel detail" aria-label="Canonical identity detail"><div className="panel-title"><h2>{identity?beneficiary(identity.beneficiary_no):"Loading identity…"}</h2><button className="secondary" disabled={busy} onClick={refresh}>Reload identity</button></div>

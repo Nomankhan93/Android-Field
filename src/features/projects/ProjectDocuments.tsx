@@ -5,6 +5,8 @@ import { ActionDialog } from "../../components/ui/ActionDialog";
 import { human } from "../../shared/ui/FormFields";
 import { stripImageMetadata } from "../../lib/exifStrip";
 import styles from "./ProjectWorkspace.module.css";
+import {friendlyError} from "../../lib/observability";
+
 
 type ProjectDocument = {
   id: string;
@@ -51,7 +53,7 @@ export function ProjectDocuments({ projectId, canManage }: { projectId: string; 
     setError("");
     db!.from("project_documents").select("*").eq("project_id", projectId).neq("state", "deleted").order("created_at", { ascending: false }).limit(100).then((result) => {
       if (!live) return;
-      if (result.error) setError(result.error.message);
+      if (result.error) setError(friendlyError(result.error));
       else setRows((result.data || []) as ProjectDocument[]);
       setLoading(false);
     });
@@ -61,7 +63,7 @@ export function ProjectDocuments({ projectId, canManage }: { projectId: string; 
   async function action(fn: () => Promise<unknown>, success: string) {
     setBusy(true); setError(""); setMessage("");
     try { await fn(); await load(); setMessage(success); }
-    catch (e) { setError((e as Error).message); }
+    catch (e) { setError(friendlyError(e)); }
     finally { setBusy(false); }
   }
 

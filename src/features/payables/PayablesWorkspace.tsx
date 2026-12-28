@@ -21,6 +21,8 @@ import styles from './PayablesWorkspace.module.css';
 import { createOfferRequestTracker } from '../workforce/offerRequestIdentity';
 import { financialActionError, financialBlockerPresentation } from '../finance/financialPresentation';
 import { stripImageMetadata } from '../../lib/exifStrip';
+import {friendlyError} from "../../lib/observability";
+
 type SettlementStatus = {assignment_id: string; currency: string; reservation_status: string | null; remaining_protection: number | null; realized_amount: number | null; released_amount: number | null; version: number; needs_review: boolean; review_code: string | null; blockers: string[]; can_settle: boolean; can_manage: boolean};
 type AmendmentQuote = {previous_rate: number;previous_cap: number;additional_hold: number;shortfall: number;reservation_version: number;maximum_liability: number};
 
@@ -137,7 +139,7 @@ export function PayablesWorkspace({ userId, organization, embedded = false }: { 
     if (!assignment) return;
     void db!.from('work_contract_amendments').select('*').eq('assignment_id', assignment).order('effective_on', { ascending: false }).limit(100).then(({ data, error }) => {
       if (!live) return;
-      if (error) setError(error.message);
+      if (error) setError(friendlyError(error));
       else setAmendments(data || []);
     });
     return () => { live = false; };
@@ -160,7 +162,7 @@ export function PayablesWorkspace({ userId, organization, embedded = false }: { 
     void query.then(({ data, error }) => {
       if (!live) return;
       setLoading(false);
-      if (error) setError(error.message);
+      if (error) setError(friendlyError(error));
       else setAssignments(data || []);
     });
     return () => { live = false; };
@@ -181,7 +183,7 @@ export function PayablesWorkspace({ userId, organization, embedded = false }: { 
         setStatement(next);
         setUnit(old => old ? next.rows.find(row => row.id === old.id) || null : null);
       })
-      .catch(cause => { if (live) setError((cause as Error).message); })
+      .catch(cause => { if (live) setError(friendlyError(cause)); })
       .finally(() => { if (live) setLoading(false); });
     return () => { live = false; };
   }, [assignment, page, revision]);
@@ -192,7 +194,7 @@ export function PayablesWorkspace({ userId, organization, embedded = false }: { 
     if (!unit) return;
     void db!.from('work_payable_events').select('*').eq('unit_id', unit.id).order('created_at', { ascending: false }).order('id').range(eventPage * 50, eventPage * 50 + 49).then(({ data, error }) => {
       if (!live) return;
-      if (error) setError(error.message);
+      if (error) setError(friendlyError(error));
       else setEvents(data || []);
     });
     return () => { live = false; };
@@ -203,7 +205,7 @@ export function PayablesWorkspace({ userId, organization, embedded = false }: { 
     setSettlement(null);
     if (assignment) void rpc('work_contract_settlement_status', { p_assignment: assignment }).then(data => {
       if (live) setSettlement(data as unknown as SettlementStatus);
-    }).catch(cause => { if (live) setError((cause as Error).message); });
+    }).catch(cause => { if (live) setError(friendlyError(cause)); });
     return () => { live = false; };
   }, [assignment, revision]);
 
@@ -230,7 +232,7 @@ export function PayablesWorkspace({ userId, organization, embedded = false }: { 
       return result;
     } catch (cause) {
       setError(financialActionError(cause));
-      if (/STALE_VERSION|INSUFFICIENT_FUNDING/.test((cause as Error).message)) setAmendmentQuote(null);
+      if (/STALE_VERSION|INSUFFICIENT_FUNDING/.test((cause as Error)?.message || "")) setAmendmentQuote(null);
       throw cause;
     } finally {
       setBusy(false);
@@ -294,7 +296,7 @@ export function PayablesWorkspace({ userId, organization, embedded = false }: { 
     try {
       file = await stripImageMetadata(chosen);
     } catch (e) {
-      setError((e as Error).message);
+      setError(friendlyError(e));
       return;
     }
     if (!['application/pdf', 'image/jpeg', 'image/png'].includes(file.type) || file.size < 1 || file.size > 5 * 1024 * 1024) {

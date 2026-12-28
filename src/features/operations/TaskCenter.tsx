@@ -3,6 +3,8 @@ import { AlertTriangle, ArrowRight, CalendarClock, CheckCircle2, CircleDot, Clip
 import { rpc } from "../../lib/supabase/client";
 import { human } from "../../shared/ui/FormFields";
 import styles from "./TaskCenter.module.css";
+import {friendlyError} from "../../lib/observability";
+
 
 type Call = (name: string, args?: Record<string, unknown>) => Promise<unknown>;
 const call = rpc as unknown as Call;
@@ -77,7 +79,7 @@ export function TaskCenter({ mode, organizationId = null, projectId = null, onNa
       }) as QueuePayload;
       if (live) setRows(Array.isArray(payload?.rows) ? payload.rows : []);
     })().catch((cause) => {
-      if (live) setError(cause instanceof Error ? cause.message : "Task Center could not be loaded.");
+      if (live) setError(cause instanceof Error ? friendlyError(cause) : "Task Center could not be loaded.");
     }).finally(() => {
       if (live) setLoading(false);
     });
@@ -130,7 +132,7 @@ export function TaskCenter({ mode, organizationId = null, projectId = null, onNa
       setNotice(action === "complete" ? "Task completed. No source workflow decision was changed." : "Task updated.");
       setRevision((value) => value + 1);
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Task update failed.");
+      setError(cause instanceof Error ? friendlyError(cause) : "Task update failed.");
     } finally {
       setBusy("");
     }
@@ -158,7 +160,7 @@ export function TaskCenter({ mode, organizationId = null, projectId = null, onNa
       setNotice("Operational task created.");
       setRevision((value) => value + 1);
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Task creation failed.");
+      setError(cause instanceof Error ? friendlyError(cause) : "Task creation failed.");
     } finally {
       setBusy("");
     }

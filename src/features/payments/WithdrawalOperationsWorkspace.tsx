@@ -1,8 +1,11 @@
 import {useCallback,useEffect,useMemo,useState,type FormEvent} from 'react';
 import {Badge} from '../../shared/ui/FormFields';
 import {EmptyState} from '../../components/ui/WorkflowOverview';
+import {ConfirmDialog} from '../../components/ui/FieldLanceUI';
 import {rpc} from '../../lib/supabase/client';
 import styles from "./Payments.module.css";
+import {friendlyError} from "../../lib/observability";
+
 
 type Provider='jazzcash'|'easypaisa';
 type Status='requested'|'approved'|'processing'|'succeeded'|'failed'|'reversed'|'cancelled';
@@ -31,6 +34,7 @@ export function WithdrawalOperationsWorkspace(){
   const [status,setStatus]=useState(''),[provider,setProvider]=useState('');
   const [busy,setBusy]=useState(false),[loading,setLoading]=useState(true),[error,setError]=useState(''),[notice,setNotice]=useState(''),[revision,setRevision]=useState(0);
   const [drafts,setDrafts]=useState<Record<string,Draft>>({});
+  const [pending,setPending]=useState<{title:string;description:string;confirmLabel:string;danger?:boolean;task:()=>Promise<unknown>;message:string}|null>(null);
   const refresh=useCallback(()=>setRevision(v=>v+1),[]);
   const draft=(id:string)=>drafts[id]||{note:'',reference:'',code:'',date:today()};
   const patchDraft=(id:string,patch:Partial<Draft>)=>setDrafts(current=>({...current,[id]:{...draft(id),...patch}}));
@@ -38,9 +42,12 @@ export function WithdrawalOperationsWorkspace(){
   useEffect(()=>{let live=true;setLoading(true);setError('');void Promise.all([
     call('admin_e_wallet_operations_queue',{p_status:status||null,p_provider:provider||null,p_limit:200}),
     call('admin_e_wallet_provider_reconciliation',{p_status:status||null,p_provider:provider||null,p_limit:200}),
-  ]).then(([q,r])=>{if(live){setQueue(q as Queue);setReconciliation(r as Reconciliation)}}).catch(e=>{if(live)setError((e as Error).message)}).finally(()=>{if(live)setLoading(false)});return()=>{live=false}},[revision,status,provider]);
+  ]).then(([q,r])=>{if(live){setQueue(q as Queue);setReconciliation(r as Reconciliation)}}).catch(e=>{if(live)setError(friendlyError(e))}).finally(()=>{if(live)setLoading(false)});return()=>{live=false}},[revision,status,provider]);
 
-  async function run(task:()=>Promise<unknown>,message:string){setBusy(true);setError('');setNotice('');try{await task();setNotice(message);refresh()}catch(e){setError((e as Error).message)}finally{setBusy(false)}}
+  async function run(task:()=>Promise<unknown>,message:string){setBusy(true);setError('');setNotice('');try{await task();setNotice(message);refresh()}catch(e){setError(friendlyError(e))}finally{setBusy(false)}}
+
+  const summary=(w:WithdrawalRow,extra='')=>`${w.currency} ${money(w.amount)} to ${w.user_name||w.user_id} via ${label(w.provider)} ${w.account_masked_snapshot} (account title: ${w.account_title_snapshot}). FieldLance reference ${w.provider_reference}.${extra}`;
+  const confirm=(title:string,description:string,confirmLabel:string,task:()=>Promise<unknown>,message:string,danger=false)=>setPending({title,description,confirmLabel,task,message,danger});
 
   function savePolicy(event:FormEvent<HTMLFormElement>){event.preventDefault();const form=new FormData(event.currentTarget);void run(()=>call('configure_e_wallet_payout_policy',{
     p_minimum:Number(form.get('minimum')),p_maximum:Number(form.get('maximum')),p_daily:Number(form.get('daily')),p_dual_control:Number(form.get('dual_control')),p_manual_enabled:form.get('manual_enabled')==='on',
@@ -93,9 +100,9 @@ export function WithdrawalOperationsWorkspace(){
         {quarantined&&<p className="notice error">Quarantined: this wallet is mock-verified only, so approval, processing and settlement are refused by the server. It can only be failed/cancelled or, if already paid, reversed.</p>}
         {w.failure_message&&<p className="notice error">{w.failure_code}: {w.failure_message}</p>}{rec&&!rec.matched&&<p className="notice error">Reconciliation issue: {rec.issue}</p>}
 
-        {w.status==='requested'&&<div className="form-grid"><label className="field">Approval note<input value={d.note} onChange={e=>patchDraft(w.id,{note:e.target.value})} placeholder="Reviewed wallet and payout request"/></label><div className="actions"><button className="primary" disabled={busy||quarantined||!policy?.manual_settlement_enabled||d.note.trim().length<3} onClick={()=>void run(()=>call('approve_manual_e_wallet_withdrawal',{p_withdrawal:w.id,p_version:w.version,p_note:d.note,p_request:crypto.randomUUID()}),'Withdrawal approved for manual settlement.')}>Approve manual payout</button></div></div>}
+        {w.status==='requested'&&<div className="form-grid"><label className="field">Approval note<input value={d.note} onChange={e=>patchDraft(w.id,{note:e.target.value})} placeholder="Reviewed wallet and payout request"/></label><div className="actions"><button className="primary" disabled={busy||quarantined||!policy?.manual_settlement_enabled||d.note.trim().length<3} onClick={()=>confirm('Approve manual payout?',summary(w,` Approval note: ${d.note.trim()}`),'Approve payout',()=>call('approve_manual_e_wallet_withdrawal',{p_withdrawal:w.id,p_version:w.version,p_note:d.note,p_request:crypto.randomUUID()}),'Withdrawal approved for manual settlement.')}>Approve manual payout</button></div></div>}
 
-        {w.status==='approved'&&<div className="actions"><button className="primary" disabled={busy||quarantined} onClick={()=>void run(()=>call('start_manual_e_wallet_withdrawal',{p_withdrawal:w.id,p_version:w.version,p_request:crypto.randomUUID()}),'Manual provider processing started.')}>Start processing</button><button className="secondary" disabled={busy||d.note.trim().length<3||d.code.trim().length<2} onClick={()=>void run(()=>call('fail_manual_e_wallet_withdrawal',{p_withdrawal:w.id,p_code:d.code,p_note:d.note,p_request:crypto.randomUUID()}),'Withdrawal marked failed and reserved earnings released.')}>Fail</button></div>}
+        {w.status==='approved'&&<div className="actions"><button className="primary" disabled={busy||quarantined} onClick={()=>confirm('Start processing this payout?',summary(w),'Start processing',()=>call('start_manual_e_wallet_withdrawal',{p_withdrawal:w.id,p_version:w.version,p_request:crypto.randomUUID()}),'Manual provider processing started.')}>Start processing</button><button className="secondary" disabled={busy||d.note.trim().length<3||d.code.trim().length<2} onClick={()=>confirm('Mark this withdrawal as failed?',summary(w,` Failure code: ${d.code.trim()}. Note: ${d.note.trim()}. Reserved earnings will be released back to the worker.`),'Mark failed',()=>call('fail_manual_e_wallet_withdrawal',{p_withdrawal:w.id,p_code:d.code,p_note:d.note,p_request:crypto.randomUUID()}),'Withdrawal marked failed and reserved earnings released.',true)}>Fail</button></div>}
 
         {['approved','processing'].includes(w.status)&&<div className="form-grid">
           <label className="field">Failure code<input value={d.code} onChange={e=>patchDraft(w.id,{code:e.target.value.toUpperCase()})} placeholder="WALLET_UNAVAILABLE"/></label>
@@ -106,15 +113,16 @@ export function WithdrawalOperationsWorkspace(){
           <label className="field">External transaction/reference<input value={d.reference} onChange={e=>patchDraft(w.id,{reference:e.target.value})} placeholder="JazzCash / Easypaisa transaction ID"/></label>
           <label className="field">Settlement date<input type="date" max={today()} value={d.date} onChange={e=>patchDraft(w.id,{date:e.target.value})}/></label>
           <label className="field">Settlement note<input value={d.note} onChange={e=>patchDraft(w.id,{note:e.target.value})} placeholder="Payment confirmed in provider portal"/></label>
-          <div className="actions"><button className="primary" disabled={busy||quarantined||d.reference.trim().length<5||d.note.trim().length<3} onClick={()=>void run(()=>call('settle_manual_e_wallet_withdrawal',{p_withdrawal:w.id,p_external_reference:d.reference,p_settled_on:d.date,p_note:d.note,p_request:crypto.randomUUID()}),'Manual provider settlement recorded.')}>Record paid</button><button className="secondary" disabled={busy||d.code.trim().length<2||d.note.trim().length<3} onClick={()=>void run(()=>call('fail_manual_e_wallet_withdrawal',{p_withdrawal:w.id,p_code:d.code,p_note:d.note,p_request:crypto.randomUUID()}),'Withdrawal marked failed and reserved earnings released.')}>Fail</button></div>
+          <div className="actions"><button className="primary" disabled={busy||quarantined||d.reference.trim().length<5||d.note.trim().length<3} onClick={()=>confirm('Record this payout as paid?',summary(w,` External transaction reference: ${d.reference.trim()}. Settlement date: ${d.date}. Note: ${d.note.trim()}. This posts the reserved payable allocations to the finance ledger.`),'Record paid',()=>call('settle_manual_e_wallet_withdrawal',{p_withdrawal:w.id,p_external_reference:d.reference,p_settled_on:d.date,p_note:d.note,p_request:crypto.randomUUID()}),'Manual provider settlement recorded.')}>Record paid</button><button className="secondary" disabled={busy||d.code.trim().length<2||d.note.trim().length<3} onClick={()=>confirm('Mark this withdrawal as failed?',summary(w,` Failure code: ${d.code.trim()}. Note: ${d.note.trim()}. Reserved earnings will be released back to the worker.`),'Mark failed',()=>call('fail_manual_e_wallet_withdrawal',{p_withdrawal:w.id,p_code:d.code,p_note:d.note,p_request:crypto.randomUUID()}),'Withdrawal marked failed and reserved earnings released.',true)}>Fail</button></div>
         </div>}
 
         {w.status==='succeeded'&&w.provider_mode==='manual'&&<div className="form-grid">
           <label className="field">External reversal reference<input value={d.reference} onChange={e=>patchDraft(w.id,{reference:e.target.value})} placeholder="Provider reversal transaction ID"/></label>
           <label className="field">Reversal note<input value={d.note} onChange={e=>patchDraft(w.id,{note:e.target.value})} placeholder="Reason provider settlement was reversed"/></label>
-          <div className="actions"><button className="secondary" disabled={busy||d.reference.trim().length<5||d.note.trim().length<3} onClick={()=>void run(()=>call('reverse_manual_e_wallet_withdrawal',{p_withdrawal:w.id,p_external_reference:d.reference,p_note:d.note,p_request:crypto.randomUUID()}),'Manual provider settlement reversed.')}>Record reversal</button></div>
+          <div className="actions"><button className="secondary" disabled={busy||d.reference.trim().length<5||d.note.trim().length<3} onClick={()=>confirm('Record reversal of this payout?',summary(w,` External reversal reference: ${d.reference.trim()}. Note: ${d.note.trim()}. This reverses the recorded settlement in the finance ledger.`),'Record reversal',()=>call('reverse_manual_e_wallet_withdrawal',{p_withdrawal:w.id,p_external_reference:d.reference,p_note:d.note,p_request:crypto.randomUUID()}),'Manual provider settlement reversed.',true)}>Record reversal</button></div>
         </div>}
       </article>})}
     </section>
+    <ConfirmDialog open={Boolean(pending)} title={pending?.title||''} description={pending?.description} confirmLabel={pending?.confirmLabel} danger={pending?.danger} busy={busy} onCancel={()=>setPending(null)} onConfirm={async()=>{const action=pending;if(!action)return;setPending(null);await run(action.task,action.message);}}/>
   </section>;
 }

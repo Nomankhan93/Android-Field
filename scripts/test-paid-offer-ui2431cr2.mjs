@@ -11,7 +11,9 @@ let passed=0;const ok=async(n,f)=>{await f();passed++;console.log(`PASS ${n}`);}
 try {
   mkdirSync(`${temp}/workforce`,{recursive:true});
   mkdirSync(`${temp}/finance`,{recursive:true});
-  const presentation=readFileSync('src/features/finance/financialPresentation.ts','utf8');
+  mkdirSync(`${temp}/lib`,{recursive:true});
+  writeFileSync(`${temp}/lib/observability.mjs`,ts.transpileModule(readFileSync('src/lib/observability.ts','utf8'),{compilerOptions:{module:ts.ModuleKind.ES2022,target:ts.ScriptTarget.ES2022}}).outputText);
+  const presentation=readFileSync('src/features/finance/financialPresentation.ts','utf8').replace('../../lib/observability.ts','../lib/observability.mjs');
   writeFileSync(`${temp}/finance/financialPresentation.mjs`,ts.transpileModule(presentation,{compilerOptions:{module:ts.ModuleKind.ES2022,target:ts.ScriptTarget.ES2022}}).outputText);
   const component=readFileSync('src/features/workforce/AssignmentFinancialTerms.tsx','utf8').replace('../finance/financialPresentation','../finance/financialPresentation.mjs');
   writeFileSync(`${temp}/workforce/AssignmentFinancialTerms.mjs`,ts.transpileModule(component,{compilerOptions:{jsx:ts.JsxEmit.ReactJSX,module:ts.ModuleKind.ES2022,target:ts.ScriptTarget.ES2022}}).outputText);

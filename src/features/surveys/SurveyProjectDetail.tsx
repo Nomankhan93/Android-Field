@@ -21,8 +21,10 @@ import { Pager } from "../../components/ui/Pager";
 import { SurveyForm } from "./SurveyForm";
 import { ActionDialog } from "../../components/ui/ActionDialog";
 import { isSurveyRedactionUnavailable, SURVEY_REDACTION_UNAVAILABLE_MESSAGE } from "../../lib/documentQuarantine";
-import { Alert, Button, Field, StatusBadge } from "../../components/ui/FieldLanceUI";
+import { Alert, Button, ConfirmDialog, Field, StatusBadge } from "../../components/ui/FieldLanceUI";
 import styles from "./SurveyResponses.module.css";
+import {friendlyError} from "../../lib/observability";
+
 
 function responseTone(status: string) {
   if (status === "approved") return "success" as const;
@@ -116,6 +118,8 @@ export function SurveyProjectDetail({
   const [scope, setScope] = useState<Record<string, string>>({});
   const [registryPerson, setRegistryPerson] = useState<string | null>(null);
   const [closeRequested, setCloseRequested] = useState(false);
+  const [pendingReview, setPendingReview] = useState<{status:string;note:string}|null>(null);
+  const [pendingConsentWithdrawal, setPendingConsentWithdrawal] = useState<{reason:string}|null>(null);
   const [closureInfo, setClosureInfo] = useState<{ state: string; closure_version: number; blockers: unknown[] } | null>(null);
   const showFieldWork = workspaceMode !== "responses";
   const showResponses = workspaceMode !== "field-work";
@@ -161,14 +165,14 @@ export function SurveyProjectDetail({
         setSelected(data);
       } catch (e) {
         if (!live) return;
-        if (!isSurveyRedactionUnavailable(e)) { setError((e as Error).message); return; }
+        if (!isSurveyRedactionUnavailable(e)) { setError(friendlyError(e)); return; }
         setRedactionNotice(SURVEY_REDACTION_UNAVAILABLE_MESSAGE);
         let q = db!.from("survey_responses").select("id,project_id,person_id,collector_id,status,version,review_note,reviewed_by,reviewed_at,created_at,updated_at,governance_version,collection_geography_id")
           .eq("id", initialResponseId).eq("project_id", project.id);
         if (!review) q = q.eq("collector_id", userId);
         const { data, error: loadError } = await q.maybeSingle();
         if (!live) return;
-        if (loadError) { setError(loadError.message); return; }
+        if (loadError) { setError(friendlyError(loadError)); return; }
         if (!data) { setError("This survey response is unavailable in your current scope."); return; }
         setSelected({ ...data, answers: {}, consent: {}, identity_snapshot: null, sensitive_redacted: true } as unknown as Response);
       }
@@ -287,7 +291,7 @@ export function SurveyProjectDetail({
     }
     load()
       .catch((e) => {
-        if (live) setError(e.message);
+        if (live) setError(friendlyError(e));
       })
       .finally(() => {
         if (live) setBusy(false);
@@ -307,7 +311,7 @@ export function SurveyProjectDetail({
       setCollect(false);
       setRev((n) => n + 1);
     } catch (e) {
-      setError((e as Error).message);
+      setError(friendlyError(e));
       setBusy(false);
     }
   }
@@ -603,10 +607,7 @@ export function SurveyProjectDetail({
                       onSubmit={(e) => {
                         e.preventDefault();
                         const form = new FormData(e.currentTarget);
-                        act(
-                          () => rpc("withdraw_survey_consent", { p_response: selected.id, p_reason: get(form, "reason") || null }),
-                          "Consent withdrawal recorded in the consent ledger. Existing response is retained under retention policy.",
-                        );
+                        setPendingConsentWithdrawal({reason: get(form, "reason")});
                       }}
                     >
                       <div>
@@ -629,15 +630,7 @@ export function SurveyProjectDetail({
                       onSubmit={(e) => {
                         e.preventDefault();
                         const form = new FormData(e.currentTarget);
-                        act(
-                          () => rpc("review_survey_response", {
-                            p_id: selected.id,
-                            p_status: get(form, "status"),
-                            p_note: get(form, "note"),
-                            p_version: selected.version,
-                          }),
-                          "Survey review saved. Identity remains provisional.",
-                        );
+                        setPendingReview({status: get(form, "status"), note: get(form, "note")});
                       }}
                     >
                       <div>
@@ -660,6 +653,8 @@ export function SurveyProjectDetail({
                     </form>
                   )}
 
+                  <ConfirmDialog open={Boolean(pendingReview)} title={pendingReview?`Save review decision: ${pendingReview.status==="approved"?"Approve survey":pendingReview.status==="rejected"?"Reject survey":"Correction required"}?`:""} description={pendingReview?`Response for ${people.find((person) => person.id === selected.person_id)?.full_name || "the recorded person"} · version ${selected.version}. Review note: ${pendingReview.note}`:undefined} confirmLabel="Save review" danger={pendingReview?.status==="rejected"} busy={busy} onCancel={()=>setPendingReview(null)} onConfirm={async()=>{const pending=pendingReview;if(!pending)return;setPendingReview(null);await act(() => rpc("review_survey_response", { p_id: selected.id, p_status: pending.status, p_note: pending.note, p_version: selected.version }), "Survey review saved. Identity remains provisional.");}}/>
+                  <ConfirmDialog open={Boolean(pendingConsentWithdrawal)} title="Record consent withdrawal?" description={`This records a withdrawal in the consent ledger for this response. The existing response is retained under retention policy, not silently deleted.${pendingConsentWithdrawal?.reason?` Reason: ${pendingConsentWithdrawal.reason}`:""}`} confirmLabel="Record consent withdrawal" danger busy={busy} onCancel={()=>setPendingConsentWithdrawal(null)} onConfirm={async()=>{const pending=pendingConsentWithdrawal;if(!pending)return;setPendingConsentWithdrawal(null);await act(() => rpc("withdraw_survey_consent", { p_response: selected.id, p_reason: pending.reason || null }), "Consent withdrawal recorded in the consent ledger. Existing response is retained under retention policy.");}}/>
                   <section className={styles.revisionSection} aria-label="Revision history">
                     <div className={styles.detailActions}>
                       <Button
@@ -671,7 +666,7 @@ export function SurveyProjectDetail({
                             setRevisions(data.rows || []);
                           } catch (e) {
                             if (isSurveyRedactionUnavailable(e)) setRedactionNotice(SURVEY_REDACTION_UNAVAILABLE_MESSAGE);
-                            else setError((e as Error).message);
+                            else setError(friendlyError(e));
                           }
                         }}
                       >
