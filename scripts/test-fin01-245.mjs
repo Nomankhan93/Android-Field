@@ -70,7 +70,11 @@ const wallet=await call('save_my_e_wallet',['jazzcash','worker','03001234567']);
 await as('super');
 await call('simulate_mock_e_wallet_verification',[wallet,'verified',crypto.randomUUID()]);
 await call('simulate_mock_e_wallet_activation',[wallet,crypto.randomUUID()]);
-await root();await db.exec('update app_private.wallet_capabilities set sandbox_enabled=false');
+// FIN-03: mock-verified wallet is quarantined; FIN-01 mechanics use
+// direct-fixture production provenance (only mint until 2.46).
+await root();
+await db.query("update public.e_wallets set verification_mode='production',verification_reference='FIXTURE-FIN01' where id=$1",[wallet]);
+await db.exec('update app_private.wallet_capabilities set sandbox_enabled=false');
 await as('worker');
 await call('configure_withdrawal_pin_secure',[null,'654321']);
 await as('super');

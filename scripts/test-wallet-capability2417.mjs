@@ -9,7 +9,7 @@ try{
  for(const id of [worker,admin,other])await db.query("insert into auth.users(id,email,raw_user_meta_data) values($1,$2,$3)",[id,id+'@example.test',{full_name:'Wallet Test'}]);
  await db.query("update public.accounts set platform_role='super_admin' where id=$1",[admin]);
  await as(worker);
- assert.deepEqual(await call('wallet_capabilities'),{sandbox_enabled:false,enrollment_available:false,production_verification_available:false,verification_mode:'unavailable'});
+ assert.deepEqual(await call('wallet_capabilities'),{sandbox_enabled:false,enrollment_available:false,production_verification_available:false,verification_mode:'unavailable',mock_quarantine:true,payable_verification_mode:'production'});
  await db.query("select set_config('app.wallet_sandbox_enabled','true',false)");
  await assert.rejects(()=>call('save_my_e_wallet',['jazzcash','Wallet Test','03001234567']),/unavailable/);
  await assert.rejects(()=>db.exec('update app_private.wallet_capabilities set sandbox_enabled=true'),/permission/);
@@ -40,10 +40,10 @@ try{
  await db.exec('reset role');
  const before=await rows('select * from public.e_wallets order by id'),events=await rows('select * from public.e_wallet_verification_events order by id');
  await db.exec('update app_private.wallet_capabilities set sandbox_enabled=false');
- await as(worker);const readable=await call('my_e_wallets');assert.equal(readable.rows.length,2);assert.equal(readable.rows.find(w=>w.id===wallet).withdrawal_eligible,true);assert.equal(readable.rows.find(w=>w.id===pending).withdrawal_eligible,false);
+ await as(worker);const readable=await call('my_e_wallets');assert.equal(readable.rows.length,2);assert.equal(readable.rows.find(w=>w.id===wallet).withdrawal_eligible,false);assert.equal(readable.rows.find(w=>w.id===wallet).quarantined,true);assert.equal(readable.rows.find(w=>w.id===wallet).payable,false);assert.equal(readable.rows.find(w=>w.id===pending).withdrawal_eligible,false);
  await assert.rejects(()=>call('request_e_wallet_withdrawal',[pending,100,'123456',crypto.randomUUID()]),/Verified own/);
  await assert.rejects(()=>call('save_my_e_wallet',['easypaisa','Wallet Test','03007654321']),/unavailable/);
  await db.exec('reset role');assert.deepEqual(await rows('select * from public.e_wallets order by id'),before);assert.deepEqual(await rows('select * from public.e_wallet_verification_events order by id'),events);
  await as(null);await assert.rejects(()=>call('wallet_capabilities'),/permission/);
- console.log('PASS explicit isolated sandbox retains admin-only mocks; cross-user denial; production keeps historical rows and existing eligibility without verifying pending wallets');
+ console.log('PASS explicit isolated sandbox retains admin-only mocks; cross-user denial; production keeps historical rows quarantined/unpayable without verifying pending wallets');
 }finally{await db.close()}

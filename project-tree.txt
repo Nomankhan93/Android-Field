@@ -27,6 +27,7 @@
 ./docs/IMPLEMENTATION-2.41.6.md
 ./docs/IMPLEMENTATION-2.41.7.md
 ./docs/MOBILE-PRODUCTION-ACCEPTANCE-2.41.17.md
+./docs/MOCK-WALLET-QUARANTINE-FIN03.md
 ./docs/NAVIGATION-CAPABILITY-2.41.14.md
 ./docs/OPERATING-AREAS.md
 ./docs/PAYMENTS-AUDIT-2.18.1.md
@@ -577,6 +578,7 @@
 ./scripts/test-field-worker211.mjs
 ./scripts/test-field211.mjs
 ./scripts/test-fin01-245.mjs
+./scripts/test-fin03-mock-quarantine.mjs
 ./scripts/test-finance-payables2428.mjs
 ./scripts/test-financial-contract2431a.mjs
 ./scripts/test-financial-corrective-j1.mjs
@@ -1072,6 +1074,7 @@
 ./supabase/migrations/20261013000820_survey_capture_quarantine_consent_ledger.sql
 ./supabase/migrations/20261013000830_gps_governance_d10a_consent_retention.sql
 ./supabase/migrations/20261013000840_survey_response_redaction_content_quarantine.sql
+./supabase/migrations/20261013000850_mock_wallet_quarantine_fin03.sql
 ./supabase/snippets
 ./supabase/snippets/.gitkeep
 ./tsconfig.json

@@ -9,7 +9,7 @@ import {FinanceJourney} from "./FinanceJourney";
 import styles from "./Payments.module.css";
 
 type Assignment=Database["public"]["Tables"]["work_assignments"]["Row"];
-type Summary={currency:string;approved:string;paid:string;gross_balance:string;pending_withdrawals:string;available:string;verified_wallets:number;pin_configured:boolean;provider_mode:"mock"};
+type Summary={currency:string;approved:string;paid:string;gross_balance:string;pending_withdrawals:string;available:string;verified_wallets:number;payable_wallets?:number;quarantined_wallets?:number;pin_configured:boolean;provider_mode:"mock"};
 type Withdrawal={id:string;amount:string;status:string;provider:string;requested_at:string;settlement_reference:string|null};
 type WithdrawalList={rows:Withdrawal[];count:number};
 type Call=(name:string,args?:Record<string,unknown>)=>Promise<unknown>;
@@ -42,10 +42,10 @@ export function EarningsWorkspace({userId,onNavigate}:{userId:string;onNavigate:
   const stage=Number(summary?.pending_withdrawals||0)>0?"withdrawal":Number(summary?.available||0)>0?"available":Number(summary?.approved||0)>0?"approved":Number(summary?.paid||0)>0?"settled":"earned";
   const nextAction=Number(summary?.pending_withdrawals||0)>0
     ? {title:"Withdrawal is being processed",copy:`PKR ${money(summary?.pending_withdrawals)} is reserved while FieldLance Finance completes provider processing.`,button:"View withdrawal",page:"E-Wallets & withdrawals"}
-    : (summary?.verified_wallets||0)===0&&!capability.enrollmentAvailable
-      ? {title:"Wallet enrollment unavailable",copy:"Production wallet enrollment and verification are not available. Your earnings and payout history remain recorded. Contact FieldLance Finance for guidance.",button:"View payout status",page:"E-Wallets & withdrawals"}
+    : (summary?.payable_wallets??0)===0&&!capability.enrollmentAvailable
+      ? {title:"Wallet payout unavailable",copy:"Production wallet enrollment and verification are not available, and mock-verified wallets are quarantined. Your earnings and payout history remain recorded. Contact FieldLance Finance for guidance.",button:"View payout status",page:"E-Wallets & withdrawals"}
     : Number(summary?.available||0)>=100
-      ? {title:"Approved earnings are ready to withdraw",copy:`PKR ${money(summary?.available)} is currently available. Withdraw only to an eligible verified JazzCash or Easypaisa wallet.`,button:"Request withdrawal",page:"E-Wallets & withdrawals"}
+      ? {title:"Approved earnings are ready to withdraw",copy:`PKR ${money(summary?.available)} is currently available. Withdraw only to an eligible production-verified JazzCash or Easypaisa wallet; mock-verified wallets are quarantined.`,button:"Request withdrawal",page:"E-Wallets & withdrawals"}
       : (summary?.verified_wallets||0)===0
         ? {title:"Set up a payout wallet",copy:"Link a sandbox JazzCash or Easypaisa wallet for simulated verification. This does not prove live wallet ownership.",button:"Set up wallet",page:"E-Wallets & withdrawals"}
         : {title:"Keep completing verified paid work",copy:"Approved payable units will appear here automatically. Claims, disputes and approvals remain governed by the existing payable workflow.",button:"Browse opportunities",page:"Available Opportunities"};
