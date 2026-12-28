@@ -94,7 +94,7 @@ function openDatabase() {
     };
     open.onblocked = () => { database=null;reject(new Error("Close other FieldLance tabs to upgrade offline storage")); };
     open.onsuccess = () => { open.result.onversionchange=()=>{open.result.close();database=null};resolve(open.result); };
-    open.onerror = () => reject(open.error || new Error("Could not open encrypted device storage"));
+    open.onerror = () => { database = null; reject(open.error || new Error("Could not open encrypted device storage")); };
   });
   return database;
 }

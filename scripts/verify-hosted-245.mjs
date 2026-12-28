@@ -10,6 +10,11 @@
 // Checks are read-only: no inserts, updates, deletes, or RPCs that
 // mutate state. `retention_preview` is a dry-run preview; the
 // certificate check uses a bogus code (counts as one abuse-limit miss).
+// Scope: existence + anon-refusal probes only, through migration 00880.
+// A 200 [] / 401 / 403 proves the object exists in the schema cache; it
+// does NOT prove RLS policy correctness, grants, or migration history —
+// those need dashboard/SQL evidence. Do not use PASS here as exit-gate
+// evidence on its own.
 // Exit 0 = all checks pass, 1 = a check failed, 2 = bad invocation.
 // Secrets are read from env only and never printed.
 
@@ -74,12 +79,20 @@ const tables = [
   "document_quarantine_events",
   "identity_records",
   "identity_events",
+  // 00820-00870 additions (00810/00840/00850 add no tables; RPC probes below).
+  "survey_capture_quarantine_events",
+  "exact_gps_capability_grants",
+  "exact_gps_break_glass_sessions",
+  "exact_gps_read_audit",
+  "organization_identity_change_requests",
+  "organization_document_quarantine_events",
 ];
 for (const table of tables) {
   const r = await request(`/rest/v1/${table}?select=*&limit=0`);
   const missing =
     r.status === 404 || r.json?.code === "PGRST205" || r.json?.code === "42P01";
-  report(`table ${table}`, !missing, `HTTP ${r.status}`);
+  report(`table ${table} exists (existence only, not RLS proof)`,
+    !missing && [200, 401, 403].includes(r.status), `HTTP ${r.status}`);
 }
 
 // 3. Public RPCs exist (function-not-found would be PGRST202/404).
@@ -110,6 +123,22 @@ for (const table of tables) {
   );
 }
 
+// 3b. Post-2.45 RPC existence: authenticated-only functions must refuse
+//     anon (401/403/42501), never 404/PGRST202 (missing) or succeed.
+for (const [name, body] of [
+  ["survey_responses_page", { p_project: "00000000-0000-0000-0000-000000000000", p_page: 0, p_page_size: 1 }],
+  ["finalize_survey_capture_file", { p_id: "00000000-0000-0000-0000-000000000000", p_sha256: "0".repeat(64), p_magic_mime: "image/png" }],
+  ["exact_gps_access_status", { p_project: "00000000-0000-0000-0000-000000000000" }],
+  ["wallet_capabilities", {}],
+  ["organization_area_compliance", { p_org: "00000000-0000-0000-0000-000000000000" }],
+  ["begin_organization_document_delete", { p_id: "00000000-0000-0000-0000-000000000000" }],
+]) {
+  const r = await request(`/rest/v1/rpc/${name}`, { method: "POST", body });
+  const missing = r.status === 404 || r.json?.code === "PGRST202";
+  report(`rpc ${name} exists and refuses anon`,
+    !missing && r.status >= 400 && r.status < 500, `HTTP ${r.status}`);
+}
+
 // 4. Optional synthetic user: sign in, confirm session + AAL claim
 //    visibility, consent ledger readable for own rows (RLS), sign out
 //    local scope only.
@@ -134,7 +163,7 @@ if (email && password) {
     });
     report(
       "retention_preview as synthetic user (admin-only may refuse)",
-      preview.status === 200 || (preview.status >= 400 && preview.status < 500),
+      preview.status === 200 || (preview.status >= 400 && preview.status < 500 && preview.status !== 404 && preview.json?.code !== "PGRST202"),
       `HTTP ${preview.status}`,
     );
     const out = await request("/auth/v1/logout?scope=local", { method: "POST", token });
@@ -144,5 +173,5 @@ if (email && password) {
   console.log("SKIP synthetic sign-in checks (SYNTHETIC_EMAIL/PASSWORD not set)");
 }
 
-console.log(failures === 0 ? "HOSTED 2.45 VERIFY: PASS" : `HOSTED 2.45 VERIFY: ${failures} FAIL`);
+console.log(failures === 0 ? "HOSTED PROBE (existence/anon-refusal only, not RLS/gate proof): PASS" : `HOSTED PROBE: ${failures} FAIL`);
 process.exit(failures === 0 ? 0 : 1);

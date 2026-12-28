@@ -125,7 +125,7 @@ import { reportDiagnostic, userFacingError, friendlyError } from "../lib/observa
 import { revokeOtherSessions, type SignOutScope } from "../lib/sessionRevocation";
 import { MfaSecurityPanel } from "../features/auth/MfaSecurityPanel";
 import { ConsentRetentionPanel } from "../features/privacy/ConsentRetentionPanel";
-import { evaluateStepUp, gatedCapabilityForPage, isStepUpBlocking, loadMfaState, readOrStartGrace, type MfaClient, type StepUpDecision } from "../lib/mfaStepUp";
+import { evaluateStepUp, gatedCapabilityForPage, isMfaUnavailableError, isStepUpBlocking, loadMfaState, readOrStartGrace, type MfaClient, type StepUpDecision } from "../lib/mfaStepUp";
 import type { Database } from "../lib/supabase/database.types";
 import { Row } from "../shared/legacyTypes";
 import { Badge, human } from "../shared/ui/FormFields";
@@ -788,10 +788,17 @@ export function Workspace({ session, openField }: { session: Session; openField:
         const mfa = await loadMfaState(db as unknown as MfaClient);
         const graceStart = mfa.hasVerifiedFactor ? null : readOrStartGrace(window.localStorage, session.user.id, Date.now());
         if (live) setMfaDecision(evaluateStepUp({ capability: gatedCapability, aal: mfa.aal, hasVerifiedFactor: mfa.hasVerifiedFactor, mfaAvailable: mfa.available, graceStartMs: graceStart, nowMs: Date.now() }));
-      } catch {
-        // MFA state unreadable (network/hosted): never lock the user out of a
-        // capability they already hold; surface via the security panel.
-        if (live) setMfaDecision({ decision: "allow-unavailable", message: "Two-factor status could not be checked right now, so step-up is not being enforced for this view. Open Security (MFA) to retry." });
+      } catch (error) {
+        // Fail closed: only a hosted MFA-not-enabled error may pass as
+        // allow-unavailable. Any other failure (network, 500, blocked
+        // factors request) blocks the gated view with a retry, so an
+        // enrolled user cannot bypass step-up by breaking the check.
+        if (!live) return;
+        if (isMfaUnavailableError(error as { message?: string; code?: string; status?: number })) {
+          setMfaDecision({ decision: "allow-unavailable", message: "Two-factor authentication is not enabled on the hosted auth service yet, so step-up cannot be enforced. This capability remains available; enable hosted MFA to enforce it." });
+        } else {
+          setMfaDecision({ decision: "check-failed", message: "Two-factor status could not be checked right now, so this protected area stays locked. Check your connection and retry, or open Security (MFA)." });
+        }
       }
     })();
     return () => { live = false; };
@@ -1008,7 +1015,7 @@ export function Workspace({ session, openField }: { session: Session; openField:
         <AccountActionsMenu
           name={account.full_name || "FieldLance member"}
           detail={account.email || currentWorkspaceLabel}
-          initial={(account.full_name || account.email)[0].toUpperCase()}
+          initial={((account.full_name || account.email || "F").trim()[0] || "F").toUpperCase()}
           securityOpen={showMfaPanel}
           privacyOpen={showPrivacyPanel}
           onSecurity={()=>{setShowMfaPanel(v=>!v);if(menu){setMenu(false);requestAnimationFrame(()=>document.getElementById('navigation-toggle')?.focus());}}}
@@ -1019,7 +1026,6 @@ export function Workspace({ session, openField }: { session: Session; openField:
         />
       </aside>
       <main id="workspace-main">
-        <Suspense fallback={<p role="status">Loading workspace…</p>}>
         <header className="workspace-topbar">
           <button
             className="mobile-toggle"
@@ -1077,9 +1083,10 @@ export function Workspace({ session, openField }: { session: Session; openField:
           {showPrivacyPanel && <div id={PRIVACY_PANEL_ID}><ConsentRetentionPanel userId={session.user.id} canManageRetention={Boolean(managePlatformOperations)} /></div>}
           {gatedCapability && mfaDecision?.decision === "allow-grace" && <div className="notice" role="status">Two-factor authentication will be required for this area in {mfaDecision.graceDaysRemaining} day{mfaDecision.graceDaysRemaining === 1 ? "" : "s"}. <button type="button" className="secondary" onClick={()=>setShowMfaPanel(true)}>Enroll now</button></div>}
           {gatedCapability && mfaDecision?.decision === "allow-unavailable" && <div className="notice" role="status">{mfaDecision.message}</div>}
-          {mfaBlocked && gatedCapability && <MfaSecurityPanel userId={session.user.id} gatedCapability={gatedCapability} onSatisfied={()=>setMfaGateRevision(v=>v+1)} />}
+          {gatedCapability && mfaDecision?.decision === "check-failed" && <div className="notice error" role="alert">{mfaDecision.message} <button type="button" className="secondary" onClick={()=>setMfaGateRevision(v=>v+1)}>Retry two-factor check</button> <button type="button" className="secondary" onClick={()=>setShowMfaPanel(true)}>Security (MFA)</button></div>}
+          {mfaBlocked && gatedCapability && mfaDecision?.decision !== "check-failed" && <MfaSecurityPanel userId={session.user.id} gatedCapability={gatedCapability} onSatisfied={()=>setMfaGateRevision(v=>v+1)} />}
           {mfaChecking && <p role="status">Checking two-factor status…</p>}
-          {validScope && !mfaBlocked && !mfaChecking && (nav.some(([name]) => name === page) || (page==="Project workspace" && Boolean(workspaceProjectId))) && <>
+          {validScope && !mfaBlocked && !mfaChecking && (nav.some(([name]) => name === page) || (page==="Project workspace" && Boolean(workspaceProjectId))) && <Suspense fallback={<p role="status">Loading workspace…</p>}><>
           {page === "Reports & Analytics" && validScope && (poem||organizationWorkspace||projectScope) && <ReportsWorkspace key={`${scope}-${reportSelection?.kind}-${reportSelection?.status}`} organization={organizationWorkspace?scope:null} projectId={projectScopeId} geographies={geographies} initial={reportSelection}/>}
           {page === "Overview" && (
             <>
@@ -1586,13 +1593,12 @@ export function Workspace({ session, openField }: { session: Session; openField:
               <EventList events={events} accounts={accounts} />
             </section>
           )}
-          </>}
+          </></Suspense>}
           <footer>
             <span>FieldLance · Field work marketplace</span>
             <span>FieldLance {APP_VERSION} · Field workforce & operations platform</span>
           </footer>
         </div>
-        </Suspense>
         {mobileNavigation.length > 0 && <nav className={`workspace-mobile-nav${personalWorkspace ? " field-worker-bottom-nav" : ""}`} aria-label={`${currentWorkspaceLabel} primary navigation`}>
           {mobileNavigation.map((item) => {
             const active = item.activePages.includes(page);

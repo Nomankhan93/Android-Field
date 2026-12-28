@@ -76,8 +76,9 @@ export function currentConsentStates(events: ConsentLedgerEvent[]): ConsentState
   const latest = new Map<ConsentPurpose, ConsentLedgerEvent>();
   for (const event of events) {
     const prior = latest.get(event.purpose);
-    if (!prior || event.created_at > prior.created_at
-      || (event.created_at === prior.created_at && event.id > prior.id)) {
+    // Append order (id) is authoritative; created_at is display-only and
+    // must never let a dated row outrank a later withdrawal (00880).
+    if (!prior || event.id > prior.id) {
       latest.set(event.purpose, event);
     }
   }
@@ -199,7 +200,7 @@ export async function loadOwnConsentHistory(
   const { data, error } = await client.from("consent_ledger")
     .select("id,subject_type,subject_id,organization_id,purpose,event_type,consent_version,capture_channel,actor_id,related_record_type,related_record_id,created_at")
     .eq("subject_id", userId)
-    .order("created_at", { ascending: false })
+    .order("id", { ascending: false })
     .limit(200);
   if (error) {
     if (isConsentLedgerUnavailable(error)) return { available: false, events: [] };

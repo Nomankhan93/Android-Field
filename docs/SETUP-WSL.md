@@ -44,7 +44,7 @@ Local project ports are separate from the usual 5432x ports:
 | Service | Address |
 | --- | --- |
 | Frontend | http://localhost:5173 |
-| Supabase API | http://127.0.0.1:55321 |
+| Supabase API | http://127.0.0.1:57321 |
 | PostgreSQL | 127.0.0.1:55322 |
 | Supabase Studio | http://127.0.0.1:55323 |
 | Local email inbox | http://127.0.0.1:55324 |
@@ -104,7 +104,7 @@ npm run test:local
 
 `preflight` runs TypeScript, PostgreSQL-compatible migration/RLS tests, environment checks, and the frontend production build. It does not require Docker.
 
-`test:local` requires local Supabase on port 55321. It creates two temporary fixture accounts, verifies real Auth/API isolation and private Storage byte upload/download/removal, then deletes those fixtures. It never uses a cloud URL. Do not interrupt it during cleanup; any failed cleanup IDs will remain visible in local Studio.
+`test:local` requires local Supabase on port 57321. It creates two temporary fixture accounts, verifies real Auth/API isolation and private Storage byte upload/download/removal, then deletes those fixtures. It never uses a cloud URL. Do not interrupt it during cleanup; any failed cleanup IDs will remain visible in local Studio.
 
 Also manually test login/logout, email confirmation, forgot-password/reset, correction feedback, NGO access revocation and mobile layouts. Docker, email delivery and browser flows were not executed in the build environment.
 

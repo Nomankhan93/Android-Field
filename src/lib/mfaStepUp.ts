@@ -83,6 +83,7 @@ export type StepUpDecision =
   | { decision: "allow"; reason: "not-gated" | "aal2" }
   | { decision: "allow-grace"; graceDaysRemaining: number }
   | { decision: "allow-unavailable"; message: string }
+  | { decision: "check-failed"; message: string }
   | { decision: "step-up" }
   | { decision: "enroll-required"; graceExpired: boolean };
 
@@ -116,7 +117,7 @@ export function evaluateStepUp(input: {
 }
 
 export function isStepUpBlocking(decision: StepUpDecision): boolean {
-  return decision.decision === "step-up" || decision.decision === "enroll-required";
+  return decision.decision === "step-up" || decision.decision === "enroll-required" || decision.decision === "check-failed";
 }
 
 // Decode the `aal` claim from a JWT access token without trusting it for

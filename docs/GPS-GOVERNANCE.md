@@ -1,11 +1,10 @@
 # GPS Governance (D10a) — migration 00830
 
 Real GPS remains **OFF**. This package builds governance before activation.
-Migration `20261013000830_gps_governance_d10a_consent_retention.sql` must be
-applied on the hosted database by the owner (`npx supabase db push`) before
-enforcement activates there. The frontend degrades gracefully before that
-(exact-GPS banner explains the gate; break-glass shows a migration-pending
-error). No retention job is scheduled by this package.
+Migration `20261013000830_gps_governance_d10a_consent_retention.sql` was
+applied on the hosted database by the owner on 2026-12-27 and externally
+probed (authenticated behaviour still unverified). No retention job is
+scheduled.
 
 ## Exact-GPS access model (D10a)
 
@@ -29,11 +28,11 @@ Every exact read of another person's coordinates writes an append-only
 level, break-glass reason where applicable, exact row count). Capability
 grants/revokes and break-glass openings also write `audit_events`.
 
-Known residual: survey response review reads `survey_responses.answers`
-directly under existing reviewer RLS, so a reviewer opening a response can
-still see its GPS answer. Gating that surface needs a redacting response
-RPC refactor and is tracked as follow-up; map/attendance/RPC surfaces and
-the location table are gated here.
+Former residual, closed by 00840: survey response review no longer reads
+`survey_responses.answers` directly — column privileges were revoked and
+review goes through redacting RPCs (docs/SURVEY-REDACTION-QUARANTINE.md).
+Direct `assignment_session_locations` SELECT remains a known audit gap
+(no exact_gps_read_audit row) tracked for the real-GPS gate.
 
 ## Consent wiring
 
@@ -63,6 +62,6 @@ New retention classes `survey_gps_raw` and `case_gps_raw` (365 days,
 consistent with `attendance_gps_raw`): raw survey GPS answer coordinates
 and case follow-up visit coordinates are nulled, records/aggregates
 preserved, legal holds respected, dry-run by default, deletion proofs
-written. **The 365-day GPS retention period still awaits explicit owner
-confirmation** (pending 2.45 decision), and no scheduling is enabled —
-activation and scheduling happen only after that confirmation.
+written. **The 365-day GPS retention period received explicit owner
+confirmation on 2026-12-27**; scheduling is still not enabled and needs
+its own approval (consent-ledger hardening 00880 must land hosted first).
