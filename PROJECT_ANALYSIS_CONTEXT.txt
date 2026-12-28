@@ -215,8 +215,8 @@ Existing migration filenames are immutable historical ordering identifiers. New 
 ===== TEST / SOURCE INVENTORY =====
 Test scripts (scripts/test-*.mjs): 193
 TypeScript/TSX source files: 147
-Markdown docs: 436
-Inventory files (excluding local/build/temp/backup state): 1010
+Markdown docs: 437
+Inventory files (excluding local/build/temp/backup state): 1012
 
 ===== RELEASE COMMANDS =====
 npm run metadata:check

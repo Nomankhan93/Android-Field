@@ -6,6 +6,7 @@ const ok=(name,fn)=>{fn();passed+=1;console.log(`PASS ${name}`)};
 
 const pkg=JSON.parse(read('package.json'));
 const css=read('src/styles/design-system.css');
+const tokens=read('src/styles/tokens.css');
 const auth=read('src/features/auth/Auth.tsx');
 const intent=read('src/features/auth/entryIntent.ts');
 const shell=read('src/app/AppShell.tsx');
@@ -54,9 +55,9 @@ ok('navigation groups are centralized per workspace and include worker earnings 
 });
 
 ok('canonical FieldLance tokens define navy blue emerald canvas surface status colors and legacy aliases',()=>{
-  for(const token of ['--fieldlance-deep-navy:#041426','--fieldlance-navy:#071a32','--fieldlance-blue:#0a78d8','--fieldlance-emerald:#00b96f','--fieldlance-canvas:#f6f8fc','--fieldlance-surface:#ffffff']) assert.match(css,new RegExp(token));
-  assert.match(css,/--poem-navy:var\(--fieldlance-navy\)/);
-  assert.match(css,/--poem-teal:var\(--fieldlance-blue\)/);
+  for(const token of ['--fieldlance-deep-navy: #041426','--fieldlance-navy: #071a32','--fieldlance-blue: #0a78d8','--fieldlance-emerald: #00b96f','--fieldlance-canvas: var(--fl-canvas)','--fieldlance-surface: var(--fl-surface)']) assert.match(tokens,new RegExp(token.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')));
+  assert.match(tokens,/--poem-navy: var\(--fieldlance-navy\);/);
+  assert.match(tokens,/--poem-teal: var\(--fieldlance-blue\);/);
 });
 
 ok('sidebar uses the dark FieldLance shell with blue selection and emerald active indicator',()=>{

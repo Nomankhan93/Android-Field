@@ -3,6 +3,7 @@ import { createRoot } from "react-dom/client";
 import App from "./app/App";
 import { AppErrorBoundary } from "./components/system/AppErrorBoundary";
 import { installGlobalDiagnostics, reportDiagnostic } from "./lib/observability";
+import "./styles/tokens.css";
 import "./style.css";
 import "./styles/design-system.css";
 import "./styles/fieldlance-2420.css";
