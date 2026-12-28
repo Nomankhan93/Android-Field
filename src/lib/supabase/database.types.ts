@@ -804,6 +804,7 @@ location_captured_at: string | null;
 location_received_at: string | null;
 location_request_id: string | null;
 location_recorded_by: string | null;
+location_coordinates_redacted_at: string | null;
 };
 Insert: {
 id: string;
@@ -842,6 +843,7 @@ location_captured_at?: string | null;
 location_received_at?: string | null;
 location_request_id?: string | null;
 location_recorded_by?: string | null;
+location_coordinates_redacted_at?: string | null;
 };
 Update: {
 id?: string;
@@ -880,6 +882,7 @@ location_captured_at?: string | null;
 location_received_at?: string | null;
 location_request_id?: string | null;
 location_recorded_by?: string | null;
+location_coordinates_redacted_at?: string | null;
 };
 Relationships: [];
 };
@@ -2005,6 +2008,111 @@ version?: number;
 created_at?: string;
 updated_at?: string;
 withdrawal_eligible_at?: string | null;
+};
+Relationships: [];
+};
+exact_gps_break_glass_sessions: {
+Row: {
+id: string;
+user_id: string;
+project_id: string;
+organization_id: string;
+reason: string;
+expires_at: string;
+created_at: string;
+};
+Insert: {
+id?: string;
+user_id: string;
+project_id: string;
+organization_id: string;
+reason: string;
+expires_at: string;
+created_at?: string;
+};
+Update: {
+id?: string;
+user_id?: string;
+project_id?: string;
+organization_id?: string;
+reason?: string;
+expires_at?: string;
+created_at?: string;
+};
+Relationships: [];
+};
+exact_gps_capability_grants: {
+Row: {
+id: string;
+organization_id: string;
+user_id: string;
+granted_by: string;
+reason: string;
+expires_at: string;
+revoked_by: string | null;
+revoked_at: string | null;
+revoke_reason: string | null;
+created_at: string;
+};
+Insert: {
+id?: string;
+organization_id: string;
+user_id: string;
+granted_by: string;
+reason: string;
+expires_at: string;
+revoked_by?: string | null;
+revoked_at?: string | null;
+revoke_reason?: string | null;
+created_at?: string;
+};
+Update: {
+id?: string;
+organization_id?: string;
+user_id?: string;
+granted_by?: string;
+reason?: string;
+expires_at?: string;
+revoked_by?: string | null;
+revoked_at?: string | null;
+revoke_reason?: string | null;
+created_at?: string;
+};
+Relationships: [];
+};
+exact_gps_read_audit: {
+Row: {
+id: number;
+actor_id: string;
+project_id: string | null;
+organization_id: string | null;
+surface: string;
+access_level: string;
+reason: string | null;
+exact_row_count: number;
+created_at: string;
+};
+Insert: {
+id?: number;
+actor_id: string;
+project_id?: string | null;
+organization_id?: string | null;
+surface: string;
+access_level: string;
+reason?: string | null;
+exact_row_count: number;
+created_at?: string;
+};
+Update: {
+id?: number;
+actor_id?: string;
+project_id?: string | null;
+organization_id?: string | null;
+surface?: string;
+access_level?: string;
+reason?: string | null;
+exact_row_count?: number;
+created_at?: string;
 };
 Relationships: [];
 };
@@ -4295,6 +4403,15 @@ hash_mismatch: boolean;
 quarantine_released_at: string | null;
 quarantine_released_by: string | null;
 quarantine_release_reason: string | null;
+content_state: string;
+finalized_at: string | null;
+finalized_sha256: string | null;
+magic_byte_mime: string | null;
+bound_response_id: string | null;
+bound_person_id: string | null;
+bound_at: string | null;
+legacy_acknowledged_by: string | null;
+legacy_acknowledged_at: string | null;
 };
 Insert: {
 id?: string;
@@ -4317,6 +4434,15 @@ hash_mismatch?: boolean;
 quarantine_released_at?: string | null;
 quarantine_released_by?: string | null;
 quarantine_release_reason?: string | null;
+content_state?: string;
+finalized_at?: string | null;
+finalized_sha256?: string | null;
+magic_byte_mime?: string | null;
+bound_response_id?: string | null;
+bound_person_id?: string | null;
+bound_at?: string | null;
+legacy_acknowledged_by?: string | null;
+legacy_acknowledged_at?: string | null;
 };
 Update: {
 id?: string;
@@ -4339,6 +4465,57 @@ hash_mismatch?: boolean;
 quarantine_released_at?: string | null;
 quarantine_released_by?: string | null;
 quarantine_release_reason?: string | null;
+content_state?: string;
+finalized_at?: string | null;
+finalized_sha256?: string | null;
+magic_byte_mime?: string | null;
+bound_response_id?: string | null;
+bound_person_id?: string | null;
+bound_at?: string | null;
+legacy_acknowledged_by?: string | null;
+legacy_acknowledged_at?: string | null;
+};
+Relationships: [];
+};
+survey_capture_quarantine_events: {
+Row: {
+id: number;
+capture_id: string;
+project_id: string;
+collector_id: string;
+actor_id: string | null;
+event_type: string;
+scan_status: string | null;
+scanner: string | null;
+reason: string | null;
+sha256_hash: string | null;
+created_at: string;
+};
+Insert: {
+id?: number;
+capture_id: string;
+project_id: string;
+collector_id: string;
+actor_id?: string | null;
+event_type: string;
+scan_status?: string | null;
+scanner?: string | null;
+reason?: string | null;
+sha256_hash?: string | null;
+created_at?: string;
+};
+Update: {
+id?: number;
+capture_id?: string;
+project_id?: string;
+collector_id?: string;
+actor_id?: string | null;
+event_type?: string;
+scan_status?: string | null;
+scanner?: string | null;
+reason?: string | null;
+sha256_hash?: string | null;
+created_at?: string;
 };
 Relationships: [];
 };
@@ -6367,6 +6544,9 @@ p_project: string | null;
 }; Returns: Json };
 e_wallet_payout_policy: { Args: {
 }; Returns: Json };
+exact_gps_access_status: { Args: {
+p_project: string | null;
+}; Returns: Json };
 expire_identity_records: { Args: {
 p_now?: string | null;
 }; Returns: Json };
@@ -6411,6 +6591,11 @@ p_user?: string | null;
 field_worker_reputation_reviews: { Args: {
 p_user?: string | null;
 }; Returns: Json };
+finalize_survey_capture_file: { Args: {
+p_id: string | null;
+p_sha256: string | null;
+p_magic_mime: string | null;
+}; Returns: Json };
 finance_account_balance: { Args: {
 p_account: string | null;
 }; Returns: number };
@@ -6449,6 +6634,12 @@ p_geography?: string | null;
 }; Returns: Json };
 get_shared_beneficiary_summary: { Args: {
 p_grant: string | null;
+}; Returns: Json };
+grant_exact_gps_capability: { Args: {
+p_organization: string | null;
+p_user: string | null;
+p_reason: string | null;
+p_days?: number | null;
 }; Returns: Json };
 identity_review_queue: { Args: {
 }; Returns: Json };
@@ -6767,6 +6958,12 @@ p_amount: number | null;
 p_idempotency_key: string | null;
 p_memo: string | null;
 }; Returns: string };
+record_survey_capture_scan_result: { Args: {
+p_id: string | null;
+p_result: string | null;
+p_scanner: string | null;
+p_sha256?: string | null;
+}; Returns: Json };
 refresh_operational_task_escalations: { Args: {
 }; Returns: number };
 registry_match_candidates: { Args: {
@@ -6789,6 +6986,12 @@ p_opportunity: string | null;
 p_reason: string | null;
 p_request: string | null;
 }; Returns: string };
+release_survey_capture_from_quarantine: { Args: {
+p_id: string | null;
+p_reason: string | null;
+p_verified_sha256?: string | null;
+p_acknowledge_legacy?: boolean | null;
+}; Returns: Json };
 remove_geography_boundary: { Args: {
 p_geography: string | null;
 p_reason: string | null;
@@ -6817,6 +7020,11 @@ p_amount: number | null;
 p_pin: string | null;
 p_request: string | null;
 }; Returns: string };
+request_exact_gps_break_glass: { Args: {
+p_project: string | null;
+p_reason: string | null;
+p_minutes?: number | null;
+}; Returns: Json };
 request_independent_verification: { Args: {
 p_kind: string | null;
 p_subject: string | null;
@@ -6833,15 +7041,6 @@ p_size: number | null;
 p_consent: Json | null;
 p_sha256?: string | null;
 }; Returns: string };
-release_survey_capture_from_quarantine: { Args: {
-p_id: string | null;
-p_reason: string | null;
-p_verified_sha256?: string | null;
-}; Returns: Json };
-withdraw_survey_consent: { Args: {
-p_response: string | null;
-p_reason?: string | null;
-}; Returns: Json };
 reserve_organization_document: { Args: {
 p_org: string | null;
 p_name: string | null;
@@ -6877,6 +7076,7 @@ p_filename: string | null;
 p_mime: string | null;
 p_size: number | null;
 p_consent: Json | null;
+p_sha256?: string | null;
 }; Returns: string };
 respond_organization_invitation: { Args: {
 p_id: string | null;
@@ -7047,6 +7247,10 @@ p_grant: string | null;
 p_reason: string | null;
 p_version: number | null;
 }; Returns: undefined };
+revoke_exact_gps_capability: { Args: {
+p_grant: string | null;
+p_reason: string | null;
+}; Returns: Json };
 revoke_field_worker_certificate: { Args: {
 p_id: string | null;
 p_note: string | null;
@@ -7399,6 +7603,19 @@ survey_assignment_candidates: { Args: {
 p_project: string | null;
 p_query: string | null;
 }; Returns: Json };
+survey_response_detail: { Args: {
+p_id: string | null;
+}; Returns: Json };
+survey_response_revisions_page: { Args: {
+p_response: string | null;
+p_limit?: number | null;
+}; Returns: Json };
+survey_responses_page: { Args: {
+p_project: string | null;
+p_status?: string | null;
+p_page?: number | null;
+p_page_size?: number | null;
+}; Returns: Json };
 sweep_expired_project_funding_commitments: { Args: {
 p_project: string | null;
 p_limit?: number | null;
@@ -7482,6 +7699,10 @@ withdraw_partner_ngo_application: { Args: {
 p_id: string | null;
 p_version: number | null;
 }; Returns: undefined };
+withdraw_survey_consent: { Args: {
+p_response: string | null;
+p_reason?: string | null;
+}; Returns: Json };
 withdraw_work_application: { Args: {
 p_id: string | null;
 p_version: number | null;

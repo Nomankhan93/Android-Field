@@ -39,15 +39,14 @@ try {
   const resp1 = await save({note:'first'},false);
   await ok('H2 save writes beneficiary grant to consent ledger', async () => {
     const person=(await rows('select person_id from public.survey_responses where id=$1',[resp1]))[0].person_id;
-    const led=await rows("select * from public.consent_ledger where subject_type='beneficiary' and subject_id=$1",[person]);
+    const led=await rows("select purpose,event_type,consent_version,capture_channel,related_record_id from public.consent_ledger where subject_type='beneficiary' and subject_id=$1",[person]);
     assert.equal(led.length,1);
     assert.equal(led[0].purpose,'survey_participation');
     assert.equal(led[0].event_type,'granted');
     assert.equal(led[0].consent_version,'h1h2-consent-v1');
     assert.equal(led[0].capture_channel,'survey_form');
     assert.equal(led[0].related_record_id,resp1);
-    assert.equal(led[0].detail.template_id,template);
-    assert.equal(led[0].detail.guardian_recorded,true);
+    // detail jsonb is no longer directly selectable (00840 column revoke).
   });
   await ok('H2 draft edit does not duplicate grant', async () => {
     const r=(await rows('select version,person_id from public.survey_responses where id=$1',[resp1]))[0];
@@ -119,6 +118,8 @@ try {
     await as('a');
   });
   await ok('H1 hash mismatch flags and blocks; matching verified hash releases', async () => {
+    await as('a');
+    await call('finalize_survey_capture_file',[fileId,HASH,'image/jpeg']);
     await as('ngo');
     const bad=await call('release_survey_capture_from_quarantine',[fileId,'Verified bytes against pin',WRONG]);
     assert.equal(bad.released,false); assert.equal(bad.hash_mismatch,true);
@@ -134,6 +135,11 @@ try {
     const f2=crypto.randomUUID(), f3=crypto.randomUUID();
     await call('reserve_offline_capture_file',[f2,project,'document','doc.pdf','application/pdf',10,consent,HASH]);
     await call('reserve_offline_capture_file',[f3,project,'document','doc2.pdf','application/pdf',10,consent,HASH]);
+    await root();
+    await db.query("insert into storage.objects(bucket_id,name,metadata) values('survey-capture',$1,$2),('survey-capture',$3,$2)",[f2,{size:10,mimetype:'application/pdf'},f3]);
+    await as('a');
+    await call('finalize_survey_capture_file',[f2,HASH,'application/pdf']);
+    await call('finalize_survey_capture_file',[f3,HASH,'application/pdf']);
     await deny(()=>call('record_survey_capture_scan_result',[f2,'pass','scanner-x',HASH]),/permission/);
     await db.exec('RESET ROLE'); await db.query("select set_config('request.jwt.claim.sub','',false)"); await db.exec('SET ROLE service_role');
     const pass=await call('record_survey_capture_scan_result',[f2,'pass','scanner-x',HASH]);
@@ -148,6 +154,7 @@ try {
     const geoId=(await rows('select collection_geography_id from public.survey_capture_files where id=$1',[fileId]))[0].collection_geography_id;
     await db.query(`insert into public.survey_capture_files(id,project_id,collector_id,question_id,object_name,filename,mime_type,size_bytes,consent,collection_geography_id)
       values($1,$2,$3,'photo',$5,'old.jpg','image/jpeg',10,'{}'::jsonb,$4)`,[legacy,project,ids.a,geoId,legacy]);
+    await db.query("update public.survey_capture_files set content_state='legacy' where id=$1",[legacy]);
     await db.query("insert into storage.objects(bucket_id,name,metadata) values('survey-capture',$1,$2)",[legacy,{size:10,mimetype:'image/jpeg'}]);
     const f=(await rows('select scan_status from public.survey_capture_files where id=$1',[legacy]))[0];
     assert.equal(f.scan_status,'legacy_unscanned');
@@ -157,7 +164,7 @@ try {
   await ok('H1 quarantine events append-only and audited', async () => {
     await root();
     const ev=await rows('select event_type from public.survey_capture_quarantine_events where capture_id=$1 order by id',[fileId]);
-    assert.deepEqual(ev.map(e=>e.event_type),['quarantined','hash_mismatch','manual_release']);
+    assert.deepEqual(ev.map(e=>e.event_type),['quarantined','finalized','hash_mismatch','manual_release']);
     await assert.rejects(db.query('update public.survey_capture_quarantine_events set reason=$1',['x']),/append-only/);
     assert.ok((await rows("select id from public.audit_events where action='survey_capture_quarantine_manual_release'")).length>=1);
     assert.ok((await rows("select id from public.audit_events where action='survey_consent_withdrawn'")).length>=1);

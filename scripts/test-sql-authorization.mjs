@@ -29,8 +29,11 @@ try {
   for(const privilege of ['SELECT','INSERT','UPDATE','DELETE','TRUNCATE','REFERENCES','TRIGGER']){
    assert.equal((await db.query("select has_table_privilege('anon',$1,$2) allowed",['public.'+table,privilege])).rows[0].allowed,false);
   }
-  assert.equal((await db.query("select has_table_privilege('authenticated',$1,'SELECT') allowed",['public.'+table])).rows[0].allowed,true);
+  // survey_capture_files is column-level SELECT only since 00840 (raw consent withheld).
+  assert.equal((await db.query("select has_table_privilege('authenticated',$1,'SELECT') allowed",['public.'+table])).rows[0].allowed,table!=='survey_capture_files');
  }
+ assert.equal((await db.query("select has_column_privilege('authenticated','public.survey_capture_files','scan_status','SELECT') allowed")).rows[0].allowed,true);
+ assert.equal((await db.query("select has_column_privilege('authenticated','public.survey_capture_files','consent','SELECT') allowed")).rows[0].allowed,false);
  assert.equal((await db.query("select has_function_privilege('anon','public.project_staff_candidates(uuid,text)','EXECUTE') allowed")).rows[0].allowed,false);
  assert.equal((await db.query("select has_function_privilege('authenticated','public.project_staff_candidates(uuid,text)','EXECUTE') allowed")).rows[0].allowed,true);
  assert.equal((await db.query("select has_function_privilege('anon','public.verify_field_worker_certificate(text)','EXECUTE') allowed")).rows[0].allowed,true);

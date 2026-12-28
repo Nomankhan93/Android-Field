@@ -2,7 +2,11 @@ import { type Database } from "../../lib/supabase/database.types";
 export type Tables = Database["public"]["Tables"];
 export type Project = Tables["survey_projects"]["Row"];
 export type Template = Tables["survey_templates"]["Row"];
-export type Response = Tables["survey_responses"]["Row"];
+export type Response = Tables["survey_responses"]["Row"] & {
+  consent_withdrawn?: boolean;
+  sensitive_redacted?: boolean;
+  exact_access?: boolean;
+};
 export type Person = Tables["registry_persons"]["Row"];
 export type Household = Tables["registry_households"]["Row"];
 export type Question = {

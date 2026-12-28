@@ -18,6 +18,7 @@ error). No retention job is scheduled by this package.
 | Platform roles (admin / super_admin / survey_manager) | No standing access. Break-glass only: `request_exact_gps_break_glass` with a recorded reason (min 10 chars), time-boxed 5–240 minutes, project-scoped |
 
 Enforced server-side in `field_operations_map_page`, `attendance_workspace`,
+the survey response read RPCs (00840, docs/SURVEY-REDACTION-QUARANTINE.md),
 `attendance_session_detail`, and the `assignment_session_locations` RLS
 policy. Oversight roles without exact access still receive rows with
 coordinates/notes redacted. The legacy bulk RPC `field_operations_map`

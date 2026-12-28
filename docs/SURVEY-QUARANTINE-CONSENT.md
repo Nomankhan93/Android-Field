@@ -1,5 +1,8 @@
 # Survey capture quarantine + consent ledger (H1/H2, migration 00820)
 
+> Superseded in part by 00840 (content-bound quarantine, single-use
+> binding, legacy acknowledgement): see docs/SURVEY-REDACTION-QUARANTINE.md.
+
 Closes survey-templates audit findings H1 (quarantine bypass) and H2
 (consent ledger disconnected), 2026-12-27.
 
@@ -24,7 +27,8 @@ Closes survey-templates audit findings H1 (quarantine bypass) and H2
   response **approval** is blocked while referenced evidence is
   pending/fail/hash-mismatched. Correction/rejection remain available.
 - Pre-00820 captures grandfather as `legacy_unscanned`, labelled in
-  UI, still downloadable. Queued pre-00820 reservations replayed by
+  UI, still downloadable; since 00840 they are not approvable until a
+  reviewer explicitly acknowledges and releases them. Queued pre-00820 reservations replayed by
   the new client get pinned + quarantined before upload.
 - Append-only `survey_capture_quarantine_events` + audit events.
 

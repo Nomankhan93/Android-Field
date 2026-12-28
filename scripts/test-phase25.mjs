@@ -140,7 +140,7 @@ try{
   assert.equal('amount_pkr' in summary.assistance[0],false);
   assert.equal('funding_source' in summary.assistance[0],false);
   assert.equal('evidence_reference' in summary.assistance[0],false);
-  assert.equal((await rows('select * from public.survey_responses where project_id=$1',[projectA])).length,0);
+  assert.equal((await rows('select id from public.survey_responses where project_id=$1',[projectA])).length,0);
   const events=await rows("select * from public.data_access_events where grant_id=$1 and event_type='summary_viewed'",[grantId]);
   assert.equal(events.length,1);
  });
