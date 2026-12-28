@@ -8,7 +8,7 @@ import styles from "./Payments.module.css";
 
 type Wallet={
   id:string;provider:'jazzcash'|'easypaisa';account_title:string;account_masked:string;
-  status:'pending'|'verified'|'rejected'|'suspended';verification_mode:'mock';is_default:boolean;
+  status:'pending'|'verified'|'rejected'|'suspended';verification_mode:'mock'|'production';payable?:boolean;quarantined?:boolean;is_default:boolean;
   verified_at:string|null;withdrawal_eligible_at:string|null;withdrawal_eligible:boolean;
   version:number;created_at:string;updated_at:string;
 };
@@ -28,6 +28,11 @@ type WithdrawalList={rows:Withdrawal[];count:number;settlement_modes:string[]};
 type Call=(name:string,args?:Record<string,unknown>)=>Promise<unknown>;
 const call=rpc as unknown as Call;
 const providerLabel=(provider:string)=>provider==='jazzcash'?'JazzCash':'Easypaisa';
+// FIN-03: only production-verified wallets are payable. Mock-verified wallets
+// are quarantined; derive from verification_mode so the UI stays truthful
+// before migration 00850 is pushed (older RPCs omit payable/quarantined).
+const isPayable=(w:Wallet)=>w.status==='verified'&&w.verification_mode==='production'&&w.withdrawal_eligible;
+const isQuarantined=(w:Wallet)=>w.quarantined??w.verification_mode!=='production';
 const money=(value:string|number)=>new Intl.NumberFormat('en-PK',{minimumFractionDigits:2,maximumFractionDigits:2}).format(Number(value||0));
 const when=(value:string|null)=>value?new Date(value).toLocaleString():'';
 class WalletGuidanceError extends Error {}
@@ -53,7 +58,7 @@ export function EWalletWithdrawalWorkspace({onNavigate}:{onNavigate?:(page:strin
     setSummary(summaryResult as Summary);
     setSecurity(securityResult as Security);
     setWithdrawals((withdrawalResult as WithdrawalList).rows||[]);
-    setSelectedWallet(current=>current&&nextWallets.rows.some(w=>w.id===current&&w.withdrawal_eligible)?current:(nextWallets.rows.find(w=>w.withdrawal_eligible&&w.is_default)||nextWallets.rows.find(w=>w.withdrawal_eligible))?.id||'');
+    setSelectedWallet(current=>current&&nextWallets.rows.some(w=>w.id===current&&isPayable(w))?current:(nextWallets.rows.find(w=>isPayable(w)&&w.is_default)||nextWallets.rows.find(w=>isPayable(w)))?.id||'');
   }).catch(e=>{if(live)setError('Wallet details could not be loaded. Refresh to try again.')}).finally(()=>{if(live)setLoading(false)});return()=>{live=false}},[revision]);
 
   async function run(task:()=>Promise<unknown>,message:string){
@@ -92,7 +97,8 @@ export function EWalletWithdrawalWorkspace({onNavigate}:{onNavigate?:(page:strin
   }
 
   const verified=useMemo(()=>wallets.rows.filter(w=>w.status==='verified'),[wallets.rows]);
-  const eligible=useMemo(()=>verified.filter(w=>w.withdrawal_eligible),[verified]);
+  const eligible=useMemo(()=>verified.filter(isPayable),[verified]);
+  const quarantined=useMemo(()=>verified.filter(isQuarantined),[verified]);
   const canAddJazzCash=!wallets.rows.some(w=>w.provider==='jazzcash'&&w.status!=='rejected');
   const canAddEasypaisa=!wallets.rows.some(w=>w.provider==='easypaisa'&&w.status!=='rejected');
   const pinLocked=Boolean(security?.locked_until&&new Date(security.locked_until).getTime()>Date.now());
@@ -107,7 +113,7 @@ export function EWalletWithdrawalWorkspace({onNavigate}:{onNavigate?:(page:strin
   return <section className={`${styles.ewalletWorkspace} ${styles.financeWalletWorkspace}`}>
     <header className={styles.financeHero}><div><span className="eyebrow">FIELD WORKER PAYOUTS</span><h2>Wallet & withdrawals</h2><p>Manage verified payout methods, transaction PIN security and withdrawals backed by approved FieldLance earnings.</p></div><div className="actions"><Badge value={capability.enrollmentAvailable?"manual + mock":"manual settlement"}/>{onNavigate&&<button className="secondary" onClick={()=>onNavigate('Workforce payables')}>Earnings</button>}<button className="secondary" disabled={busy||loading} onClick={refresh}>Refresh balance</button></div></header>
     <FinanceJourney stage={journeyStage}/>
-    <div className="notice" role="status">{capability.loading?"Checking wallet enrollment availability...":capability.enrollmentAvailable?"Development sandbox: mock name matching does not verify live wallet ownership. The mock sandbox remains available for development testing.":"Wallet enrollment and verification are not currently available in production. Existing wallet records and history are preserved; valid existing withdrawals can still be processed by FieldLance Finance through manual settlement."}</div>
+    <div className="notice" role="status">{capability.loading?"Checking wallet enrollment availability...":capability.enrollmentAvailable?"Development sandbox: mock name matching does not verify live wallet ownership, and mock-verified wallets are quarantined — mock verification cannot move real ledger money. The mock sandbox remains available for development testing.":"Wallet enrollment and verification are not currently available in production. Existing wallet records and history are preserved, but mock-verified wallets are quarantined and cannot receive withdrawals until production wallet verification exists."}</div>
     {capability.error&&<p className="notice error" role="alert">Wallet capability could not be confirmed. Enrollment is disabled; use Refresh balance to retry.</p>}
     {error&&<p className="notice error" role="alert">{error}</p>}{notice&&<p className="notice success" role="status">{notice}</p>}
     {summary&&<section className={`panel detail ${styles.financeBalancePanel}`}><div className={styles.financeCardHeading}><div><span className="eyebrow">BALANCE</span><h3>Withdrawal balance</h3></div><Badge value={`${summary.verified_wallets} verified wallet${summary.verified_wallets===1?'':'s'}`}/></div><div className={`stats ${styles.ewalletStats}`}>
@@ -120,10 +126,10 @@ export function EWalletWithdrawalWorkspace({onNavigate}:{onNavigate?:(page:strin
     <section className="panel detail"><div className="panel-title"><div><span className="eyebrow">BOUND E-WALLETS</span><h3>My e-wallets ({wallets.count}/{wallets.max_wallets})</h3></div></div>
       {!wallets.rows.length&&<EmptyState>{capability.enrollmentAvailable?"No e-wallet linked yet. Add a sandbox JazzCash or Easypaisa wallet below.":"No wallet records yet. Enrollment is unavailable; your earnings remain recorded."}</EmptyState>}
       <div className={styles.ewalletGrid}>{wallets.rows.map(wallet=><article className={`document-row ${styles.ewalletCard}`} key={wallet.id}>
-        <div className="panel-title"><div><strong>{providerLabel(wallet.provider)}</strong><p>{wallet.account_masked} · {wallet.account_title}</p></div><Badge value={wallet.status}/></div>
-        <p>{wallet.is_default?'Default payout wallet · ':''}{wallet.status==='verified'?'Historical mock name check passed; this is not proof of live wallet ownership.':capability.enrollmentAvailable?'Awaiting or failed sandbox verification.':'Verification unavailable. This existing wallet record is retained.'}</p>
-        {wallet.status==='verified'&&!wallet.withdrawal_eligible&&wallet.withdrawal_eligible_at&&<p className="notice">Security hold active. Withdrawal eligibility begins after {when(wallet.withdrawal_eligible_at)}.</p>}
-        {wallet.withdrawal_eligible&&<p className="notice success">Eligible for withdrawal.</p>}
+        <div className="panel-title"><div><strong>{providerLabel(wallet.provider)}</strong><p>{wallet.account_masked} · {wallet.account_title}</p></div><div className="actions"><Badge value={wallet.status}/>{isQuarantined(wallet)&&<Badge value="Quarantined"/>}</div></div>
+        <p>{wallet.is_default?'Default payout wallet · ':''}{wallet.status==='verified'&&isQuarantined(wallet)?'Quarantined: historical mock name check passed; this is not proof of live wallet ownership and mock verification cannot receive withdrawals. It cannot be upgraded until production wallet verification exists.':wallet.status==='verified'?'Production-verified payout wallet.':capability.enrollmentAvailable?'Awaiting or failed sandbox verification.':'Verification unavailable. This existing wallet record is retained.'}</p>
+        {wallet.status==='verified'&&!isQuarantined(wallet)&&!wallet.withdrawal_eligible&&wallet.withdrawal_eligible_at&&<p className="notice">Security hold active. Withdrawal eligibility begins after {when(wallet.withdrawal_eligible_at)}.</p>}
+        {isPayable(wallet)&&<p className="notice success">Eligible for withdrawal.</p>}
         <div className="actions">
           {wallet.status==='verified'&&!wallet.is_default&&<button className="secondary" disabled={busy} onClick={()=>void run(()=>call('set_default_e_wallet',{p_wallet:wallet.id}),'Default e-wallet updated.')}>Make default</button>}
           {wallet.status!=='suspended'&&<button className="secondary" disabled={busy} onClick={()=>void run(()=>call('unlink_my_e_wallet',{p_wallet:wallet.id}),'E-wallet unlinked.')}>Unlink</button>}
@@ -154,7 +160,8 @@ export function EWalletWithdrawalWorkspace({onNavigate}:{onNavigate?:(page:strin
         <label className="field">Transaction PIN<input name="pin" type="password" inputMode="numeric" pattern="[0-9]{6}" minLength={6} maxLength={6} required autoComplete="current-password"/></label>
       </div><button className="primary">Request withdrawal</button></fieldset></form>}
       {!verified.length&&<p className="notice">{capability.enrollmentAvailable?"Sandbox withdrawals require a verified sandbox wallet.":"New wallet verification is unavailable. Contact FieldLance Finance about your recorded earnings; this page cannot activate a new payout wallet."}</p>}
-      {!!verified.length&&!eligible.length&&<p className="notice">Your verified wallet is still inside the security activation hold. It becomes selectable after the hold ends.</p>}
+      {!!quarantined.length&&!eligible.length&&<p className="notice error">Quarantined: your wallet was verified only by the mock name check, so it cannot receive withdrawals. Production wallet verification is not available yet; your approved earnings remain recorded.</p>}
+      {!!verified.length&&!quarantined.length&&!eligible.length&&<p className="notice">Your verified wallet is still inside the security activation hold. It becomes selectable after the hold ends.</p>}
     </section>
 
     <section className="panel detail"><h3>Withdrawal history</h3>{!withdrawals.length&&<EmptyState>No withdrawal requests yet.</EmptyState>}

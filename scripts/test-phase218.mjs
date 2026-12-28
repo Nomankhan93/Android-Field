@@ -167,6 +167,17 @@ try{
     await call('set_default_e_wallet',[easypaisa]);
     const after=await call('my_e_wallets',[]);
     assert.equal(after.rows.find(r=>r.id===easypaisa).is_default,true);
+    // FIN-03: mock-verified wallets are quarantined/unpayable. The money
+    // mechanics below use direct-fixture production provenance (the only
+    // mint until 2.46) and manual settlement explicitly re-enabled.
+    assert.ok(after.rows.every(r=>r.quarantined===true&&r.payable===false&&r.withdrawal_eligible===false));
+    await db.exec('RESET ROLE');
+    await db.query("update public.e_wallets set verification_mode='production',verification_reference='FIXTURE-218' where id in ($1,$2)",[jazzcash,easypaisa]);
+    await as('super');
+    await call('configure_e_wallet_payout_policy',[100,500000,1000000,50000,true]);
+    await as('worker');
+    const payable=await call('my_e_wallets',[]);
+    assert.ok(payable.rows.every(r=>r.quarantined===false&&r.payable===true&&r.withdrawal_eligible===true));
   });
 
   await ok('transaction PIN is server-hashed, never readable directly, and required for withdrawals',async()=>{
@@ -216,22 +227,22 @@ try{
     await deny(()=>call('unlink_my_e_wallet',[easypaisa]),/pending withdrawals/i);
   });
 
-  await ok('mock provider success is callback-idempotent and settles payable events through the existing finance bridge',async()=>{
+  await ok('mock provider success is quarantined; manual settlement settles payable events through the existing finance bridge',async()=>{
     await as('worker');
     await deny(()=>call('simulate_mock_e_wallet_provider',[withdrawal,'processing',crypto.randomUUID()]),/POEM Admin mock-provider access required/i);
     await as('super');
     const queue=await call('admin_mock_e_wallet_queue',[]);
     assert.ok(queue.withdrawals.some(w=>w.id===withdrawal));
-    const processingKey=crypto.randomUUID();
-    let result=await call('simulate_mock_e_wallet_provider',[withdrawal,'processing',processingKey]);
-    assert.equal(result.status,'processing');
-    result=await call('simulate_mock_e_wallet_provider',[withdrawal,'processing',processingKey]);
-    assert.equal(result.idempotent,true);
-    const successKey=crypto.randomUUID();
-    result=await call('simulate_mock_e_wallet_provider',[withdrawal,'succeeded',successKey]);
+    // FIN-03: mock success can no longer write real payment events.
+    await deny(()=>call('simulate_mock_e_wallet_provider',[withdrawal,'succeeded',crypto.randomUUID()]),/Mock provider settlement is quarantined/i);
+    const opsRow=(await call('admin_e_wallet_operations_queue',[null,null,200])).rows.find(r=>r.id===withdrawal);
+    assert.equal(opsRow.quarantined,false);
+    await call('approve_manual_e_wallet_withdrawal',[withdrawal,opsRow.version,'Approve production-verified payout',crypto.randomUUID()]);
+    const approvedRow=(await call('admin_e_wallet_operations_queue',[null,null,200])).rows.find(r=>r.id===withdrawal);
+    await call('start_manual_e_wallet_withdrawal',[withdrawal,approvedRow.version,crypto.randomUUID()]);
+    const today=(await rows("select (now() at time zone 'Asia/Karachi')::date::text today"))[0].today;
+    const result=await call('settle_manual_e_wallet_withdrawal',[withdrawal,'JC-218-001',today,'Manual payout confirmed',crypto.randomUUID()]);
     assert.equal(result.status,'succeeded');
-    result=await call('simulate_mock_e_wallet_provider',[withdrawal,'succeeded',successKey]);
-    assert.equal(result.idempotent,true);
     await as('worker');
     const summary=await call('my_withdrawal_summary',['PKR']);
     assert.equal(Number(summary.paid),200);
@@ -264,16 +275,22 @@ try{
     assert.equal(eventCount,0);
   });
 
-  await ok('mock provider reversal restores worker payable balance and reverses project spent back to committed',async()=>{
+  await ok('manual reversal restores worker payable balance and reverses project spent back to committed',async()=>{
     await as('worker');
     const reversible=await call('request_e_wallet_withdrawal',[jazzcash,100,'654321',crypto.randomUUID()]);
     await as('super');
-    await call('simulate_mock_e_wallet_provider',[reversible,'succeeded',crypto.randomUUID()]);
+    await deny(()=>call('simulate_mock_e_wallet_provider',[reversible,'succeeded',crypto.randomUUID()]),/Mock provider settlement is quarantined/i);
+    let opsRow=(await call('admin_e_wallet_operations_queue',[null,null,200])).rows.find(r=>r.id===reversible);
+    await call('approve_manual_e_wallet_withdrawal',[reversible,opsRow.version,'Approve reversible payout',crypto.randomUUID()]);
+    opsRow=(await call('admin_e_wallet_operations_queue',[null,null,200])).rows.find(r=>r.id===reversible);
+    await call('start_manual_e_wallet_withdrawal',[reversible,opsRow.version,crypto.randomUUID()]);
+    const today=(await rows("select (now() at time zone 'Asia/Karachi')::date::text today"))[0].today;
+    await call('settle_manual_e_wallet_withdrawal',[reversible,'JC-218-002',today,'Manual payout confirmed',crypto.randomUUID()]);
     await as('worker');
     let summary=await call('my_withdrawal_summary',['PKR']);
     assert.equal(Number(summary.available),200);
     await as('super');
-    await call('simulate_mock_e_wallet_provider',[reversible,'reversed',crypto.randomUUID()]);
+    await call('reverse_manual_e_wallet_withdrawal',[reversible,'JC-218-REV-002','Provider transaction reversed',crypto.randomUUID()]);
     await as('worker');
     summary=await call('my_withdrawal_summary',['PKR']);
     assert.equal(Number(summary.available),300);
@@ -310,7 +327,7 @@ try{
     assert.match(ui,/temporarily lock/i);
     assert.doesNotMatch(ui,/Simulate success/i);
     assert.match(adminUi,/Mock E-Wallet Sandbox/i);
-    assert.match(adminUi,/Success/);
+    assert.match(adminUi,/Success \(quarantined\)/);
     assert.match(adminUi,/Activate now \(mock\)/);
     assert.doesNotMatch(ui+adminUi,/IBAN|Bank Account|bank transfer/i);
     assert.match(app,/E-Wallets & withdrawals/);

@@ -163,7 +163,17 @@ try{
     assert.equal(new Date(second).toISOString(),new Date(first).toISOString());
     await as('worker');
     const wallet=(await call('my_e_wallets',[])).rows.find(w=>w.id===jazzcash);
-    assert.equal(wallet.withdrawal_eligible,true);
+    // FIN-03: hold bypassed, but mock provenance stays quarantined/unpayable.
+    assert.equal(wallet.quarantined,true);
+    assert.equal(wallet.withdrawal_eligible,false);
+    await db.exec('RESET ROLE');
+    await db.query("update public.e_wallets set verification_mode='production',verification_reference='FIXTURE-2181' where id=$1",[jazzcash]);
+    await as('super');
+    await call('configure_e_wallet_payout_policy',[100,500000,1000000,50000,true]);
+    await as('worker');
+    const payable=(await call('my_e_wallets',[])).rows.find(w=>w.id===jazzcash);
+    assert.equal(payable.quarantined,false);
+    assert.equal(payable.withdrawal_eligible,true);
   });
 
   await ok('legacy PIN mutation RPC is closed and secure PIN changes persist failed-attempt counters',async()=>{
@@ -216,9 +226,15 @@ try{
     await deny(()=>call('act_work_payable',[unit,'adjust',-10,'Attempt spoofed reserved-payable mutation',null,null,null,current.version,crypto.randomUUID(),null]),/reserved by a pending e-wallet withdrawal/i);
   });
 
-  await ok('exact allocation request IDs still allow mock settlement and finance bridge movement without the custom GUC bypass',async()=>{
+  await ok('mock settlement is quarantined; exact allocation request IDs still allow manual settlement and finance bridge movement without the custom GUC bypass',async()=>{
     await as('super');
-    const result=await call('simulate_mock_e_wallet_provider',[withdrawal,'succeeded',crypto.randomUUID()]);
+    await deny(()=>call('simulate_mock_e_wallet_provider',[withdrawal,'succeeded',crypto.randomUUID()]),/Mock provider settlement is quarantined/i);
+    const opsRow=(await call('admin_e_wallet_operations_queue',[null,null,200])).rows.find(r=>r.id===withdrawal);
+    await call('approve_manual_e_wallet_withdrawal',[withdrawal,opsRow.version,'Approve production-verified payout',crypto.randomUUID()]);
+    const approvedRow=(await call('admin_e_wallet_operations_queue',[null,null,200])).rows.find(r=>r.id===withdrawal);
+    await call('start_manual_e_wallet_withdrawal',[withdrawal,approvedRow.version,crypto.randomUUID()]);
+    const today=(await rows("select (now() at time zone 'Asia/Karachi')::date::text today"))[0].today;
+    const result=await call('settle_manual_e_wallet_withdrawal',[withdrawal,'JC-2181-001',today,'Manual payout confirmed',crypto.randomUUID()]);
     assert.equal(result.status,'succeeded');
     await as('worker');
     const summary=await call('my_withdrawal_summary',['PKR']);

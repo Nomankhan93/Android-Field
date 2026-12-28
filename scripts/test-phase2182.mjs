@@ -145,8 +145,10 @@ try{
   await as('super');
   await call('simulate_mock_e_wallet_verification',[wallet,'verified',crypto.randomUUID()]);
   await call('simulate_mock_e_wallet_activation',[wallet,crypto.randomUUID()]);
-  // Existing valid wallets must retain manual settlement in production mode.
+  // FIN-03: mock-verified wallet is quarantined; manual-settlement mechanics
+  // use direct-fixture production provenance (only mint until 2.46).
   await db.exec('RESET ROLE');
+  await db.query("update public.e_wallets set verification_mode='production',verification_reference='FIXTURE-2182' where id=$1",[wallet]);
   await db.exec('update app_private.wallet_capabilities set sandbox_enabled=false');
   await as('worker');
   assert.equal((await call('configure_withdrawal_pin_secure',[null,'654321'])).ok,true);
