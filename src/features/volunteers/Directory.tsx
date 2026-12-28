@@ -1,18 +1,17 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { rpc } from "../../lib/supabase/client";
-import { type Database } from "../../lib/supabase/database.types";
+import { normalizeDirectoryCard, type DirectoryCard } from "./profilePrivacy";
 import { geographyPath, type Geo } from "../geography/model";
 import { InviteVolunteer } from "../workforce/InviteVolunteer";
 import { Alert, Button, DataTable, Field, FieldGroup, FormActions, MobileRecordCard, Select, StatusBadge, Textarea, type SemanticTone } from "../../components/ui/FieldLanceUI";
 import styles from "./Directory.module.css";
 import {friendlyError} from "../../lib/observability";
 
-export type Profile = Database["public"]["Tables"]["volunteer_profiles"]["Row"];
-export type DirectoryRow = Profile & {
-  shortlist_status: string | null;
-  shortlist_note: string | null;
-  shortlist_version: number | null;
-};
+// Minimal card only (migration 00900): name, skills, languages,
+// availability, area (geography), status and verification badge.
+// Phone, home address and reference contacts are never in this payload;
+// the full profile is fetched separately via get_volunteer_profile.
+export type DirectoryRow = DirectoryCard;
 export type Result = {
   rows: DirectoryRow[];
   total: number;
@@ -70,8 +69,15 @@ export function Directory({
       p_page: page,
     })
       .then((result) => {
-        if (alive && id === request.current)
-          setData(result as unknown as Result);
+        if (alive && id === request.current) {
+          const raw = result as unknown as { rows?: unknown[]; total?: number; page?: number; page_size?: number };
+          setData({
+            rows: (raw.rows || []).map((row) => normalizeDirectoryCard(row as Record<string, unknown>)),
+            total: raw.total || 0,
+            page: raw.page || 0,
+            page_size: raw.page_size || 50,
+          });
+        }
       })
       .catch((e) => {
         if (alive) setError(friendlyError(e));
@@ -112,7 +118,9 @@ export function Directory({
     }
   }
   const statusTone = (status: string): SemanticTone => status === "verified" ? "success" : status === "pending" || status === "correction_required" ? "warning" : status === "suspended" ? "danger" : "neutral";
-  const location = (p: DirectoryRow) => geographyPath(p.geography_id, geographies).map(g => g.name).join(" / ") || (p.details as Record<string, string>).area || "—";
+  // Area comes from the structured geography only; details.area is the
+  // volunteer's home address and must never appear on a directory card.
+  const location = (p: DirectoryRow) => geographyPath(p.geography_id, geographies).map(g => g.name).join(" / ") || "—";
   const clearFilters = () => {
     const empty = { query: "", geography: "", skill: "", language: "", availability: "", status: reviewQueue ? "pending" : "", shortlist: "" };
     setFilters(empty); setApplied(empty); setPage(0); onSelect(null);
@@ -123,7 +131,7 @@ export function Directory({
         <h2>{reviewQueue ? "Pending profile reviews" : "Volunteer directory"}</h2>
         <Button disabled={busy} onClick={() => { onSelect(null); setRefresh(n => n + 1); }}>Refresh</Button>
       </div>
-      <p>{organization ? "Only volunteers currently sharing with this NGO appear here. Selection does not create a contract or assignment." : "Search the authorized FieldLance volunteer network."}</p>
+      <p>{organization ? "Only volunteers with a current relationship to this NGO appear here, as minimal cards without contact details. Selection does not create a contract or assignment." : "Search the authorized FieldLance volunteer network. Cards show name, skills, area and availability only; full profiles open separately with audited, relationship-based access."}</p>
       <form onSubmit={apply} className={styles.filters}>
         <FieldGroup columns={2}>
           <Field label="Name"><input maxLength={100} value={filters.query} onChange={e => setFilters({ ...filters, query: e.target.value })} /></Field>
@@ -140,13 +148,13 @@ export function Directory({
       {busy && <p role="status">Loading volunteers…</p>}
       {data && <>
         <p role="status">{data.total} matching profiles · page {page + 1} of {Math.max(1, Math.ceil(data.total / 50))}</p>
-        <div className={styles.desktopRecords}><DataTable caption="Authorized volunteer profiles"><thead><tr><th>Volunteer</th><th>Location</th><th>Skills / languages</th><th>Status</th>{organization && <th>Selection</th>}<th>Actions</th></tr></thead><tbody>{data.rows.map(p => { const d = p.details as Record<string, string>; return <tr key={p.user_id}><td><strong>{d.full_name || "Unnamed volunteer"}</strong><p>{d.availability || "Not specified"}</p></td><td>{location(p)}</td><td>{d.skills || "—"}<p>{d.languages || "—"}</p></td><td><StatusBadge tone={statusTone(p.status)}>{p.status === "verified" ? "active" : human(p.status)}</StatusBadge></td>{organization && <td>{human(p.shortlist_status || "Not shortlisted")}</td>}<td><div className={styles.rowActions}><Button variant="tertiary" onClick={() => onSelect(p)}>View profile</Button>{organization && <Button variant="tertiary" onClick={() => setEditing(p)}>Manage shortlist</Button>}{organization && p.shortlist_status && p.shortlist_status !== "not_selected" && <InviteVolunteer organization={organization} userId={p.user_id} name={d.full_name || "Volunteer"} />}</div></td></tr>; })}</tbody></DataTable></div>
-        <div className={styles.mobileRecords}>{data.rows.map(p => { const d = p.details as Record<string, string>; return <MobileRecordCard key={p.user_id} title={d.full_name || "Unnamed volunteer"} status={<StatusBadge tone={statusTone(p.status)}>{p.status === "verified" ? "active" : human(p.status)}</StatusBadge>} meta={d.availability || "Availability not specified"} rows={[{ label: "Location", value: location(p) }, { label: "Skills", value: d.skills || "—" }, { label: "Languages", value: d.languages || "—" }, ...(organization ? [{ label: "Selection", value: human(p.shortlist_status || "Not shortlisted") }] : [])]} action={<div className={styles.rowActions}><Button onClick={() => onSelect(p)}>View profile</Button>{organization && <Button onClick={() => setEditing(p)}>Manage shortlist</Button>}{organization && p.shortlist_status && p.shortlist_status !== "not_selected" && <InviteVolunteer organization={organization} userId={p.user_id} name={d.full_name || "Volunteer"} />}</div>} />; })}</div>
+        <div className={styles.desktopRecords}><DataTable caption="Authorized volunteer profiles"><thead><tr><th>Volunteer</th><th>Location</th><th>Skills / languages</th><th>Status</th>{organization && <th>Selection</th>}<th>Actions</th></tr></thead><tbody>{data.rows.map(p => { const d = p.details as Record<string, string>; return <tr key={p.user_id}><td><strong>{d.full_name || "Unnamed volunteer"}</strong><p>{d.availability || "Not specified"}</p></td><td>{location(p)}</td><td>{d.skills || "—"}<p>{d.languages || "—"}</p></td><td><StatusBadge tone={statusTone(p.status)}>{p.status === "verified" ? "active" : human(p.status)}</StatusBadge>{p.independently_verified && <p><StatusBadge tone="success">independently verified</StatusBadge></p>}</td>{organization && <td>{human(p.shortlist_status || "Not shortlisted")}</td>}<td><div className={styles.rowActions}><Button variant="tertiary" onClick={() => onSelect(p)}>View profile</Button>{organization && <Button variant="tertiary" onClick={() => setEditing(p)}>Manage shortlist</Button>}{organization && p.shortlist_status && p.shortlist_status !== "not_selected" && <InviteVolunteer organization={organization} userId={p.user_id} name={d.full_name || "Volunteer"} />}</div></td></tr>; })}</tbody></DataTable></div>
+        <div className={styles.mobileRecords}>{data.rows.map(p => { const d = p.details as Record<string, string>; return <MobileRecordCard key={p.user_id} title={d.full_name || "Unnamed volunteer"} status={<><StatusBadge tone={statusTone(p.status)}>{p.status === "verified" ? "active" : human(p.status)}</StatusBadge>{p.independently_verified && <StatusBadge tone="success">independently verified</StatusBadge>}</>} meta={d.availability || "Availability not specified"} rows={[{ label: "Location", value: location(p) }, { label: "Skills", value: d.skills || "—" }, { label: "Languages", value: d.languages || "—" }, ...(organization ? [{ label: "Selection", value: human(p.shortlist_status || "Not shortlisted") }] : [])]} action={<div className={styles.rowActions}><Button onClick={() => onSelect(p)}>View profile</Button>{organization && <Button onClick={() => setEditing(p)}>Manage shortlist</Button>}{organization && p.shortlist_status && p.shortlist_status !== "not_selected" && <InviteVolunteer organization={organization} userId={p.user_id} name={d.full_name || "Volunteer"} />}</div>} />; })}</div>
         {!data.rows.length && <p className="empty">No matching profiles. Change filters or return to the first page.</p>}
         <div className={styles.pagination}><Button disabled={page === 0 || busy} onClick={() => { onSelect(null); setPage(p => p - 1); }}>Previous 50</Button><Button disabled={(page + 1) * 50 >= data.total || busy} onClick={() => { onSelect(null); setPage(p => p + 1); }}>Next 50</Button></div>
       </>}
       {editing && <form className={`review ${styles.shortlistForm}`} key={editing.user_id + String(editing.shortlist_version)} onSubmit={shortlist}>
-        <h3>NGO shortlist decision</h3><p>{(editing.details as Record<string, string>).full_name}. Notes are private to this NGO's authorized admins.</p>
+        <h3>NGO shortlist decision</h3><p>{editing.details.full_name}. Notes are private to this NGO's authorized admins.</p>
         <Select label="Status" name="status" defaultValue={editing.shortlist_status || "shortlisted"} options={["shortlisted", "considering", "selected", "not_selected", "remove"].map(value => ({ value, label: human(value) }))} />
         <Textarea label="Internal selection note" name="note" defaultValue={editing.shortlist_note || ""} maxLength={2000} />
         <FormActions><Button type="button" onClick={() => setEditing(null)}>Cancel</Button><Button variant="primary" disabled={saving}>{saving ? "Saving…" : "Save decision"}</Button></FormActions>

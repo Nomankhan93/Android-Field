@@ -16,14 +16,14 @@ async function signup(n,intent){await root();await db.query('insert into auth.us
 try {
  await signup(1,'organization');
  await db.exec(readFileSync('supabase/migrations/20261009000900_identity_workspace_stabilization.sql','utf8'));
- await ok('legacy access survives migration without invented explicit consent',async()=>{await as(1);const a=await access();assert.equal(a.enrollment,'legacy');assert.equal(a.worker,true);assert.equal((await rows('select * from public.volunteer_profiles where user_id=$1',[id(1)])).length,1)});
+ await ok('legacy access survives migration without invented explicit consent',async()=>{await as(1);const a=await access();assert.equal(a.enrollment,'legacy');assert.equal(a.worker,true);assert.equal((await rows('select user_id,status,geography_id,version,updated_at from public.volunteer_profiles where user_id=$1',[id(1)])).length,1)});
  await signup(2,'organization');await signup(3,'worker');await signup(4,'staff');
- await ok('organization signup has no worker profile and opens onboarding',async()=>{await as(2);const a=await access();assert.equal(a.defaultScope,'onboarding');assert.equal(a.worker,false);assert.deepEqual(a.workspaces.map(w=>w.id),['onboarding']);assert.equal((await rows('select * from public.volunteer_profiles')).length,0)});
+ await ok('organization signup has no worker profile and opens onboarding',async()=>{await as(2);const a=await access();assert.equal(a.defaultScope,'onboarding');assert.equal(a.worker,false);assert.deepEqual(a.workspaces.map(w=>w.id),['onboarding']);assert.equal((await rows('select user_id,status,geography_id,version,updated_at from public.volunteer_profiles')).length,0)});
  await ok('draft worker receives personal workspace before verification',async()=>{await as(3);const a=await access();assert.equal(a.defaultScope,'personal');assert.equal(a.enrollment,'enrolled');assert.equal((await rows('select status from public.volunteer_profiles where user_id=$1',[id(3)]))[0].status,'draft')});
  await ok('forged signup metadata cannot grant staff permission',async()=>{await as(4);assert.equal((await rows('select platform_role from public.accounts where id=$1',[id(4)]))[0].platform_role,'volunteer');assert(!(await access()).workspaces.some(w=>w.id==='poem'));await assert.rejects(()=>enroll('staff'),/Choose worker or organization/)});
  await ok('owner cannot directly forge enrollment or platform role',async()=>{await as(2);await assert.rejects(()=>db.query("update public.accounts set worker_enrollment='enrolled',platform_role='super_admin' where id=$1",[id(2)]),/permission denied/)});
  await ok('new-session resolver ignores forged worker staff and organization preferences',async()=>{await as(3);await as(2);const a=await access();for(const scope of ['personal','poem',id(55)])assert.equal(resolveWorkspace(a,scope),'onboarding')});
- await ok('explicit worker enrollment is idempotent',async()=>{await as(2);await enroll('worker');await enroll('worker');assert.equal((await rows('select * from public.volunteer_profiles where user_id=$1',[id(2)])).length,1);assert.equal((await access()).enrollment,'enrolled')});
+ await ok('explicit worker enrollment is idempotent',async()=>{await as(2);await enroll('worker');await enroll('worker');assert.equal((await rows('select user_id,status,geography_id,version,updated_at from public.volunteer_profiles where user_id=$1',[id(2)])).length,1);assert.equal((await access()).enrollment,'enrolled')});
  await ok('worker starting organization onboarding retains worker access',async()=>{await as(3);await enroll('organization');const a=await access();for(const scope of ['onboarding','personal'])assert(a.workspaces.some(w=>w.id===scope))});
  await signup(5,'organization');await signup(6,'organization');await signup(7,'organization');
  await root();await db.query("insert into public.organizations(id,name,status) values($1,'Org A','active'),($2,'Org B','active')",[id(101),id(102)]);
@@ -75,7 +75,7 @@ try {
   await db.query("insert into public.partner_ngo_application_documents(application_id,applicant_user_id,object_path,file_name,mime_type,byte_size,kind,state,review_status) values($1,$2,'identity-test-proof','proof.pdf','application/pdf',100,'registration_proof','ready','accepted')",[id(202),id(10)]);
   await as(7);const organization=await call('review_partner_ngo_application',[id(202),'approved','Identity-only applicant approved',1]);
   await assert.rejects(()=>call('review_partner_ngo_application',[id(202),'approved','Retry must not duplicate organization',1]),/Submitted/);
-  await as(10);const a=await access();assert.equal(a.defaultScope,organization);assert.equal(a.worker,false);assert.equal(a.applications[0].status,'approved');assert.equal((await rows('select * from public.volunteer_profiles where user_id=$1',[id(10)])).length,0);
+  await as(10);const a=await access();assert.equal(a.defaultScope,organization);assert.equal(a.worker,false);assert.equal(a.applications[0].status,'approved');assert.equal((await rows('select user_id,status,geography_id,version,updated_at from public.volunteer_profiles where user_id=$1',[id(10)])).length,0);
  });
  await ok('workspace preference is account-scoped and storage failure cannot block login',async()=>{
   const memory=new Map();globalThis.localStorage={getItem:key=>memory.get(key)??null,setItem:(key,value)=>memory.set(key,value)};

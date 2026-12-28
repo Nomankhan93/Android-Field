@@ -115,7 +115,7 @@ export function FieldLanceStaffDashboard({
           ? db!.from("partner_ngo_applications").select("*").order("submitted_at", { ascending: false, nullsFirst: false }).limit(8)
           : Promise.resolve({ data: [] as OrganizationApplication[], error: null }),
         canReviewFieldWorkers
-          ? db!.from("volunteer_profiles").select("*").order("updated_at", { ascending: false }).limit(8)
+          ? db!.from("volunteer_profiles").select("user_id,status,geography_id,version,updated_at").order("updated_at", { ascending: false }).limit(8)
           : Promise.resolve({ data: [] as VolunteerProfile[], error: null }),
         db!.from("survey_projects").select("*").order("created_at", { ascending: false }).limit(8),
         canManageSurveys
@@ -248,7 +248,7 @@ export function FieldLanceStaffDashboard({
         <div className="staff-ops-fact-grid"><div><small>Organization reviews</small><strong>{canReviewOrganizations ? n("organization_applications","submitted") : "—"}</strong><span>Submitted Partner Organization applications</span></div><div><small>Field Worker reviews</small><strong>{canReviewFieldWorkers ? n("profiles","pending") : "—"}</strong><span>Profiles awaiting review</span></div></div>
         <div className="staff-ops-compact-list">
           {organizationReviewQueue.slice(0, 2).map((row) => <article key={row.id}><div><strong>{row.organization_name || "Organization application"}</strong><p>{row.representative_name || "Representative not recorded"} · {dateLabel(row.submitted_at)}</p></div><State value={row.status} /></article>)}
-          {workerReviewQueue.slice(0, 2).map((row) => <article key={row.user_id}><div><strong>{String((row.details as Record<string, unknown>)?.full_name || "Field Worker")}</strong><p>Profile updated {dateLabel(row.updated_at)}</p></div><State value={row.status} /></article>)}
+          {workerReviewQueue.slice(0, 2).map((row) => <article key={row.user_id}><div><strong>{"Field Worker profile"}</strong><p>Profile updated {dateLabel(row.updated_at)}</p></div><State value={row.status} /></article>)}
           {!n("organization_applications","submitted") && !n("profiles","pending") && <Empty>No visible governance review queue.</Empty>}
         </div>
         <div className="staff-ops-card-actions">{canReviewOrganizations && <button className="secondary" onClick={() => onNavigate("NGO applications")}>Organization applications</button>}{canReviewFieldWorkers && <button className="secondary" onClick={() => onNavigate("Volunteers")}>Field Workers</button>}</div>

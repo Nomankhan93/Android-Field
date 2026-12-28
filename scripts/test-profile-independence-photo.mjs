@@ -39,16 +39,16 @@ try{
  await as('vol');
  await call('publish_my_profile',[JSON.stringify(details),1,geo]);
  await ok('profile publishes immediately without admin review',async()=>{
-   const p=(await rows('select * from public.volunteer_profiles where user_id=$1',[ids.vol]))[0];
+   // 00900: detail/review columns are RPC-only; self read via RPC.
+   const p=(await rows('select public.get_volunteer_profile($1,null) result',[ids.vol]))[0].result;
    assert.equal(p.status,'verified');
-   assert.equal(p.reviewed_by,null);
-   assert.equal(p.reviewed_at,null);
+   assert.equal(p.access_tier,'self');
    assert((await rows("select * from public.audit_events where subject_id=$1 and action='profile_published'",[ids.vol])).length===1);
  });
  const v2=(await rows('select version from public.volunteer_profiles where user_id=$1',[ids.vol]))[0].version;
  await call('publish_my_profile',[JSON.stringify({...details,bio:'Updated immediately'}),v2,geo]);
  await ok('published profile remains active after volunteer edits',async()=>{
-   const p=(await rows('select status,details from public.volunteer_profiles where user_id=$1',[ids.vol]))[0];
+   const p=(await rows('select public.get_volunteer_profile($1,null) result',[ids.vol]))[0].result;
    assert.equal(p.status,'verified');
    assert.equal(p.details.bio,'Updated immediately');
  });
@@ -64,7 +64,7 @@ try{
  await db.query('insert into storage.objects(bucket_id,name,metadata) values($1,$2,$3)',['poem-profile-photos',path,'{"size":1000,"mimetype":"image/jpeg"}']);
  await call('set_profile_photo',[true]);
  await ok('owner can register a private profile photo',async()=>{
-   const p=(await rows('select photo_path,photo_updated_at from public.volunteer_profiles where user_id=$1',[ids.vol]))[0];
+   const p=(await rows('select public.get_volunteer_profile($1,null) result',[ids.vol]))[0].result;
    assert.equal(p.photo_path,path);assert(p.photo_updated_at);
 
    // Bucket configuration is privileged catalog metadata.
@@ -81,15 +81,15 @@ try{
  await call('set_membership',[org,ids.ngo,'ngo_admin','active']);
  await as('vol');await call('set_profile_sharing',[org,true]);
  await as('ngo');
- await ok('authorized shared-profile NGO can read the profile photo object',async()=>{
+ await ok('recruitment-tier shared-profile NGO cannot read the profile photo object (00900)',async()=>{
    const objects=await rows("select name from storage.objects where bucket_id='poem-profile-photos'");
-   assert.equal(objects.length,1);assert.equal(objects[0].name,path);
+   assert.equal(objects.length,0);
  });
 
  await as('vol');
  await db.query("delete from storage.objects where bucket_id='poem-profile-photos' and name=$1",[path]);
  await call('set_profile_photo',[false]);
- await ok('owner can remove profile photo metadata',async()=>assert.equal((await rows('select photo_path from public.volunteer_profiles where user_id=$1',[ids.vol]))[0].photo_path,null));
+ await ok('owner can remove profile photo metadata',async()=>assert.equal((await rows('select public.get_volunteer_profile($1,null) result',[ids.vol]))[0].result.photo_path,null));
 
  console.log(`\n${passed} Phase 2.7.4 profile-independence/photo tests passed.`);
 } finally { await db.close(); }

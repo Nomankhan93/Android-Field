@@ -55,9 +55,11 @@ ok('duplicate own-profile bootstrap query is removed', () => {
   const start = shell.indexOf('async function load(options:');
   const end = shell.indexOf('async function refreshForeground', start);
   const load = shell.slice(start, end);
-  const matches = load.match(/\.from\("volunteer_profiles"\)/g) || [];
+  // 00900: own profile details come from the get_volunteer_profile RPC
+  // (fetchOwnProfile), not a direct volunteer_profiles table read.
+  const matches = load.match(/fetchOwnProfile\(\)/g) || [];
   assert.equal(matches.length, 1);
-  assert.match(load, /\.maybeSingle\(\)/);
+  assert.doesNotMatch(load, /\.from\("volunteer_profiles"\)/);
 });
 
 ok('notifications and profile-photo updates avoid accidental full reloads', () => {
