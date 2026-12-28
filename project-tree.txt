@@ -595,6 +595,7 @@
 ./scripts/test-identity-areas-enforcement.mjs
 ./scripts/test-identity-workspaces2251.mjs
 ./scripts/test-identity245.mjs
+./scripts/test-landing-bundle-split.mjs
 ./scripts/test-late-payable-extended1-2431hr2.mjs
 ./scripts/test-late-payable-extended2-2431hr2.mjs
 ./scripts/test-late-payable-extended3-2431hr2.mjs
@@ -878,6 +879,7 @@
 ./src/features/surveys/deviceFreshness.ts
 ./src/features/surveys/fieldAttachments.ts
 ./src/features/surveys/fieldDeviceLifecycle.ts
+./src/features/surveys/fieldOwner.ts
 ./src/features/surveys/model.tsx
 ./src/features/surveys/OfflineFieldWorkspace.module.css
 ./src/features/surveys/OfflineFieldWorkspace.tsx

@@ -1,7 +1,7 @@
 import {directoryCache,readDirectory} from './directory';
 import {workspaceLifecycle,workspaceAuthorityKey,contextWorkspaceIds} from './workspaceLifecycle';
 import {useDirectoryPage} from './DirectoryPage';
-import {SurveyReviewQueue} from "../features/surveys/SurveyReviewQueue";
+const SurveyReviewQueue=lazy(()=>import("../features/surveys/SurveyReviewQueue").then(m=>({default:m.SurveyReviewQueue})));
 import {AuthoringNavigationGuard,requestAuthoringNavigation,installAuthoringHistoryGuard} from '../shared/authoringNavigation';
 import type {ReportSelection} from "../features/analytics/model";
 import {isExplicitRoute, parseAppRoute, routePath, writeRoute, type RouteEntityKind, type RouteTarget} from "./routes";
@@ -57,7 +57,7 @@ import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { EventList } from "../features/audit/EventList";
 import { AccountAccess } from "../features/auth/AccountAccess";
 import {resolveWorkspace, workspaceHome, readPreferredWorkspace, rememberPreferredWorkspace, type WorkspaceAccess} from "../features/workspaces/access";
-import { GeographyManager } from "../features/geography/GeographyManager";
+const GeographyManager=lazy(()=>import("../features/geography/GeographyManager").then(m=>({default:m.GeographyManager})));
 import { type Geo } from "../features/geography/model";
 const Notifications = lazy(() => import("../features/notifications/Notifications").then(m => ({default:m.Notifications})));
 const DataSharingWorkspace = lazy(() => import("../features/sharing/DataSharingWorkspace").then(m => ({default:m.DataSharingWorkspace})));
@@ -71,13 +71,14 @@ const PartnerNgoApplicationsReview = lazy(() => import("../features/organization
 import { OrganizationLogoImage } from "../features/organizations/OrganizationLogo";
 const OrganizationDashboard = lazy(() => import("../features/organizations/OrganizationDashboard").then(m => ({default:m.OrganizationDashboard})));
 const FieldLanceStaffDashboard = lazy(() => import("../features/operations/FieldLanceStaffDashboard").then(m => ({default:m.FieldLanceStaffDashboard})));
-import { TaskCenter } from "../features/operations/TaskCenter";
+const TaskCenter=lazy(()=>import("../features/operations/TaskCenter").then(m=>({default:m.TaskCenter})));
 const ProjectTeamWorkspace = lazy(() => import("../features/projects/ProjectTeamWorkspace").then(m => ({default:m.ProjectTeamWorkspace})));
 const ReportsWorkspace = lazy(() => import("../features/analytics/ReportsWorkspace").then(m=>({default:m.ReportsWorkspace})));
 const ProjectWorkspace = lazy(() => import("../features/projects/ProjectWorkspace").then(m => ({default: m.ProjectWorkspace})));
 import type {ProjectWorkspaceTab} from "../features/projects/ProjectWorkspace";
 import {getAuthorizedNavigationPages, getCapabilityContract, hasStaffWorkspaceAccess, type NavigationWorkspaceKind} from "./capabilityContract";
-import {OrganizationSettings, OrganizationInvitationInbox} from "../features/organizations/OrganizationSettings";
+const OrganizationSettings=lazy(()=>import("../features/organizations/OrganizationSettings").then(m=>({default:m.OrganizationSettings})));
+const OrganizationInvitationInbox=lazy(()=>import("../features/organizations/OrganizationSettings").then(m=>({default:m.OrganizationInvitationInbox})));
 import {ReputationCertificates} from "../features/workforce/ReputationCertificates";
 import { APP_VERSION } from "./version";
 const PayablesWorkspace = lazy(()=>import("../features/payables/PayablesWorkspace").then(m=>({default:m.PayablesWorkspace})));
@@ -103,9 +104,8 @@ const SurveyTemplates = lazy(() =>
   })),
 );
 import {flushActiveDraft} from "../features/surveys/activeDraft";
-import {lockFieldDevice} from "../features/surveys/offlineSurveyStore";
-import {deviceInventory} from "../features/surveys/fieldDeviceLifecycle";
-import { SurveySyncStatus } from "../features/surveys/SurveySyncStatus";
+import {lockFieldDevice} from "../features/surveys/fieldOwner";
+const SurveySyncStatus=lazy(()=>import("../features/surveys/SurveySyncStatus").then(m=>({default:m.SurveySyncStatus})));
 
 const Directory = lazy(() => import("../features/volunteers/Directory").then(m => ({default:m.Directory})));
 import { Documents } from "../features/volunteers/Documents";
@@ -717,7 +717,7 @@ export function Workspace({ session, openField }: { session: Session; openField:
     setMenu(false);
     if(!(await requestAuthoringNavigation()))return;
     try{await flushActiveDraft()}catch(e){setError(friendlyError(e));return;}
-    try{const copies=await deviceInventory(session.user.id);if((Object.values(copies.unsynced).some(n=>n>0))&&!window.confirm("Unsynchronized field copies remain on this device. Sign out and retain them encrypted for this account? Use Offline field → Erase my device data for explicit shared-device cleanup."))return;}catch{if(!window.confirm("Device inventory unavailable. Sign out without deleting any field copies?"))return;}
+    try{const {deviceInventory}=await import("../features/surveys/fieldDeviceLifecycle");const copies=await deviceInventory(session.user.id);if((Object.values(copies.unsynced).some(n=>n>0))&&!window.confirm("Unsynchronized field copies remain on this device. Sign out and retain them encrypted for this account? Use Offline field → Erase my device data for explicit shared-device cleanup."))return;}catch{if(!window.confirm("Device inventory unavailable. Sign out without deleting any field copies?"))return;}
     requestId.current++;lifecycle.reset();bootstrapComplete.current=false;clearAccessContext(false);activeSession.current=false;
     lockFieldDevice();
     const { error } = await db!.auth.signOut({scope});
@@ -1040,7 +1040,7 @@ export function Workspace({ session, openField }: { session: Session; openField:
               <Bell size={18}/>{unreadNotifications>0&&<span className="header-notification-count" aria-hidden="true">{unreadNotifications}</span>}
             </button>
             {access.worker && <button type="button" className="secondary header-offline-action" onClick={()=>void requestAuthoringNavigation().then(leave=>{if(leave)openField()})}>Offline field</button>}
-            <SurveySyncStatus userId={session.user.id} />
+            <Suspense fallback={<span role="status">Checking sync…</span>}><SurveySyncStatus userId={session.user.id} /></Suspense>
             <span className="release">v{APP_VERSION}</span>
           </div>
         </header>
@@ -1424,7 +1424,7 @@ export function Workspace({ session, openField }: { session: Session; openField:
               onAttendance={personalWorkspace?(id)=>{setPageState("My Attendance");syncRoute({scope,page:"My Attendance",entityKind:"assignment",entityId:id});}:undefined}
             />
           )}
-          {validScope && <OrganizationInvitationInbox userId={session.user.id} onChanged={load}/>}
+          {validScope && <Suspense fallback={null}><OrganizationInvitationInbox userId={session.user.id} onChanged={load}/></Suspense>}
           {page === "Organization Settings" && validScope && organizationWorkspace && <OrganizationSettings key={scope} organization={scope} userId={session.user.id} geographies={geographies} onChanged={load}/>}
           {page === "Organization Settings" && validScope && ngos && <section className="panel detail"><label className="field">Organization<select value={orgEdit?.id||""} onChange={e=>setOrgEdit(orgs.find(o=>o.id===e.target.value)||null)}><option value="">Choose organization</option>{orgs.map(o=><option key={o.id} value={o.id}>{o.name}</option>)}</select></label>{orgEdit&&<OrganizationSettings key={orgEdit.id} organization={orgEdit.id} userId={session.user.id} geographies={geographies} reviewer onChanged={load}/>}</section>}
           {page === "Reputation & Certificates" && validScope && <ReputationCertificates key={scope} userId={session.user.id} organization={organizationWorkspace?scope:null} canManage={Boolean(volunteers)}/>}
@@ -1529,7 +1529,7 @@ export function Workspace({ session, openField }: { session: Session; openField:
               />
             </Suspense>
           )}
-          {page==="Survey review"&&validScope&&surveyManage&&<SurveyReviewQueue onOpen={(projectId,responseId)=>setPage("Project workspace",()=>{setFocusedProject(null);syncRoute({scope,page:"Project workspace",projectId,projectTab:"responses",entityKind:"response",entityId:responseId})})}/>}
+          {page==="Survey review"&&validScope&&surveyManage&&<Suspense fallback={<p role="status">Loading survey review…</p>}><SurveyReviewQueue onOpen={(projectId,responseId)=>setPage("Project workspace",()=>{setFocusedProject(null);syncRoute({scope,page:"Project workspace",projectId,projectTab:"responses",entityKind:"response",entityId:responseId})})}/></Suspense>}
           {page === "Verification" && validScope && <Suspense fallback={<p>Loading verification…</p>}><VerificationWorkspace key={session.user.id+scope} userId={session.user.id} managers={{organization:Boolean(ngos),volunteer:Boolean(volunteers),beneficiary:surveyManage}}/></Suspense>}
           {page === "Project governance" && validScope && (surveyManage || (!poem && scope !== "personal")) && <Suspense fallback={<p>Loading governance…</p>}><ProjectGovernance key={scope} manage={surveyManage} organization={poem?null:scope}/></Suspense>}
           {page === "Canonical registry" && validScope && surveyManage && (

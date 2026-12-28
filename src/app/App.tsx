@@ -5,9 +5,11 @@ import { Auth } from "../features/auth/Auth";
 import { configured, db } from "../lib/supabase/client";
 import {flushActiveDraft} from "../features/surveys/activeDraft";
 const OfflineFieldWorkspace=lazy(()=>import("../features/surveys/OfflineFieldWorkspace").then(m=>({default:m.OfflineFieldWorkspace})));
-import {offlineOwner,rememberFieldOwner,lockFieldDevice} from "../features/surveys/offlineSurveyStore";
-import {CertificateVerification} from "../features/workforce/ReputationCertificates";
-import { Workspace } from "./AppShell";
+import {offlineOwner,rememberFieldOwner,lockFieldDevice} from "../features/surveys/fieldOwner";
+// Session boundary: the authenticated app shell (and every workspace behind
+// it) loads only after a session exists; landing/auth routes never download it.
+const Workspace=lazy(()=>import("./AppShell").then(m=>({default:m.Workspace})));
+const CertificateVerification=lazy(()=>import("../features/workforce/ReputationCertificates").then(m=>({default:m.CertificateVerification})));
 import {parseAppRoute} from "./routes";
 import {canUseRecoveryForm,clearRecoveryUser,recoveryRedirectError,recoveryUserId,rememberRecoveryUser} from "../features/auth/recoverySession";
 import { reportDiagnostic, userFacingError } from "../lib/observability";
@@ -91,7 +93,7 @@ export function App() {
       </div>
     );
   const publicRoute=parseAppRoute(),legacyCertificate=new URLSearchParams(location.search).get('certificate');
-  if(publicRoute.kind==='verify'||legacyCertificate)return <CertificateVerification initialCode={publicRoute.kind==='verify'?publicRoute.entityId||'':legacyCertificate||''}/>;
+  if(publicRoute.kind==='verify'||legacyCertificate)return <Suspense fallback={<div className="setup" role="status">Opening certificate verification…</div>}><CertificateVerification initialCode={publicRoute.kind==='verify'?publicRoute.entityId||'':legacyCertificate||''}/></Suspense>;
   if(!connection&&!cachedOwner&&!recoveryRequested)return <main className="panel"><h1>Field device locked</h1><p>Connect and sign in as the owner to reopen downloaded data. Device copies have not been deleted.</p></main>;
   if(field&&cachedOwner&&!recoveryRequested&&parseAppRoute().kind==="unknown")return <main className="panel"><h1>Page not found</h1><p>This address is invalid. Your downloaded data is unchanged.</p><a href="/app/field">Open downloaded field workspace</a></main>;
   if(field&&cachedOwner&&!recoveryRequested)return <Suspense fallback={<p>Opening downloaded field workspace…</p>}><OfflineFieldWorkspace key={cachedOwner} ownerId={cachedOwner} initialView={parseAppRoute().page==="My Attendance"||parseAppRoute().page==="My Timesheets"?"attendance":"surveys"} initialAssignmentId={parseAppRoute().entityKind==="assignment"?parseAppRoute().entityId:null} initialSessionId={parseAppRoute().entityKind==="attendance_session"?parseAppRoute().entityId:null} back={()=>setField(false)}/></Suspense>;
@@ -102,7 +104,9 @@ export function App() {
       </div>
     );
   return session && !recoveryRequested && localStorage.getItem("poem-field-locked")!=="yes" ? (
+    <Suspense fallback={<div className="setup" role="status">Opening FieldLance workspace…</div>}>
     <Workspace key={session.user.id} session={session} openField={()=>{void flushActiveDraft().then(()=>setField(true)).catch(e=>{reportDiagnostic("offline",e,{operation:"protect_active_draft",phase:"open_field",online:navigator.onLine});window.alert("FieldLance could not protect the current device draft. Please retry before opening Offline field.")})}} />
+    </Suspense>
   ) : (
     <Auth
       session={session}

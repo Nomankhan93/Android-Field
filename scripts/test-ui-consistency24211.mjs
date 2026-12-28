@@ -52,7 +52,7 @@ ok('routing capability navigation and protected field contracts remain byte-iden
     'src/app/capabilityContract.ts': '05ac924820b40484141eb6915f9e9f42de17e93175c279463e531a33e5ba2d62',
     'src/app/navigation.ts': '566ead8fab2b68f32430ff0fa78f7285709b696b42f3fd031c51fd52d42bf0c0', // + account-actions expanded preference helpers (2026-12-27 collapsible account area); routing/capability content unchanged
     'src/features/surveys/SurveyForm.tsx': 'e1a5c26e9e9cf8881f01e6c73552521987fa4357c01ee58167a165f80b06db90', // uiux quick wins: friendly-error routing (2026-12-27),
-    'src/features/surveys/offlineSurveyStore.ts': 'e79f41a5d8e497a15eead513111f4791eb97c1df43e598b1a1cafe3aa6f3a47b', // uiux quick wins: friendly-error routing (2026-12-27),
+    'src/features/surveys/offlineSurveyStore.ts': '1a7a7bb54dade9addd596809f2dd35d90010bc67f099a7152e67019808e12969', // landing bundle split: device-owner marker extracted to fieldOwner.ts, re-exported (2026-12-28); store behavior unchanged
     'src/features/cases/BeneficiaryCasesWorkspace.tsx': '28891b8289ff9231c4bd7904bc7439c1e13423c423e0781890fdd8c108743db2', // uiux quick wins: friendly-error routing (2026-12-27),
     'scripts/build-field-worker.mjs': '852cbc7846a38adf73f2bc18642fb9031aa96cf5b5cfa9b3741102aaa22021f9',
   };
