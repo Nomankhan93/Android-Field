@@ -9,6 +9,20 @@ hosted/owner only — see "Owner exit checklist" below and
 `docs/RELEASE-2.45.0-EXIT.md`. PKCE (part of WP-2) is pending hosted
 coordination and is not in this release.
 
+> **Update 2026-12-28 (truth pass):** the status/head figures below are the
+> packaging-time snapshot (00800/109). Current repo head is 00880 / 117
+> migrations; migrations through 00870 were owner-pushed hosted and
+> externally probed 2026-12-27 (hosted history rows and authenticated
+> end-to-end behaviour remain unverified), and 00880 is repo-only until the
+> owner pushes it. Owner decisions recorded 2026-12-27: GPS raw retention
+> 365 days (mechanism unscheduled), finance retention indefinite,
+> certificate name only with code + public sharing, enable Leaked
+> Password Protection if the plan allows, hosted synthetic-only smoke
+> authorized, autoconfirm accepted for the synthetic phase only. Exit gate
+> still open: Section B Auth evidence paste-back, F3 confirmation,
+> synthetic smoke run, PKCE, server AAL2 (2.46), scheduling. Real-ID,
+> real GPS and real money remain OFF.
+
 **Gate that governs this release: real-ID intake stays OFF** until identity
 hash/consent/retention/MFA/document-scanning controls are implemented and
 verified, and the owner explicitly enables it. Nothing in this release may

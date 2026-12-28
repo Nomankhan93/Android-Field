@@ -3462,6 +3462,14 @@ review_note?: string;
 expires_on?: string | null;
 version?: number;
 created_at?: string;
+sha256_hash?: string | null;
+scan_status?: string;
+scanned_at?: string | null;
+scanner?: string | null;
+hash_mismatch?: boolean;
+quarantine_released_at?: string | null;
+quarantine_released_by?: string | null;
+quarantine_release_reason?: string | null;
 };
 Update: {
 id?: string;
@@ -3477,6 +3485,14 @@ review_note?: string;
 expires_on?: string | null;
 version?: number;
 created_at?: string;
+sha256_hash?: string | null;
+scan_status?: string;
+scanned_at?: string | null;
+scanner?: string | null;
+hash_mismatch?: boolean;
+quarantine_released_at?: string | null;
+quarantine_released_by?: string | null;
+quarantine_release_reason?: string | null;
 };
 Relationships: [];
 };
@@ -3750,6 +3766,14 @@ reviewed_by?: string | null;
 reviewed_at?: string | null;
 version?: number;
 created_at?: string;
+sha256_hash?: string | null;
+scan_status?: string;
+scanned_at?: string | null;
+scanner?: string | null;
+hash_mismatch?: boolean;
+quarantine_released_at?: string | null;
+quarantine_released_by?: string | null;
+quarantine_release_reason?: string | null;
 };
 Update: {
 id?: string;
@@ -3767,6 +3791,14 @@ reviewed_by?: string | null;
 reviewed_at?: string | null;
 version?: number;
 created_at?: string;
+sha256_hash?: string | null;
+scan_status?: string;
+scanned_at?: string | null;
+scanner?: string | null;
+hash_mismatch?: boolean;
+quarantine_released_at?: string | null;
+quarantine_released_by?: string | null;
+quarantine_release_reason?: string | null;
 };
 Relationships: [];
 };
@@ -6292,10 +6324,10 @@ p_bytes: number | null;
 p_kind: string | null;
 p_sha256: string | null;
 }; Returns: Json };
-begin_partner_ngo_document_delete: { Args: {
+begin_organization_document_delete: { Args: {
 p_id: string | null;
 }; Returns: string };
-begin_organization_document_delete: { Args: {
+begin_partner_ngo_document_delete: { Args: {
 p_id: string | null;
 }; Returns: string };
 begin_partner_ngo_document_upload: { Args: {
@@ -6869,6 +6901,9 @@ p_limit?: number | null;
 organization_area_compliance: { Args: {
 p_org: string | null;
 }; Returns: Json };
+organization_document_download_path: { Args: {
+p_id: string | null;
+}; Returns: string };
 organization_identity_conflicts: { Args: {
 p_name: string | null;
 p_registration: string | null;
@@ -7073,12 +7108,24 @@ p_result: string | null;
 p_scanner: string | null;
 p_sha256?: string | null;
 }; Returns: Json };
+record_organization_document_scan_result: { Args: {
+p_id: string | null;
+p_result: string | null;
+p_scanner: string | null;
+p_sha256: string | null;
+}; Returns: Json };
 record_organization_funding: { Args: {
 p_source: string | null;
 p_amount: number | null;
 p_idempotency_key: string | null;
 p_memo: string | null;
 }; Returns: string };
+record_partner_ngo_document_scan_result: { Args: {
+p_id: string | null;
+p_result: string | null;
+p_scanner: string | null;
+p_sha256: string | null;
+}; Returns: Json };
 record_survey_capture_scan_result: { Args: {
 p_id: string | null;
 p_result: string | null;
@@ -7091,6 +7138,16 @@ registry_match_candidates: { Args: {
 p_person: string | null;
 }; Returns: Json };
 release_document_from_quarantine: { Args: {
+p_id: string | null;
+p_reason: string | null;
+p_verified_sha256?: string | null;
+}; Returns: Json };
+release_organization_document_from_quarantine: { Args: {
+p_id: string | null;
+p_reason: string | null;
+p_verified_sha256?: string | null;
+}; Returns: Json };
+release_partner_ngo_document_from_quarantine: { Args: {
 p_id: string | null;
 p_reason: string | null;
 p_verified_sha256?: string | null;
@@ -7312,31 +7369,6 @@ p_note: string | null;
 p_expires: string | null;
 p_version: number | null;
 }; Returns: undefined };
-organization_document_download_path: { Args: {
-p_id: string | null;
-}; Returns: string };
-record_organization_document_scan_result: { Args: {
-p_id: string | null;
-p_result: string | null;
-p_scanner: string | null;
-p_sha256: string | null;
-}; Returns: Json };
-record_partner_ngo_document_scan_result: { Args: {
-p_id: string | null;
-p_result: string | null;
-p_scanner: string | null;
-p_sha256: string | null;
-}; Returns: Json };
-release_organization_document_from_quarantine: { Args: {
-p_id: string | null;
-p_reason: string | null;
-p_verified_sha256?: string | null;
-}; Returns: Json };
-release_partner_ngo_document_from_quarantine: { Args: {
-p_id: string | null;
-p_reason: string | null;
-p_verified_sha256?: string | null;
-}; Returns: Json };
 review_organization_document: { Args: {
 p_id: string | null;
 p_status: string | null;

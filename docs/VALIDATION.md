@@ -2,7 +2,7 @@
 
 [Phase](PHASE-2.45.0.md) · [Upgrade](UPGRADE-2.45.0.md) · [Validation](VALIDATION-2.45.0.md) · [Exit checklist](RELEASE-2.45.0-EXIT.md)
 
-Migration head 00800 (109 migrations). 2.45.0 code-side complete (WP-1..WP-8); hosted migrations 00760-00800, hosted Auth MFA/rate limits, PKCE coordination and job scheduling remain owner exit items (docs/RELEASE-2.45.0-EXIT.md). Real-ID intake, real GPS and real money stay OFF.
+Migration head 00880 (117 migrations). Consent-ledger hardening + org-document delete fix (00880): direct consent inserts cannot supply created_at/detail, no bare admin forge branch, detail bounded, latest-event order is append order, retention grouping organization-scoped; non-uploader org-settings users can complete document deletion, audited. Migration 00880 is repo-only until the owner applies it hosted (supabase db push); migrations through 00870 were owner-pushed and externally probed 2026-12-27 (hosted history rows/authenticated E2E still unverified). 365-day GPS retention was confirmed by owner 2026-12-27; no retention scheduling. 2.45 exit gate remains open: Section B Auth evidence, F3 confirmation and synthetic smoke pending; PKCE and server AAL2 deferred. Real-ID intake, real GPS and real money stay OFF.
 
 ## Previous release H-r1
 

@@ -13,6 +13,7 @@ docs/ARCHITECTURE.md
 docs/AUTH-SESSION-2.41.12.md
 docs/CLOSURE-ORG-DOCUMENT-QUARANTINE.md
 docs/COMMANDS-2.41.5.md
+docs/CONSENT-LEDGER-HARDENING.md
 docs/CORRECTIVE-2.41.1.md
 docs/CSS-ARCHITECTURE.md
 docs/CSS-VISUAL-CHECK.md
@@ -574,6 +575,7 @@ scripts/test-financial-contract2431a.mjs
 scripts/test-financial-corrective-j1.mjs
 scripts/test-financial-reservation-db2431b.mjs
 scripts/test-financial-reservation2431b.mjs
+scripts/test-fix-now-package.mjs
 scripts/test-focus-a11y-package.mjs
 scripts/test-frontend-foundation2194.mjs
 scripts/test-funding-retry2416.mjs
@@ -1034,6 +1036,7 @@ supabase/migrations/20261013000840_survey_response_redaction_content_quarantine.
 supabase/migrations/20261013000850_mock_wallet_quarantine_fin03.sql
 supabase/migrations/20261013000860_identity_operating_areas_enforcement.sql
 supabase/migrations/20261013000870_closure_unification_org_document_quarantine.sql
+supabase/migrations/20261013000880_consent_ledger_hardening_org_doc_delete.sql
 supabase/snippets/.gitkeep
 tsconfig.json
 VALIDATION-2.43.1-B.md

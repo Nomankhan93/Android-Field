@@ -30,8 +30,11 @@ export async function executeFundingRequest(
 const storageKey=(userId:string)=>'fieldlance:funding-request:'+userId;
 export function readFundingRequest(userId:string):FundingRequest|null{
  const saved=sessionStorage.getItem(storageKey(userId));if(!saved)return null;
- const parsed=JSON.parse(saved) as FundingRequest;
- if(parsed.userId!==userId||!['record_organization_funding','reserve_project_funding','release_project_funding'].includes(parsed.name)||!parsed.args?.p_idempotency_key)throw Error('Pending funding request needs review.');
+ let parsed:FundingRequest;
+ try{parsed=JSON.parse(saved) as FundingRequest;}catch{throw Error('Pending funding request needs review.');}
+ // Never silently clear: a corrupt retained request must surface for review
+ // rather than letting a replacement idempotency key be manufactured.
+ if(!parsed||typeof parsed!=='object'||parsed.userId!==userId||!['record_organization_funding','reserve_project_funding','release_project_funding'].includes(parsed.name)||!parsed.args?.p_idempotency_key)throw Error('Pending funding request needs review.');
  return parsed;
 }
 export function retainFundingRequest(request:FundingRequest){

@@ -52,7 +52,7 @@ ok('routing capability navigation and protected field contracts remain byte-iden
     'src/app/capabilityContract.ts': '05ac924820b40484141eb6915f9e9f42de17e93175c279463e531a33e5ba2d62',
     'src/app/navigation.ts': '7f6730d5dc52be0478e0743d8c4b8c0d1c9f67288185e4ee17e402af519b8e6c', // typed Page union refactor (2026-12-28); labels/groups/mobile/preference behavior equivalence-tested, routing/capability content unchanged
     'src/features/surveys/SurveyForm.tsx': 'e1a5c26e9e9cf8881f01e6c73552521987fa4357c01ee58167a165f80b06db90', // uiux quick wins: friendly-error routing (2026-12-27),
-    'src/features/surveys/offlineSurveyStore.ts': '1a7a7bb54dade9addd596809f2dd35d90010bc67f099a7152e67019808e12969', // landing bundle split: device-owner marker extracted to fieldOwner.ts, re-exported (2026-12-28); store behavior unchanged
+    'src/features/surveys/offlineSurveyStore.ts': '015977a96f9d600d9eb1de01fb9079baaa4c4af47e52312340c6956c05406d22', // fix-now: open.onerror resets cached promise so a transient IDB error does not brick offline storage until reload (2026-12-28)
     'src/features/cases/BeneficiaryCasesWorkspace.tsx': '28891b8289ff9231c4bd7904bc7439c1e13423c423e0781890fdd8c108743db2', // uiux quick wins: friendly-error routing (2026-12-27),
     'scripts/build-field-worker.mjs': '852cbc7846a38adf73f2bc18642fb9031aa96cf5b5cfa9b3741102aaa22021f9',
   };

@@ -15,6 +15,20 @@ probe (`npm run verify:hosted-245`, anon key) confirms all 2.45
 tables/RPCs present with RLS refusing anon. Remaining: SQL pack +
 dashboard/Auth steps + synthetic smoke in the owner verification pack.
 
+> **Update 2026-12-28 (truth pass):** the status/head figures below are the
+> packaging-time snapshot (00800/109). Current repo head is 00880 / 117
+> migrations; migrations through 00870 were owner-pushed hosted and
+> externally probed 2026-12-27 (hosted history rows and authenticated
+> end-to-end behaviour remain unverified), and 00880 is repo-only until the
+> owner pushes it. Owner decisions recorded 2026-12-27: GPS raw retention
+> 365 days (mechanism unscheduled), finance retention indefinite,
+> certificate name only with code + public sharing, enable Leaked
+> Password Protection if the plan allows, hosted synthetic-only smoke
+> authorized, autoconfirm accepted for the synthetic phase only. Exit gate
+> still open: Section B Auth evidence paste-back, F3 confirmation,
+> synthetic smoke run, PKCE, server AAL2 (2.46), scheduling. Real-ID,
+> real GPS and real money remain OFF.
+
 ## 1. Hosted migrations
 
 - [ ] Confirm hosted state of 00730 / 00740 / 00750 first (2.44.0 set).
