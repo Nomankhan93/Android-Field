@@ -52,7 +52,8 @@ pass('mobile worker chrome protects notch and home-indicator safe areas',()=>{
   assert.match(css,/\.app>main>header\{[^}]*safe-area-inset-top/);
   assert.match(css,/\.app>\.sidebar\.open\{[^}]*safe-area-inset-top/);
   assert.match(css,/\.has-mobile-worker-nav \.content\{[^}]*safe-area-inset-left[^}]*safe-area-inset-right/);
-  assert.match(css,/\.survey-sync-card\{top:calc\(64px \+ env\(safe-area-inset-top\)\)/);
+  // .survey-sync-card was dead CSS (no production usage) and was removed in CSS Phase 1 (2026-12-27); guard against its return.
+  assert.doesNotMatch(css,/\.survey-sync-card(?![\w-])/);
 });
 
 pass('field worker bottom navigation remains touch-sized and accessible',()=>{

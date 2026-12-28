@@ -13,6 +13,7 @@ docs/ARCHITECTURE.md
 docs/AUTH-SESSION-2.41.12.md
 docs/COMMANDS-2.41.5.md
 docs/CORRECTIVE-2.41.1.md
+docs/CSS-VISUAL-CHECK.md
 docs/DOMAIN-ROUTING-2.41.11.md
 docs/FAILURE-MATRIX-2.43.1-A.md
 docs/FINANCIAL-CONTRACT-SPEC-2.43.1.md
@@ -705,6 +706,7 @@ scripts/test-workspace-lifecycle-j1.mjs
 scripts/test-workspace-refresh24113.mjs
 scripts/verify-backup-restore2431h.mjs
 scripts/verify-hosted-245.mjs
+scripts/visual-check-css.mjs
 src/app/App.tsx
 src/app/AppShell.tsx
 src/app/brand.ts
