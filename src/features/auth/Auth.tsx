@@ -1,5 +1,5 @@
 import {FieldLanceBrand} from "../../components/ui/FieldLanceBrand";
-import {rememberFieldOwner} from '../surveys/offlineSurveyStore';
+import {rememberFieldOwner} from '../surveys/fieldOwner';
 import type { Session } from "@supabase/supabase-js";
 import {
   ArrowRight,

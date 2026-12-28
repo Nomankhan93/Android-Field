@@ -2,6 +2,8 @@ import {prepareSurveyAttachments} from "./fieldAttachments";
 import type { Database, Json } from "../../lib/supabase/database.types";
 import { db } from "../../lib/supabase/client";
 import {friendlyError} from "../../lib/observability";
+import {offlineOwner} from "./fieldOwner";
+export {offlineOwner,rememberFieldOwner,lockFieldDevice} from "./fieldOwner";
 
 
 type SaveArgs = Database["public"]["Functions"]["save_survey_response"]["Args"];
@@ -481,19 +483,6 @@ async function syncQueueOnce(ownerId: string, force=false) {
 }
 
 // 2.11 records share the existing nonextractable AES key; payloads remain owner scoped.
-export function offlineOwner(): string | null {
-  return window.localStorage?.getItem('poem-field-locked')==='yes' ? null : window.localStorage?.getItem('poem-field-owner') || null;
-}
-export function rememberFieldOwner(ownerId:string) {
-  window.localStorage.setItem('poem-field-owner',ownerId);
-  window.localStorage.removeItem('poem-field-locked');
-  window.dispatchEvent(new Event('poem:field-unlocked'));
-}
-export function lockFieldDevice() {
-  window.localStorage.setItem('poem-field-locked','yes');
-  window.localStorage.removeItem('poem-field-owner');
-  window.dispatchEvent(new Event('poem:field-locked'));
-}
 type FieldRecord = {id:string;ownerId:string;kind:string;key:string;updatedAt:number;cipher?:Cipher;responseId?:string};
 export async function putFieldRecord(ownerId:string,kind:string,key:string,payload:unknown) {
   const generation=fieldGeneration(ownerId);
