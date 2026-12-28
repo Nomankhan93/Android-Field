@@ -15,6 +15,7 @@
 ./docs/ACTIVATION-2.43.1-H.md
 ./docs/ARCHITECTURE.md
 ./docs/AUTH-SESSION-2.41.12.md
+./docs/CLOSURE-ORG-DOCUMENT-QUARANTINE.md
 ./docs/COMMANDS-2.41.5.md
 ./docs/CORRECTIVE-2.41.1.md
 ./docs/CSS-ARCHITECTURE.md
@@ -557,6 +558,7 @@
 ./scripts/test-client-compat2431h.mjs
 ./scripts/test-closure-concurrency2431f.mjs
 ./scripts/test-closure-db2431f.mjs
+./scripts/test-closure-org-docs-quarantine.mjs
 ./scripts/test-closure-ui2431f.mjs
 ./scripts/test-closure2431f.mjs
 ./scripts/test-collection-dates2415.mjs
@@ -1079,6 +1081,7 @@
 ./supabase/migrations/20261013000840_survey_response_redaction_content_quarantine.sql
 ./supabase/migrations/20261013000850_mock_wallet_quarantine_fin03.sql
 ./supabase/migrations/20261013000860_identity_operating_areas_enforcement.sql
+./supabase/migrations/20261013000870_closure_unification_org_document_quarantine.sql
 ./supabase/snippets
 ./supabase/snippets/.gitkeep
 ./tsconfig.json

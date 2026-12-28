@@ -166,9 +166,9 @@ try {
 
   await ok('expanded supporting-document taxonomy accepts organization profiles while retaining legal proof', async () => {
     await as('applicant');
-    profileDoc = await call('begin_partner_ngo_document_upload', [application, 'profile.pdf', 'application/pdf', 100, 'organization_profile']);
+    profileDoc = await call('begin_partner_ngo_document_upload', [application, 'profile.pdf', 'application/pdf', 100, 'organization_profile', 'a'.repeat(64)]);
     assert.equal(profileDoc.kind, 'organization_profile');
-    registrationDoc = await call('begin_partner_ngo_document_upload', [application, 'registration.pdf', 'application/pdf', 120, 'registration_proof']);
+    registrationDoc = await call('begin_partner_ngo_document_upload', [application, 'registration.pdf', 'application/pdf', 120, 'registration_proof', 'a'.repeat(64)]);
     assert.equal(registrationDoc.kind, 'registration_proof');
   });
 
@@ -230,6 +230,7 @@ try {
 
     await as('manager');
     for (const id of [registrationDoc.id, profileDoc.id]) {
+      await call('release_partner_ngo_document_from_quarantine', [id, 'Application evidence inspected and released.']);
       const doc = (await rows('select * from public.partner_ngo_application_documents where id=$1', [id]))[0];
       await call('review_partner_ngo_document', [doc.id, 'accepted', 'Application evidence accepted.', doc.version]);
     }

@@ -3439,6 +3439,14 @@ review_note: string;
 expires_on: string | null;
 version: number;
 created_at: string;
+sha256_hash: string | null;
+scan_status: string;
+scanned_at: string | null;
+scanner: string | null;
+hash_mismatch: boolean;
+quarantine_released_at: string | null;
+quarantine_released_by: string | null;
+quarantine_release_reason: string | null;
 };
 Insert: {
 id?: string;
@@ -3468,6 +3476,42 @@ review_status?: string;
 review_note?: string;
 expires_on?: string | null;
 version?: number;
+created_at?: string;
+};
+Relationships: [];
+};
+organization_document_quarantine_events: {
+Row: {
+id: number;
+source: string;
+application_document_id: string | null;
+compliance_document_id: string | null;
+event_type: string;
+actor_id: string | null;
+reason: string | null;
+detail: Json;
+created_at: string;
+};
+Insert: {
+id?: number;
+source: string;
+application_document_id?: string | null;
+compliance_document_id?: string | null;
+event_type: string;
+actor_id?: string | null;
+reason?: string | null;
+detail?: Json;
+created_at?: string;
+};
+Update: {
+id?: number;
+source?: string;
+application_document_id?: string | null;
+compliance_document_id?: string | null;
+event_type?: string;
+actor_id?: string | null;
+reason?: string | null;
+detail?: Json;
 created_at?: string;
 };
 Relationships: [];
@@ -3681,6 +3725,14 @@ reviewed_by: string | null;
 reviewed_at: string | null;
 version: number;
 created_at: string;
+sha256_hash: string | null;
+scan_status: string;
+scanned_at: string | null;
+scanner: string | null;
+hash_mismatch: boolean;
+quarantine_released_at: string | null;
+quarantine_released_by: string | null;
+quarantine_release_reason: string | null;
 };
 Insert: {
 id?: string;
@@ -6243,12 +6295,16 @@ p_sha256: string | null;
 begin_partner_ngo_document_delete: { Args: {
 p_id: string | null;
 }; Returns: string };
+begin_organization_document_delete: { Args: {
+p_id: string | null;
+}; Returns: string };
 begin_partner_ngo_document_upload: { Args: {
 p_application: string | null;
 p_name: string | null;
 p_type: string | null;
 p_bytes: number | null;
 p_kind: string | null;
+p_sha256: string | null;
 }; Returns: Json };
 begin_project_document_delete: { Args: {
 p_id: string | null;
@@ -6669,6 +6725,9 @@ finish_document_upload: { Args: {
 p_id: string | null;
 }; Returns: undefined };
 finish_organization_document: { Args: {
+p_id: string | null;
+}; Returns: undefined };
+finish_organization_document_delete: { Args: {
 p_id: string | null;
 }; Returns: undefined };
 finish_partner_ngo_document_delete: { Args: {
@@ -7115,6 +7174,7 @@ p_name: string | null;
 p_type: string | null;
 p_bytes: number | null;
 p_expires: string | null;
+p_sha256: string | null;
 }; Returns: Json };
 reserve_payable_receipt: { Args: {
 p_assignment: string | null;
@@ -7252,6 +7312,31 @@ p_note: string | null;
 p_expires: string | null;
 p_version: number | null;
 }; Returns: undefined };
+organization_document_download_path: { Args: {
+p_id: string | null;
+}; Returns: string };
+record_organization_document_scan_result: { Args: {
+p_id: string | null;
+p_result: string | null;
+p_scanner: string | null;
+p_sha256: string | null;
+}; Returns: Json };
+record_partner_ngo_document_scan_result: { Args: {
+p_id: string | null;
+p_result: string | null;
+p_scanner: string | null;
+p_sha256: string | null;
+}; Returns: Json };
+release_organization_document_from_quarantine: { Args: {
+p_id: string | null;
+p_reason: string | null;
+p_verified_sha256?: string | null;
+}; Returns: Json };
+release_partner_ngo_document_from_quarantine: { Args: {
+p_id: string | null;
+p_reason: string | null;
+p_verified_sha256?: string | null;
+}; Returns: Json };
 review_organization_document: { Args: {
 p_id: string | null;
 p_status: string | null;

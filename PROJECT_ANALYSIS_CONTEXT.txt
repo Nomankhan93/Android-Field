@@ -95,8 +95,8 @@ Current domains: auth/workspaces, organizations/onboarding, volunteers, surveys/
 - Mock and manual settlement both use exact server-generated allocation request IDs and existing work_payable_events, so the 2.17.2 finance bridge remains the only Committed → Spent path. Manual operations add server-side payout limits, dual control, unique provider references and reconciliation across allocation/payment/reversal/finance-link state.
 
 ===== DATABASE BASELINE =====
-Ordered migration files: 115
-Migration head: 20261013000860_identity_operating_areas_enforcement.sql
+Ordered migration files: 116
+Migration head: 20261013000870_closure_unification_org_document_quarantine.sql
 Existing migration filenames are immutable historical ordering identifiers. New forward migrations must sort after the current head.
 
 - 20260911000100_poem_foundation.sql
@@ -214,12 +214,13 @@ Existing migration filenames are immutable historical ordering identifiers. New 
 - 20261013000840_survey_response_redaction_content_quarantine.sql
 - 20261013000850_mock_wallet_quarantine_fin03.sql
 - 20261013000860_identity_operating_areas_enforcement.sql
+- 20261013000870_closure_unification_org_document_quarantine.sql
 
 ===== TEST / SOURCE INVENTORY =====
-Test scripts (scripts/test-*.mjs): 196
+Test scripts (scripts/test-*.mjs): 197
 TypeScript/TSX source files: 148
-Markdown docs: 440
-Inventory files (excluding local/build/temp/backup state): 1036
+Markdown docs: 441
+Inventory files (excluding local/build/temp/backup state): 1039
 
 ===== RELEASE COMMANDS =====
 npm run metadata:check

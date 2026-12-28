@@ -23,6 +23,7 @@ import { db, rpc } from "../../lib/supabase/client";
 import { validateFile } from "../../lib/files/validateFile";
 import { stripImageMetadata } from "../../lib/exifStrip";
 import { identityConflictMessage, organizationIdentityConflicts } from "../../lib/organizationIdentity";
+import { isDocumentReleased, isQuarantined, isQuarantineUnavailable, quarantineLabel, sha256OfFile } from "../../lib/documentQuarantine";
 import { AreaSelector } from "../geography/AreaSelector";
 import {
   addOperatingArea,
@@ -311,13 +312,25 @@ export function PartnerNgoDocuments({
     await action(async () => {
       const stripped = await stripImageMetadata(file);
       const mime = await validateFile(stripped);
-      const d = await rpc("begin_partner_ngo_document_upload", {
+      const reserve = (withHash: boolean) => rpc("begin_partner_ngo_document_upload", {
         p_application: application.id,
         p_name: stripped.name,
         p_type: mime,
         p_bytes: stripped.size,
         p_kind: kind,
-      });
+        ...(withHash ? { p_sha256: "" } : {}),
+      } as never);
+      let d;
+      try {
+        const sha256 = await sha256OfFile(stripped);
+        d = await rpc("begin_partner_ngo_document_upload", {
+          p_application: application.id, p_name: stripped.name, p_type: mime,
+          p_bytes: stripped.size, p_kind: kind, p_sha256: sha256,
+        } as never);
+      } catch (e) {
+        if (!isQuarantineUnavailable(e)) throw e;
+        d = await reserve(false);
+      }
       if (
         !d ||
         typeof d !== "object" ||
@@ -336,7 +349,7 @@ export function PartnerNgoDocuments({
       if (uploaded.error) throw uploaded.error;
       await rpc("finish_partner_ngo_document_upload", { p_id: d.id });
       setFile(null);
-    }, "Supporting document uploaded.");
+    }, "Supporting document uploaded — quarantined pending scan or reviewer release.");
   }
 
   async function download(d: Document) {
@@ -376,13 +389,19 @@ export function PartnerNgoDocuments({
     try {
       const replacement = await stripImageMetadata(chosen);
       const mime = await validateFile(replacement);
-      const next = await rpc("begin_partner_ngo_document_upload", {
-        p_application: application.id,
-        p_name: replacement.name,
-        p_type: mime,
-        p_bytes: replacement.size,
-        p_kind: d.kind,
-      });
+      let next;
+      try {
+        next = await rpc("begin_partner_ngo_document_upload", {
+          p_application: application.id, p_name: replacement.name, p_type: mime,
+          p_bytes: replacement.size, p_kind: d.kind, p_sha256: await sha256OfFile(replacement),
+        } as never);
+      } catch (e) {
+        if (!isQuarantineUnavailable(e)) throw e;
+        next = await rpc("begin_partner_ngo_document_upload", {
+          p_application: application.id, p_name: replacement.name, p_type: mime,
+          p_bytes: replacement.size, p_kind: d.kind,
+        } as never);
+      }
       if (
         !next ||
         typeof next !== "object" ||
@@ -411,7 +430,7 @@ export function PartnerNgoDocuments({
 
       await load();
       await onChanged();
-      setMessage("Supporting document replaced.");
+      setMessage("Supporting document replaced — replacement is quarantined pending scan or reviewer release.");
     } catch (e) {
       const detail = (e as Error).message;
       setError(
@@ -494,15 +513,16 @@ export function PartnerNgoDocuments({
             <div className={styles.ngoDocumentMeta}>
               <strong>{d.file_name}</strong>
               <small>{human(d.kind)} · {(d.byte_size / 1024).toFixed(0)} KiB</small>
+              <small>{quarantineLabel(d)}</small>
               {d.review_note && <p>FieldLance review: {d.review_note}</p>}
             </div>
             <Badge value={d.review_status} />
             <div className={styles.ngoDocumentActions}>
-              {d.state === "ready" && <button className="secondary" type="button" disabled={busy} onClick={() => void download(d)}>Download</button>}
+              {isDocumentReleased(d) && <button className="secondary" type="button" disabled={busy} onClick={() => void download(d)}>Download</button>}
               {editable && d.state === "uploading" && (
                 <button className="secondary" type="button" disabled={busy} onClick={() => void action(() => rpc("finish_partner_ngo_document_upload", { p_id: d.id }), "Upload finalized.")}>Finalize</button>
               )}
-              {editable && d.state === "ready" && (
+              {editable && ["ready", "quarantined"].includes(d.state) && (
                 <label className={`secondary ${styles.ngoDocumentReplace}${busy ? " disabled" : ""}`}>
                   Replace
                   <input
@@ -519,7 +539,7 @@ export function PartnerNgoDocuments({
               )}
               {editable && <button className="link danger-link" type="button" disabled={busy} onClick={() => void remove(d)}>{d.state === "deleting" ? "Retry removal" : "Remove"}</button>}
             </div>
-            {reviewer && d.state === "ready" && (
+            {reviewer && isDocumentReleased(d) && (
               <form className="document-review" onSubmit={(e) => {
                 e.preventDefault();
                 const f = new FormData(e.currentTarget);
@@ -538,6 +558,21 @@ export function PartnerNgoDocuments({
                 </Field>
                 <Field label="Review note"><input name="note" required minLength={3} maxLength={2000} defaultValue={d.review_note} /></Field>
                 <button className="secondary" disabled={busy}>Save document review</button>
+              </form>
+            )}
+            {reviewer && isQuarantined(d) && (
+              <form className="document-review" onSubmit={(e) => {
+                e.preventDefault();
+                const f = new FormData(e.currentTarget);
+                void action(async () => {
+                  const r = await rpc("release_partner_ngo_document_from_quarantine" as never, {
+                    p_id: d.id, p_reason: String(f.get("reason")),
+                  } as never) as unknown as { released?: boolean };
+                  if (r && r.released === false) throw Error("Release refused: hash mismatch flagged.");
+                }, "Document released from quarantine.");
+              }}>
+                <Field label="Quarantine release reason"><input name="reason" required minLength={5} maxLength={1000} /></Field>
+                <button className="secondary" disabled={busy}>Release from quarantine</button>
               </form>
             )}
           </article>
@@ -727,7 +762,7 @@ export function PartnerNgoApplication({
   const organizationComplete = Object.keys(organizationErrors).length === 0;
   const areasComplete = areas.length > 0;
   const programsComplete = programs.length > 0;
-  const registrationProofReady = documents.some((d) => d.state === "ready" && d.kind === "registration_proof");
+  const registrationProofReady = documents.some((d) => ["ready", "quarantined"].includes(d.state) && d.kind === "registration_proof");
   const documentsComplete = registrationProofReady && !documents.some((d) => ["uploading", "deleting"].includes(d.state));
   const requiredGroups = [organizationComplete, areasComplete, programsComplete, documentsComplete];
   const completedGroups = requiredGroups.filter(Boolean).length;

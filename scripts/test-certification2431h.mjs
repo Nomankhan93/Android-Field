@@ -23,8 +23,8 @@ let passed=0;const ok=(name,fn)=>{fn();passed++;console.log('PASS '+name)};
 
 ok('I adds exactly two forward corrections after G',()=>{
   assert.equal(pkg.version,release);
-  assert.equal(migrations.at(-1),'20261013000860_identity_operating_areas_enforcement.sql');
-  assert.deepEqual(migrations.slice(-4),['20261013000830_gps_governance_d10a_consent_retention.sql','20261013000840_survey_response_redaction_content_quarantine.sql','20261013000850_mock_wallet_quarantine_fin03.sql','20261013000860_identity_operating_areas_enforcement.sql']);
+  assert.equal(migrations.at(-1),'20261013000870_closure_unification_org_document_quarantine.sql');
+  assert.deepEqual(migrations.slice(-4),['20261013000840_survey_response_redaction_content_quarantine.sql','20261013000850_mock_wallet_quarantine_fin03.sql','20261013000860_identity_operating_areas_enforcement.sql','20261013000870_closure_unification_org_document_quarantine.sql']);
 });
 ok('H registers local, clone, hosted, backup and activation workflows',()=>{
   for(const key of ['test:certification-2431h','test:client-compat-2431h','test:upgrade-recovery-2431h','certify:2431h','rehearse:clone-2431h','hosted:dry-run-2431h','hosted:backup-2431h','hosted:verify-restore-2431h','hosted:activate-2431h']) assert.ok(pkg.scripts[key],key);
