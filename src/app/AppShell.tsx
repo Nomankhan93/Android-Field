@@ -113,6 +113,7 @@ import { ExperiencePanel } from "../features/volunteers/ExperiencePanel";
 import { ProfileDetailsView } from "../features/volunteers/ProfileDetailsView";
 import { ProfileForm } from "../features/volunteers/ProfileForm";
 import { ProfilePhoto } from "../features/volunteers/ProfilePhoto";
+import { isMissingRpcError, type VolunteerProfileDetail } from "../features/volunteers/profilePrivacy";
 import { InvitationsPanel } from "../features/workforce/InvitationsPanel";
 const WorkforceMarketplace = lazy(() => import("../features/workforce/WorkforceMarketplace").then(m => ({default:m.WorkforceMarketplace})));
 const WorkAvailabilitySchedule = lazy(() => import("../features/workforce/WorkAvailabilitySchedule").then(m => ({default:m.WorkAvailabilitySchedule})));
@@ -194,6 +195,8 @@ export function Workspace({ session, openField }: { session: Session; openField:
     [query, setQuery] = useState(""),
     [filter, setFilter] = useState("all"),
     [selected, setSelected] = useState<Row | null>(null),
+    [selectedDetail, setSelectedDetail] = useState<VolunteerProfileDetail | null>(null),
+    [selectedDetailState, setSelectedDetailState] = useState<"idle"|"loading"|"ready"|"pending-db"|"refused">("idle"),
     [focusedProject, setFocusedProject] = useState<Row | null>(null),
     [orgEdit, setOrgEdit] = useState<Row | null>(null),
     [menu, setMenu] = useState(false),
@@ -323,16 +326,56 @@ export function Workspace({ session, openField }: { session: Session; openField:
     if (result.error) throw result.error;
     if(epoch===authorityEpoch.current && accessRef.current) setNotifications(result.data || []);
   }
+  // Own profile details are RPC-only after migration 00900 (direct
+  // table SELECT on detail columns is revoked). Before the owner
+  // applies 00900 hosted, the RPC does not exist yet, so fall back to
+  // the legacy own-row read; that path stops working by design once
+  // 00900 lands, when the RPC is present.
+  async function fetchOwnProfile(): Promise<Row | null> {
+    try {
+      const detail = await rpc("get_volunteer_profile", { p_user: session.user.id, p_org: null }) as unknown as VolunteerProfileDetail;
+      return detail as unknown as Row;
+    } catch (e) {
+      if (/profile not available/i.test((e as Error)?.message || "")) return null;
+      if (!isMissingRpcError(e)) throw e;
+      const result = await db!
+        .from("volunteer_profiles")
+        .select("*")
+        .eq("user_id", session.user.id)
+        .maybeSingle();
+      if (result.error) throw result.error;
+      return result.data ? result.data as Row : null;
+    }
+  }
   async function refreshOwnProfile() {
     const epoch=authorityEpoch.current;
-    const result = await db!
-      .from("volunteer_profiles")
-      .select("*")
-      .eq("user_id", session.user.id)
-      .maybeSingle();
-    if (result.error) throw result.error;
-    if(epoch===authorityEpoch.current && accessRef.current) setProfiles(result.data ? [result.data as Row] : []);
+    const profile = await fetchOwnProfile();
+    if(epoch===authorityEpoch.current && accessRef.current) setProfiles(profile ? [profile] : []);
   }
+  // Full profile is detail-on-demand: the directory card never carries
+  // contact fields, so opening a profile calls the audited,
+  // relationship-redacted RPC. Pre-00900 the RPC is missing and the
+  // card is shown with an honest pending notice instead of a legacy
+  // full-row read.
+  async function fetchSelectedDetail(userId: string) {
+    setSelectedDetail(null);
+    setSelectedDetailState("loading");
+    try {
+      const detail = await rpc("get_volunteer_profile", {
+        p_user: userId,
+        p_org: ["poem","personal","onboarding"].includes(scopeRef.current) ? null : scopeRef.current,
+      }) as unknown as VolunteerProfileDetail;
+      setSelectedDetail(detail);
+      setSelectedDetailState("ready");
+    } catch (e) {
+      setSelectedDetailState(isMissingRpcError(e) ? "pending-db" : "refused");
+    }
+  }
+  useEffect(() => {
+    if (selected?.user_id) void fetchSelectedDetail(selected.user_id);
+    else { setSelectedDetail(null); setSelectedDetailState("idle"); }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selected?.user_id, scope]);
   async function ensureGeographies(force = false) {
     if ((!force && geographiesLoaded.current) || geographiesLoading.current) return;
     geographiesLoading.current = true;
@@ -583,17 +626,17 @@ export function Workspace({ session, openField }: { session: Session; openField:
         setLoading(false);
         return;
       }
-      const [profileResult, eventResult, notificationResult, staffAssignments] = await Promise.all([
-        db!.from("volunteer_profiles").select("*").eq("user_id", session.user.id).maybeSingle(),
+      const [ownProfile, eventResult, notificationResult, staffAssignments] = await Promise.all([
+        fetchOwnProfile(),
         db!.from("audit_events").select("*").order("created_at", { ascending: false }).limit(4),
         db!.from("notifications").select("*").order("created_at", { ascending: false }).limit(100),
         db!.from("project_staff_assignments").select("*").eq("user_id", session.user.id).eq("status", "active"),
       ]);
       if (request !== requestId.current) return;
-      for (const result of [profileResult, eventResult, notificationResult, staffAssignments]) {
+      for (const result of [eventResult, notificationResult, staffAssignments]) {
         if (result.error) throw result.error;
       }
-      setProfiles(profileResult.data ? [profileResult.data as Row] : []);
+      setProfiles(ownProfile ? [ownProfile] : []);
       const next=await refreshOwnOrganizationContext(fresh, request, refreshedAccount, (staffAssignments.data || []) as Row[], true);
       if (!next || request !== requestId.current) return;
       setEvents(eventResult.data || []);eventLimitLoaded.current=4;setNotifications(notificationResult.data || []);
@@ -1189,14 +1232,21 @@ export function Workspace({ session, openField }: { session: Session; openField:
                         Close ×
                       </button>
                     </div>
-                    <ProfilePhoto
-                      userId={selected.user_id}
-                      name={(selected.details as Record<string, string>).full_name || "Volunteer"}
-                      photoPath={selected.photo_path || null}
-                      photoUpdatedAt={selected.photo_updated_at || null}
-                    />
+                    {selectedDetailState === "loading" && <p role="status">Loading profile…</p>}
+                    {selectedDetailState === "pending-db" && <p role="status">Showing the directory card only. Full-profile access activates after the pending database update is applied.</p>}
+                    {selectedDetailState === "refused" && <p role="status">Showing the directory card only. Your current relationship with this volunteer does not include full-profile access.</p>}
+                    {selectedDetail?.redacted && <p role="status">Recruitment view: phone, home address, references and photo are withheld until this volunteer has an accepted assignment or active membership with your organization. This profile read was audit-logged.</p>}
+                    {selectedDetail && !selectedDetail.redacted && selected.user_id !== session.user.id && <p role="status">Full profile shown under your current relationship with this volunteer. This read was audit-logged.</p>}
+                    {selectedDetail && !selectedDetail.redacted && (
+                      <ProfilePhoto
+                        userId={selected.user_id}
+                        name={(selected.details as Record<string, string>).full_name || "Volunteer"}
+                        photoPath={selectedDetail.photo_path || null}
+                        photoUpdatedAt={selectedDetail.photo_updated_at || null}
+                      />
+                    )}
                     <ProfileDetailsView
-                      details={selected.details as Record<string, unknown>}
+                      details={(selectedDetail?.details || selected.details) as Record<string, unknown>}
                       geographies={geographies}
                     />
                     <ExperiencePanel
@@ -1214,13 +1264,7 @@ export function Workspace({ session, openField }: { session: Session; openField:
                           reviewer={true}
                           onChanged={async () => {
                             await load();
-                            const r = await db!
-                              .from("volunteer_profiles")
-                              .select("*")
-                              .eq("user_id", selected.user_id)
-                              .single();
-                            if (r.error) throw r.error;
-                            setSelected(r.data);
+                            await fetchSelectedDetail(selected.user_id);
                           }}
                         />
                       </>
