@@ -6,7 +6,7 @@ import { createReadStream, lstatSync, readFileSync, readdirSync } from 'node:fs'
 
 export const release = '2.45.0';
 const baseline = '20261013000600';
-const head = '20261013000820_survey_capture_quarantine_consent_ledger.sql';
+const head = '20261013000830_gps_governance_d10a_consent_retention.sql';
 const version = name => name.split('_')[0];
 
 export function run(command, args) {
@@ -33,7 +33,7 @@ function digestPaths(paths) {
     const stat = lstatSync(path, { throwIfNoEntry: false });
     assert.ok(!stat || stat.isFile(), 'Unexpected non-regular release input: ' + path);
     const digest = stat && createHash('sha256').update(readFileSync(path)).digest('hex');
-    hash.update(JSON.stringify([path, stat && Boolean(stat.mode & 0o111), digest ?? null]) + '\n');
+    hash.update(JSON.stringify([path, stat && Boolean(stat.mode & 0o112), digest ?? null]) + '\n');
   }
   return hash.digest('hex');
 }

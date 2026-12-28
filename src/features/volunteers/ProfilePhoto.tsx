@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { db, rpc } from "../../lib/supabase/client";
+import { stripImageMetadata } from "../../lib/exifStrip";
 
 function photoType(file: File) {
   if (file.size < 1 || file.size > 2097152) throw Error("Choose a JPG or PNG image up to 2 MiB.");
@@ -59,10 +60,11 @@ export function ProfilePhoto({
     };
   }, [photoPath, photoUpdatedAt]);
 
-  async function upload(file: File) {
+  async function upload(chosen: File) {
     setBusy(true);
     setError("");
     try {
+      const file = await stripImageMetadata(chosen);
       const type = await photoType(file);
       const path = `${userId}/profile`;
       const uploaded = await db!.storage.from("poem-profile-photos").upload(path, file, {

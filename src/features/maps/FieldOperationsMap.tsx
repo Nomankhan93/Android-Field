@@ -41,7 +41,7 @@ export type FieldMapEvidence = {
 type Boundary = { geography_id: string; name: string; kind: string; geometry: Record<string, unknown>; source_note: string; source_version: string; updated_at: string };
 type Cursor = { captured_at: string; id: string };
 type MapPayload = {
-  scope: { project_id: string | null; role: string; from: string; to: string; personal: boolean };
+  scope: { project_id: string | null; role: string; from: string; to: string; personal: boolean; exact_gps?: boolean; exact_gps_access_level?: string | null };
   rows: FieldMapEvidence[];
   boundaries: Boundary[];
   summary: {
@@ -228,6 +228,9 @@ export function FieldOperationsMap({
   const [loading, setLoading] = useState(true);
   const [loadingMore, setLoadingMore] = useState(false);
   const [error, setError] = useState("");
+  const [breakGlassReason, setBreakGlassReason] = useState("");
+  const [breakGlassBusy, setBreakGlassBusy] = useState(false);
+  const [breakGlassError, setBreakGlassError] = useState("");
   const [mapError, setMapError] = useState("");
   const [from, setFrom] = useState(initialView.current?.from ?? dateOffset(-30));
   const [to, setTo] = useState(initialView.current?.to ?? dateOffset(0));
@@ -448,6 +451,25 @@ export function FieldOperationsMap({
     </BottomSheet>
 
     {error && <Alert title="Field evidence could not be loaded" tone="danger">{error}</Alert>}
+    {projectId && data && data.scope.exact_gps === false && <Alert title="Exact GPS hidden (D10a)" tone="warning">
+      <p>Exact coordinates and location notes are redacted for your role. Project managers see exact GPS for their own project; organization admins need an approved exact-GPS capability; platform roles use time-boxed break-glass with a recorded reason. Every exact read is audit-logged.</p>
+      <div>
+        <label>Break-glass reason (platform roles only)
+          <input value={breakGlassReason} onChange={e => setBreakGlassReason(e.target.value)} placeholder="Why is exact GPS needed? (min 10 characters)" />
+        </label>
+        <Button variant="secondary" disabled={breakGlassBusy || breakGlassReason.trim().length < 10} onClick={async () => {
+          setBreakGlassBusy(true); setBreakGlassError("");
+          try {
+            await mapRpc("request_exact_gps_break_glass", { p_project: projectId, p_reason: breakGlassReason.trim(), p_minutes: 60 });
+            setBreakGlassReason(""); setRevision(value => value + 1);
+          } catch (cause) {
+            setBreakGlassError(userFacingError(cause, "Break-glass could not be opened. It may not be active on the server yet (migration 00830)."));
+          } finally { setBreakGlassBusy(false); }
+        }}>{breakGlassBusy ? "Opening…" : "Open break-glass (60 min)"}</Button>
+        {breakGlassError && <p role="alert">{breakGlassError}</p>}
+      </div>
+    </Alert>}
+    {projectId && data?.scope.exact_gps_access_level && <Alert title="Exact GPS access active" tone="info">Access level: {human(data.scope.exact_gps_access_level)}. Exact reads are audit-logged.</Alert>}
     {mapError && <Alert title="Map renderer unavailable" tone="warning" action={<Button variant="tertiary" onClick={() => setMapAttempt(value => value + 1)}>Retry renderer</Button>}>{mapError} The authorized evidence list remains available.</Alert>}
 
     <div className={styles.completeness} role="status">

@@ -160,8 +160,8 @@ try{
   await insertResponse(personB,ids.workerB,districtB,{latitude:25,longitude:69,accuracy:20,captured_at:now});
 
   await ok('project manager sees authorized multi-worker evidence and quality summary',async()=>{
-    await as('pm');const result=await call('field_operations_map',[project,dates.start,dates.finish,null,null,100]);
-    assert.equal(result.summary.total,5);
+    await as('pm');const result=await call('field_operations_map_page',[project,dates.start,dates.finish,null,null,null,null,null,false,null,null,100]);
+    assert.equal(result.summary.matched_total,5);
     assert.equal(result.summary.within_assigned_area,2);
     assert.equal(result.summary.outside_assigned_area,1);
     assert.equal(result.summary.poor_accuracy,1);
@@ -170,7 +170,7 @@ try{
   });
 
   await ok('Area Focal only receives evidence inside delegated geography',async()=>{
-    await as('focalA');const result=await call('field_operations_map',[project,dates.start,dates.finish,null,null,100]);
+    await as('focalA');const result=await call('field_operations_map_page',[project,dates.start,dates.finish,null,null,null,null,null,false,null,null,100]);
     assert.equal(result.rows.length,4);
     assert.equal(result.rows.every(x=>x.worker_id===ids.workerA&&x.geography_id===districtA),true);
     assert.equal(result.rows.some(x=>x.worker_id===ids.workerB),false);
@@ -178,16 +178,16 @@ try{
 
   await ok('worker personal map cannot query another worker and only returns own evidence',async()=>{
     await as('workerA');
-    await deny(()=>call('field_operations_map',[null,dates.start,dates.finish,ids.workerB,null,100]));
-    const result=await call('field_operations_map',[null,dates.start,dates.finish,null,null,100]);
+    await deny(()=>call('field_operations_map_page',[null,dates.start,dates.finish,ids.workerB,null,null,null,null,false,null,null,100]));
+    const result=await call('field_operations_map_page',[null,dates.start,dates.finish,null,null,null,null,null,false,null,null,100]);
     assert.equal(result.scope.personal,true);
     assert.equal(result.rows.length,4);
     assert.equal(result.rows.every(x=>x.worker_id===ids.workerA),true);
   });
 
   await ok('unrelated organization/account cannot open the project field map',async()=>{
-    await as('otherNgo');await deny(()=>call('field_operations_map',[project,dates.start,dates.finish,null,null,100]));
-    await as('outsider');await deny(()=>call('field_operations_map',[project,dates.start,dates.finish,null,null,100]));
+    await as('otherNgo');await deny(()=>call('field_operations_map_page',[project,dates.start,dates.finish,null,null,null,null,null,false,null,null,100]));
+    await as('outsider');await deny(()=>call('field_operations_map_page',[project,dates.start,dates.finish,null,null,null,null,null,false,null,null,100]));
   });
 
   const caseId='b2400000-0000-4000-8000-000000000001',followId='c2400000-0000-4000-8000-000000000001';
@@ -198,7 +198,7 @@ try{
   await call('create_beneficiary_case_followup',[followId,caseId,null,null,'field_visit',dates.today,'Capture explicit visit location for the field map']);
   await call('record_beneficiary_case_followup_location',[followId,25.2,67.2,18,'granted','',now,'24000000-0000-4000-8000-000000000201']);
   await ok('delegated visit location is explicit, scoped and appears as case follow-up evidence',async()=>{
-    await as('pm');const result=await call('field_operations_map',[project,dates.start,dates.finish,ids.workerA,districtA,100]);
+    await as('pm');const result=await call('field_operations_map_page',[project,dates.start,dates.finish,ids.workerA,districtA,null,null,null,false,null,null,100]);
     const visit=result.rows.find(x=>x.layer==='case_follow_up'&&x.source_id===followId);assert.ok(visit);assert.equal(visit.quality,'within_assigned_area');
   });
 
@@ -214,7 +214,7 @@ try{
   await call('checkout_assignment_work_session',[started.id,times.b,25.1,67.1,15,'granted','','Map fixture checkout','24000000-0000-4000-8000-000000000102',started.version]);
 
   await ok('attendance check-in/out evidence is exposed without a second attendance location table',async()=>{
-    await as('pm');const result=await call('field_operations_map',[project,dates.start,dates.finish,ids.workerA,districtA,100]);
+    await as('pm');const result=await call('field_operations_map_page',[project,dates.start,dates.finish,ids.workerA,districtA,null,null,null,false,null,null,100]);
     assert.equal(result.rows.some(x=>x.layer==='attendance_check_in'),true);
     assert.equal(result.rows.some(x=>x.layer==='attendance_check_out'),true);
     assert.equal(result.rows.filter(x=>x.layer.startsWith('attendance_')).every(x=>x.quality==='within_assigned_area'),true);
@@ -222,14 +222,14 @@ try{
 
   await ok('historical location evidence remains after assignment closure',async()=>{
     await db.exec('RESET ROLE');await db.query("update public.work_assignments set status='completed' where id=$1",[assignment]);
-    await as('pm');const result=await call('field_operations_map',[project,dates.start,dates.finish,ids.workerA,districtA,100]);
+    await as('pm');const result=await call('field_operations_map_page',[project,dates.start,dates.finish,ids.workerA,districtA,null,null,null,false,null,null,100]);
     assert.equal(result.rows.some(x=>x.layer==='attendance_check_in'),true);
     assert.equal(result.rows.some(x=>x.layer==='attendance_check_out'),true);
   });
 
   await ok('project moderation does not erase authorized historical field evidence',async()=>{
     await db.exec('RESET ROLE');await db.query("update public.survey_projects set moderation_status='blocked',moderation_reason='2.40 historical evidence fixture' where id=$1",[project]);
-    await as('pm');const result=await call('field_operations_map',[project,dates.start,dates.finish,ids.workerA,districtA,100]);
+    await as('pm');const result=await call('field_operations_map_page',[project,dates.start,dates.finish,ids.workerA,districtA,null,null,null,false,null,null,100]);
     assert.ok(result.rows.length>=1);assert.equal(result.rows.some(x=>x.layer==='survey'),true);
   });
 

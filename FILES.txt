@@ -16,6 +16,7 @@ docs/CORRECTIVE-2.41.1.md
 docs/DOMAIN-ROUTING-2.41.11.md
 docs/FAILURE-MATRIX-2.43.1-A.md
 docs/FINANCIAL-CONTRACT-SPEC-2.43.1.md
+docs/GPS-GOVERNANCE.md
 docs/IMPLEMENTATION-2.41.5.md
 docs/IMPLEMENTATION-2.41.6.md
 docs/IMPLEMENTATION-2.41.7.md
@@ -552,6 +553,7 @@ scripts/test-database.mjs
 scripts/test-device241.mjs
 scripts/test-directory2431i.mjs
 scripts/test-earnings-wallet2250.mjs
+scripts/test-exif-strip.mjs
 scripts/test-field-evidence2401.mjs
 scripts/test-field-operations-map2426.mjs
 scripts/test-field-storage211.mjs
@@ -567,6 +569,7 @@ scripts/test-financial-reservation2431b.mjs
 scripts/test-frontend-foundation2194.mjs
 scripts/test-funding-retry2416.mjs
 scripts/test-geography-reference.mjs
+scripts/test-gps-governance.mjs
 scripts/test-grants2415.mjs
 scripts/test-identity-workspaces2251.mjs
 scripts/test-identity245.mjs
@@ -864,6 +867,7 @@ src/features/workspaces/access.ts
 src/lib/authAbuseControls.ts
 src/lib/consentLedger.ts
 src/lib/documentQuarantine.ts
+src/lib/exifStrip.ts
 src/lib/files/validateFile.ts
 src/lib/identityLifecycle.ts
 src/lib/mfaStepUp.ts
@@ -991,6 +995,7 @@ supabase/migrations/20261013000790_identity_lifecycle.sql
 supabase/migrations/20261013000800_public_rpc_abuse_limits.sql
 supabase/migrations/20261013000810_whole_country_province_division_operating_areas.sql
 supabase/migrations/20261013000820_survey_capture_quarantine_consent_ledger.sql
+supabase/migrations/20261013000830_gps_governance_d10a_consent_retention.sql
 supabase/snippets/.gitkeep
 tsconfig.json
 VALIDATION-2.43.1-B.md

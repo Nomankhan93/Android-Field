@@ -21,6 +21,7 @@ import {
 } from "react";
 import { db, rpc } from "../../lib/supabase/client";
 import { validateFile } from "../../lib/files/validateFile";
+import { stripImageMetadata } from "../../lib/exifStrip";
 import { AreaSelector } from "../geography/AreaSelector";
 import {
   addOperatingArea,
@@ -306,12 +307,13 @@ export function PartnerNgoDocuments({
       return;
     }
     await action(async () => {
-      const mime = await validateFile(file);
+      const stripped = await stripImageMetadata(file);
+      const mime = await validateFile(stripped);
       const d = await rpc("begin_partner_ngo_document_upload", {
         p_application: application.id,
-        p_name: file.name,
+        p_name: stripped.name,
         p_type: mime,
-        p_bytes: file.size,
+        p_bytes: stripped.size,
         p_kind: kind,
       });
       if (
@@ -324,7 +326,7 @@ export function PartnerNgoDocuments({
         throw Error("Invalid Organization document reservation response");
       const uploaded = await db!.storage
         .from("poem-ngo-applications")
-        .upload(d.object_path, file, {
+        .upload(d.object_path, stripped, {
           contentType: mime,
           cacheControl: "0",
           upsert: false,
@@ -361,8 +363,8 @@ export function PartnerNgoDocuments({
     }, "Supporting document removed.");
   }
 
-  async function replaceDocument(d: Document, replacement: File) {
-    if (!window.confirm(`Replace ${d.file_name} with ${replacement.name}?`)) return;
+  async function replaceDocument(d: Document, chosen: File) {
+    if (!window.confirm(`Replace ${d.file_name} with ${chosen.name}?`)) return;
 
     setBusy(true);
     setError("");
@@ -370,6 +372,7 @@ export function PartnerNgoDocuments({
     let replacementReady = false;
 
     try {
+      const replacement = await stripImageMetadata(chosen);
       const mime = await validateFile(replacement);
       const next = await rpc("begin_partner_ngo_document_upload", {
         p_application: application.id,
