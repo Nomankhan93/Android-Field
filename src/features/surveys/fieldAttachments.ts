@@ -4,16 +4,18 @@ import {validateFile} from '../../lib/files/validateFile';
 import {fieldGeneration,assertFieldGeneration,assertOwner,getFieldRecord,fieldRecords,putFieldRecord,putFieldRecords,deleteFieldRecord,fieldInventory} from './offlineSurveyStore';
 import {resumeTus} from './tusUpload';
 import {sha256Hex,isSurveyQuarantineUnavailable} from '../../lib/documentQuarantine';
+import {stripImageMetadata} from '../../lib/exifStrip';
 export type LocalAttachment={sha256?:string;id:string;project:string;question:string;filename:string;mime:string;size:number;consent:Json;url?:string;offset:number;state:'saved locally'|'uploading'|'uploaded'|'failed';error:string};
 type SaveArgs=Database['public']['Functions']['save_survey_response']['Args'];
 const bytes64=(bytes:Uint8Array)=>{let s='';for(let i=0;i<bytes.length;i+=32768)s+=String.fromCharCode(...bytes.subarray(i,i+32768));return btoa(s)};
 const from64=(s:string)=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
-export async function stageAttachment(owner:string,project:string,question:string,file:File,consent:Json,photo:boolean) {
+export async function stageAttachment(owner:string,project:string,question:string,inputFile:File,consent:Json,photo:boolean) {
  const generation=fieldGeneration(owner);
  await assertOwner(owner);
  const c=consent as Record<string,Json>;
  if(c.agreed!==true||!['adult_subject','representative'].includes(String(c.capture_authority)))throw Error('Record consent and attachment authority before capture');
  if(c.capture_authority==='representative'&&(String(c.representative||'').trim().length<2||String(c.relationship||'').trim().length<2))throw Error('Enter guardian/representative name and relationship first');
+ const file=await stripImageMetadata(inputFile);
  const mime=await validateFile(file);if(photo&&mime==='application/pdf')throw Error('Photo requires JPG or PNG');
  const estimate=await navigator.storage?.estimate?.();
  if(estimate?.quota&&estimate.quota-(estimate.usage||0)<file.size*3+1048576)throw Error('Device storage is too low. Free space or sync and clean acknowledged data before capture');

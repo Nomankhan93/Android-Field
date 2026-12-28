@@ -20,6 +20,7 @@ import {
 import styles from './PayablesWorkspace.module.css';
 import { createOfferRequestTracker } from '../workforce/offerRequestIdentity';
 import { financialActionError, financialBlockerPresentation } from '../finance/financialPresentation';
+import { stripImageMetadata } from '../../lib/exifStrip';
 type SettlementStatus = {assignment_id: string; currency: string; reservation_status: string | null; remaining_protection: number | null; realized_amount: number | null; released_amount: number | null; version: number; needs_review: boolean; review_code: string | null; blockers: string[]; can_settle: boolean; can_manage: boolean};
 type AmendmentQuote = {previous_rate: number;previous_cap: number;additional_hold: number;shortfall: number;reservation_version: number;maximum_liability: number};
 
@@ -288,7 +289,14 @@ export function PayablesWorkspace({ userId, organization, embedded = false }: { 
     await execute(snapshot.command);
   }
 
-  async function uploadReceipt(file: File) {
+  async function uploadReceipt(chosen: File) {
+    let file: File;
+    try {
+      file = await stripImageMetadata(chosen);
+    } catch (e) {
+      setError((e as Error).message);
+      return;
+    }
     if (!['application/pdf', 'image/jpeg', 'image/png'].includes(file.type) || file.size < 1 || file.size > 5 * 1024 * 1024) {
       setError('Choose a PDF, JPEG or PNG receipt up to 5 MiB.');
       return;

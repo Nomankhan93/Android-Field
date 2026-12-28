@@ -3,6 +3,7 @@ import { Download, FileText, Trash2, Upload } from "lucide-react";
 import { db, rpc } from "../../lib/supabase/client";
 import { ActionDialog } from "../../components/ui/ActionDialog";
 import { human } from "../../shared/ui/FormFields";
+import { stripImageMetadata } from "../../lib/exifStrip";
 
 type ProjectDocument = {
   id: string;
@@ -67,12 +68,17 @@ export function ProjectDocuments({ projectId, canManage }: { projectId: string; 
     event.preventDefault();
     const form = event.currentTarget;
     const data = new FormData(form);
-    const file = data.get("file") as File;
-    if (!file || !allowed.has(file.type) || file.size < 1 || file.size > 10 * 1024 * 1024) {
+    const chosen = data.get("file") as File;
+    if (!chosen) {
       setError("Use PDF, JPG, PNG, DOCX, XLSX or CSV files up to 10 MiB.");
       return;
     }
     await action(async () => {
+      // Images are stripped (EXIF/GPS) first; validation, reservation
+      // and storage all use the stripped file. Other types pass through.
+      const file = await stripImageMetadata(chosen);
+      if (!allowed.has(file.type) || file.size < 1 || file.size > 10 * 1024 * 1024)
+        throw Error("Use PDF, JPG, PNG, DOCX, XLSX or CSV files up to 10 MiB.");
       const reserved = await rpc("reserve_project_document", {
         p_project: projectId,
         p_name: file.name,

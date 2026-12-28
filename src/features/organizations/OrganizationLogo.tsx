@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { ImagePlus, Trash2 } from "lucide-react";
 import { db, rpc } from "../../lib/supabase/client";
+import { stripImageMetadata } from "../../lib/exifStrip";
 
 async function organizationLogoType(file: File) {
   if (file.size < 1 || file.size > 2097152) {
@@ -81,10 +82,11 @@ export function PartnerNgoLogoEditor({
   const [error, setError] = useState("");
   const objectPath = `${applicationId}/logo`;
 
-  async function upload(file: File) {
+  async function upload(chosen: File) {
     setBusy(true);
     setError("");
     try {
+      const file = await stripImageMetadata(chosen);
       const type = await organizationLogoType(file);
       const uploaded = await db!.storage.from("fieldlance-organization-logos").upload(objectPath, file, {
         contentType: type,

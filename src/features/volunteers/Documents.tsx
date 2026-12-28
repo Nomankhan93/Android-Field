@@ -3,6 +3,7 @@ import { db, rpc } from "../../lib/supabase/client";
 type Row =
   import("../../lib/supabase/database.types").Database["public"]["Tables"]["volunteer_documents"]["Row"];
 import { validateFile } from "../../lib/files/validateFile";
+import { stripImageMetadata } from "../../lib/exifStrip";
 import {
   REAL_ID_INTAKE_ENABLED,
   isDocumentReleased,
@@ -81,8 +82,11 @@ export function Documents({
     e.preventDefault();
     const form = e.currentTarget,
       f = new FormData(form),
-      file = f.get("file") as File;
+      chosen = f.get("file") as File;
     await action(async () => {
+      // Strip EXIF/GPS before validate/hash/reserve so the quarantine
+      // sha256 pins the stripped bytes.
+      const file = await stripImageMetadata(chosen);
       const type = await validateFile(file);
       // Hash-pin the exact bytes; the reservation enters quarantine
       // (migration 00780). While 00780 is not hosted yet, fall back to the

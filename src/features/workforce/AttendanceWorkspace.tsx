@@ -25,7 +25,7 @@ import styles from "./AttendanceWorkspace.module.css";
 
 type Tables=Database["public"]["Tables"];
 export type Assignment=Tables["work_assignments"]["Row"];
-export type Policy={project_id:string;timezone:string;location_policy:"required"|"preferred"|"not_required";max_accuracy_m:number;updated_at:string;can_manage:boolean};
+export type Policy={project_id:string;timezone:string;location_policy:"required"|"preferred"|"not_required";max_accuracy_m:number;updated_at:string;can_manage:boolean;gps_consent_withdrawn?:boolean;effective_location_policy?:"required"|"preferred"|"not_required"};
 type AttendanceRow={
   id:string;assignment_id:string;project_id:string;organization_id:string;worker_id:string;work_date:string;timezone:string;
   location_policy_snapshot:string;max_accuracy_m_snapshot:number;check_in_captured_at:string;check_in_received_at:string;
@@ -55,7 +55,10 @@ function dateInTimezone(d:Date,timezone:string){
 const duration=(minutes:number|null)=>minutes===null?"—":`${Math.floor(minutes/60)}h ${minutes%60}m`;
 const networkError=(e:unknown)=>!navigator.onLine||/fetch|network|offline|connection/i.test((e as Error).message||"");
 function timestamp(value:string|null){return value?new Date(value).toLocaleString():"—";}
-function mapLink(lat:number|null,lng:number|null){return lat===null||lng===null?null:`https://www.openstreetmap.org/?mlat=${lat}&mlon=${lng}#map=16/${lat}/${lng}`;}
+// Exact attendance coordinates never leave the app: no external map
+// link is built from them. The UI only states that a location was
+// recorded, alongside its quality/accuracy evidence.
+function locationRecorded(lat:number|null,lng:number|null){return lat!==null&&lng!==null;}
 function statusTone(value:string):SemanticTone{
   if(value==="approved")return "success";
   if(value==="submitted"||value==="open")return "info";
@@ -72,7 +75,8 @@ function payableState(row:AttendanceRow){
 }
 
 async function captureLocation(policy:Policy):Promise<Capture>{
-  if(policy.location_policy==="not_required")return{latitude:null,longitude:null,accuracy:null,permission:"not_requested"};
+  // gps_attendance consent withdrawn: never request device location.
+  if(policy.gps_consent_withdrawn||policy.effective_location_policy==="not_required"||policy.location_policy==="not_required")return{latitude:null,longitude:null,accuracy:null,permission:"not_requested"};
   if(!navigator.geolocation)return{latitude:null,longitude:null,accuracy:null,permission:"unavailable"};
   return new Promise(resolve=>navigator.geolocation.getCurrentPosition(
     p=>resolve({latitude:p.coords.latitude,longitude:p.coords.longitude,accuracy:p.coords.accuracy,permission:"granted"}),
@@ -308,12 +312,12 @@ export function AttendanceWorkspace({
         </div>
 
         <div className={styles.mobileRecords}>{displayRows.map(row=>{
-          const checkInMap=mapLink(row.check_in_latitude,row.check_in_longitude),checkOutMap=mapLink(row.check_out_latitude,row.check_out_longitude);
+          const checkInRecorded=locationRecorded(row.check_in_latitude,row.check_in_longitude),checkOutRecorded=locationRecorded(row.check_out_latitude,row.check_out_longitude);
           return <article id={`attendance-${row.id}`} className={`${styles.recordCard} ${initialSessionId===row.id?styles.routeFocus:""}`} key={row.id}>
             {initialSessionId===row.id&&<StatusBadge tone="info">Linked workday · exact record</StatusBadge>}
             <div className={styles.recordHeading}><div><span>{projectView?row.volunteer_name:row.organization_name}</span><strong>{row.project_title}</strong><p>{row.work_date}</p></div><StatusBadge tone={statusTone(row.status)}>{human(row.status)}</StatusBadge></div>
             <dl className={styles.recordFacts}><div><dt>Check in</dt><dd>{timestamp(row.effective_check_in_at)}</dd></div><div><dt>Check out</dt><dd>{timestamp(row.effective_check_out_at)}</dd></div><div><dt>Duration</dt><dd>{duration(row.duration_minutes)}</dd></div><div><dt>Payable</dt><dd>{payableState(row)}</dd></div></dl>
-            <div className={styles.locationGrid}><span><MapPin size={15} aria-hidden="true"/> Check-in: {locationEvidence(row.check_in_quality,row.check_in_accuracy_m)} {checkInMap&&<a href={checkInMap} target="_blank" rel="noopener noreferrer">Map</a>}</span><span><MapPin size={15} aria-hidden="true"/> Checkout: {locationEvidence(row.check_out_quality,row.check_out_accuracy_m)} {checkOutMap&&<a href={checkOutMap} target="_blank" rel="noopener noreferrer">Map</a>}</span></div>
+            <div className={styles.locationGrid}><span><MapPin size={15} aria-hidden="true"/> Check-in: {locationEvidence(row.check_in_quality,row.check_in_accuracy_m)} {checkInRecorded&&<span> · Location recorded</span>}</span><span><MapPin size={15} aria-hidden="true"/> Checkout: {locationEvidence(row.check_out_quality,row.check_out_accuracy_m)} {checkOutRecorded&&<span> · Location recorded</span>}</span></div>
             {row.worker_note&&<div className={styles.note}><strong>Workday note</strong><p>{row.worker_note}</p></div>}
             {row.review_note&&<Alert tone={row.status==="rejected"?"danger":row.status==="correction_required"?"warning":"info"} title="Review note">{row.review_note}</Alert>}
             {!projectView&&row.status==="correction_required"&&<Button type="button" disabled={busy} onClick={()=>openCorrection(row)}>Review correction</Button>}

@@ -2,7 +2,7 @@
 
 [Phase](docs/PHASE-2.45.0.md) · [Upgrade](docs/UPGRADE-2.45.0.md) · [Validation](docs/VALIDATION-2.45.0.md) · [Exit checklist](docs/RELEASE-2.45.0-EXIT.md)
 
-Migration head 00820 (111 migrations). Survey capture quarantine + consent ledger wiring (00820) and whole-country/province/division operating areas (00810, docs/OPERATING-AREAS.md); migration 00820 must be applied on the hosted database by the owner (supabase db push) before survey quarantine/consent-ledger enforcement activates there. 2.45.0 code-side complete (WP-1..WP-8); hosted migrations 00760-00800, hosted Auth MFA/rate limits, PKCE coordination and job scheduling remain owner exit items (docs/RELEASE-2.45.0-EXIT.md). Real-ID intake, real GPS and real money stay OFF.
+Migration head 00830 (112 migrations). GPS governance D10a capability gate + break-glass + read audit, consent wiring, survey/case coordinate retention mechanism (00830, docs/GPS-GOVERNANCE.md); migration 00830 must be applied on the hosted database by the owner (supabase db push) before exact-GPS enforcement activates there. 365-day GPS retention still awaits explicit owner confirmation; no retention scheduling. 2.45.0 code-side complete (WP-1..WP-8); hosted migrations 00760-00800, hosted Auth MFA/rate limits, PKCE coordination and job scheduling remain owner exit items (docs/RELEASE-2.45.0-EXIT.md). Real-ID intake, real GPS and real money stay OFF.
 
 ## Previous release H-r1
 

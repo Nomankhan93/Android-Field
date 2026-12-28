@@ -77,8 +77,9 @@ try {
     assert.equal(tables.length, 4);
     const policies = await rows('select data_class,retention_days,automated from public.retention_policies order by data_class');
     assert.deepEqual(policies.map(p => [p.data_class, p.retention_days, p.automated]), [
-      ['attendance_gps_raw', 365, true], ['consent_records', 365, true],
-      ['finance', null, false], ['identity_documents', 90, true]]);
+      ['attendance_gps_raw', 365, true], ['case_gps_raw', 365, true],
+      ['consent_records', 365, true], ['finance', null, false],
+      ['identity_documents', 90, true], ['survey_gps_raw', 365, true]]);
   });
 
   await ok('ledger append + withdraw as new event, version pinned', async () => {
@@ -173,7 +174,7 @@ try {
     assert.equal((await one('select state from public.volunteer_documents where id=$1', [docOld])).state, 'ready');
     assert.notEqual((await one('select latitude from public.assignment_session_locations where id=$1', [gpsOld.loc])).latitude, null);
     const proofs = await rows('select data_class,record_count,dry_run,record_ids_hash from public.retention_deletion_proofs where run_id=$1 order by data_class', [r.run_id]);
-    assert.equal(proofs.length, 4);
+    assert.equal(proofs.length, 6);
     assert.ok(proofs.every(p => p.dry_run === true && /^[0-9a-f]{32}$/.test(p.record_ids_hash)));
   });
 
@@ -216,7 +217,7 @@ try {
       ['data_sharing:granted', 'gps_attendance:granted', 'gps_attendance:withdrawn']);
     const proofs = await rows('select data_class,record_count from public.retention_deletion_proofs where run_id=$1 and dry_run=false order by data_class', [r.run_id]);
     assert.deepEqual(proofs.map(p => [p.data_class, p.record_count]),
-      [['attendance_gps_raw', 1], ['consent_records', 2], ['finance', 0], ['identity_documents', 1]]);
+      [['attendance_gps_raw', 1], ['case_gps_raw', 0], ['consent_records', 2], ['finance', 0], ['identity_documents', 1], ['survey_gps_raw', 0]]);
   });
 
   await ok('idempotent re-run applies zero; batch limit respected', async () => {
