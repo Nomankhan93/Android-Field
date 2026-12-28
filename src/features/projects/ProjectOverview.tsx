@@ -6,6 +6,7 @@ import type { Database } from "../../lib/supabase/database.types";
 import { geographyPath, type Geo } from "../geography/model";
 import { Badge, human } from "../../shared/ui/FormFields";
 import { fundingPresentation } from "../finance/financialPresentation";
+import styles from "./ProjectWorkspace.module.css";
 
 type Project = Database["public"]["Tables"]["survey_projects"]["Row"];
 type StaffRow = { id: string; user_id: string; name: string | null; role: string; status: string };
@@ -111,22 +112,22 @@ export function ProjectOverview({
         : { title: "Review project controls", copy: "Check governance, documents and closure readiness before the project is finalized.", tab: "governance" as const, label: "Review governance" };
 
   return (
-    <section className="project-overview" aria-label="Project overview">
+    <section className={styles.projectOverview} aria-label="Project overview">
       {error && <p className="notice error" role="alert">{error}</p>}
       {busy && <p role="status">Loading project overview…</p>}
       {project && <>
-        <section className="project-command-card">
+        <section className={styles.projectCommandCard}>
           <div>
             <span className="eyebrow">DELIVERY STATUS</span>
-            <div className="project-command-title"><h2>{project.title}</h2><Badge value={project.status} /></div>
+            <div className={styles.projectCommandTitle}><h2>{project.title}</h2><Badge value={project.status} /></div>
             <p>{project.purpose}</p>
-            <div className="project-command-meta">
+            <div className={styles.projectCommandMeta}>
               <span><CalendarDays size={15}/>{project.start_date} → {project.end_date}</span>
               <span><MapPin size={15}/>{area || "Project area"}</span>
               <span><Users size={15}/>{human(project.work_mode)} · {human(project.compensation_type)}</span>
             </div>
           </div>
-          <div className="project-progress-card">
+          <div className={styles.projectProgressCard}>
             <span>{completion}%</span>
             <strong>{summary.approved.toLocaleString()} / {project.target.toLocaleString()}</strong>
             <small>approved responses</small>
@@ -134,23 +135,23 @@ export function ProjectOverview({
           </div>
         </section>
 
-        <div className="project-metric-grid">
-          <button type="button" className="project-metric" onClick={() => onReport({kind:"responses",status:"submitted"})}><ClipboardCheck/><span><small>Pending review</small><strong>{summary.submitted}</strong><em>{summary.correction} need correction</em></span></button>
-          <button type="button" className="project-metric" onClick={() => onOpenTab("team")}><Users/><span><small>Project staff</small><strong>{summary.staff.filter((row) => row.status === "active").length}</strong><em>current visible roster</em></span></button>
-          {canManageProject && <button type="button" className="project-metric" onClick={() => onOpenTab("field-work")}><MapPin/><span><small>Field assignments</small><strong>{summary.activeAssignments ?? 0}</strong><em>offered or active</em></span></button>}
-          {canManageProject && <button type="button" className="project-metric" onClick={() => onOpenTab("recruitment")}><Users/><span><small>Recruitment</small><strong>{summary.applications ?? 0}</strong><em>{summary.openOpportunities ?? 0} open opportunities</em></span></button>}
-          {canManageProject && <button type="button" className="project-metric" onClick={() => onReport({kind:"cases",status:"__active"})}><ClipboardCheck/><span><small>Open cases</small><strong>{summary.cases ?? 0}</strong><em>project-scoped impact work</em></span></button>}
-          {canManageFinance && <button type="button" className="project-metric" onClick={() => onOpenTab("finance")}><Coins/><span><small>Funding coverage</small><strong>{summary.funding ? fundingPresentation(summary.funding.funding_state).label : "Loading"}</strong><em>{summary.funding ? `${project.compensation_currency} ${Number(summary.funding.coverage_available || 0).toLocaleString()} free reserve · ${summary.funding.shortfall ? `${project.compensation_currency} ${Number(summary.funding.shortfall).toLocaleString()} shortfall` : "no current shortfall"}` : "Loading finance"}</em></span></button>}
+        <div className={styles.projectMetricGrid}>
+          <button type="button" className={styles.projectMetric} onClick={() => onReport({kind:"responses",status:"submitted"})}><ClipboardCheck/><span><small>Pending review</small><strong>{summary.submitted}</strong><em>{summary.correction} need correction</em></span></button>
+          <button type="button" className={styles.projectMetric} onClick={() => onOpenTab("team")}><Users/><span><small>Project staff</small><strong>{summary.staff.filter((row) => row.status === "active").length}</strong><em>current visible roster</em></span></button>
+          {canManageProject && <button type="button" className={styles.projectMetric} onClick={() => onOpenTab("field-work")}><MapPin/><span><small>Field assignments</small><strong>{summary.activeAssignments ?? 0}</strong><em>offered or active</em></span></button>}
+          {canManageProject && <button type="button" className={styles.projectMetric} onClick={() => onOpenTab("recruitment")}><Users/><span><small>Recruitment</small><strong>{summary.applications ?? 0}</strong><em>{summary.openOpportunities ?? 0} open opportunities</em></span></button>}
+          {canManageProject && <button type="button" className={styles.projectMetric} onClick={() => onReport({kind:"cases",status:"__active"})}><ClipboardCheck/><span><small>Open cases</small><strong>{summary.cases ?? 0}</strong><em>project-scoped impact work</em></span></button>}
+          {canManageFinance && <button type="button" className={styles.projectMetric} onClick={() => onOpenTab("finance")}><Coins/><span><small>Funding coverage</small><strong>{summary.funding ? fundingPresentation(summary.funding.funding_state).label : "Loading"}</strong><em>{summary.funding ? `${project.compensation_currency} ${Number(summary.funding.coverage_available || 0).toLocaleString()} free reserve · ${summary.funding.shortfall ? `${project.compensation_currency} ${Number(summary.funding.shortfall).toLocaleString()} shortfall` : "no current shortfall"}` : "Loading finance"}</em></span></button>}
         </div>
 
-        <section className="project-next-action">
+        <section className={styles.projectNextAction}>
           <div><span className="eyebrow">NEXT ACTION</span><h3>{nextAction.title}</h3><p>{nextAction.copy}</p></div>
           <button type="button" className="primary" onClick={() => onOpenTab(nextAction.tab)}>{nextAction.label}<ArrowRight size={16}/></button>
         </section>
 
-        <div className="project-overview-columns">
-          <section className="project-overview-card"><h3>Response health</h3><dl><div><dt>Approved</dt><dd>{summary.approved}</dd></div><div><dt>Pending review</dt><dd>{summary.submitted}</dd></div><div><dt>Correction required</dt><dd>{summary.correction}</dd></div><div><dt>Rejected</dt><dd>{summary.rejected}</dd></div></dl><button className="link" type="button" onClick={() => onOpenTab("responses")}>Open response queue →</button></section>
-          <section className="project-overview-card"><h3>Project controls</h3><dl><div><dt>Recruitment</dt><dd>{human(project.recruitment_status)}</dd></div><div><dt>Required Field Workers</dt><dd>{project.required_volunteers ?? "Not set"}</dd></div><div><dt>Governance</dt><dd>Policy v{project.governance_version}</dd></div><div><dt>Closure</dt><dd>{human(project.project_closure_state)}</dd></div></dl><div className="project-card-links"><button className="link" type="button" onClick={() => onOpenTab("governance")}>Governance</button><button className="link" type="button" onClick={() => onOpenTab("documents")}>Documents</button>{canManageProject && <button className="link" type="button" onClick={() => onOpenTab("activity")}>Activity</button>}</div></section>
+        <div className={styles.projectOverviewColumns}>
+          <section className={styles.projectOverviewCard}><h3>Response health</h3><dl><div><dt>Approved</dt><dd>{summary.approved}</dd></div><div><dt>Pending review</dt><dd>{summary.submitted}</dd></div><div><dt>Correction required</dt><dd>{summary.correction}</dd></div><div><dt>Rejected</dt><dd>{summary.rejected}</dd></div></dl><button className="link" type="button" onClick={() => onOpenTab("responses")}>Open response queue →</button></section>
+          <section className={styles.projectOverviewCard}><h3>Project controls</h3><dl><div><dt>Recruitment</dt><dd>{human(project.recruitment_status)}</dd></div><div><dt>Required Field Workers</dt><dd>{project.required_volunteers ?? "Not set"}</dd></div><div><dt>Governance</dt><dd>Policy v{project.governance_version}</dd></div><div><dt>Closure</dt><dd>{human(project.project_closure_state)}</dd></div></dl><div className={styles.projectCardLinks}><button className="link" type="button" onClick={() => onOpenTab("governance")}>Governance</button><button className="link" type="button" onClick={() => onOpenTab("documents")}>Documents</button>{canManageProject && <button className="link" type="button" onClick={() => onOpenTab("activity")}>Activity</button>}</div></section>
         </div>
       </>}
     </section>

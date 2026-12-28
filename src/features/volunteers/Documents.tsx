@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { db, rpc } from "../../lib/supabase/client";
+import styles from "./Profile.module.css";
 type Row =
   import("../../lib/supabase/database.types").Database["public"]["Tables"]["volunteer_documents"]["Row"];
 import { validateFile } from "../../lib/files/validateFile";
@@ -196,7 +197,7 @@ export function Documents({
         </div>
       )}
       {owner && (
-        <form className="upload-form" onSubmit={upload}>
+        <form className={styles.uploadForm} onSubmit={upload}>
           <label className="field">
             Document type
             <select name="kind">
@@ -224,7 +225,7 @@ export function Documents({
       {loading && <p role="status">Loading documents…</p>}
       {rows.map((d) => (
         <article className="document-row" key={d.id}>
-          <div className="document-heading">
+          <div className={styles.documentHeading}>
             <div>
               <strong>{d.file_name}</strong>
               <small>

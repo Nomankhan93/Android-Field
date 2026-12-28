@@ -18,6 +18,7 @@ const mocks={
  './projectNavigation':{protectProjectNavigation:async commit=>commit()},
  '../maps/FieldOperationsMap':{FieldOperationsMap:MapFixture},
  '../cases/BeneficiaryCasesWorkspace':{BeneficiaryCasesWorkspace:Null},
+ './ProjectWorkspace.module.css':new Proxy({},{get:(_,name)=>String(name)}), // CSS Phase 3 module stub
  'lucide-react':new Proxy({},{get:()=>Null})
 };
 const {ProjectWorkspace}=load('src/features/projects/ProjectWorkspace.tsx',mocks);

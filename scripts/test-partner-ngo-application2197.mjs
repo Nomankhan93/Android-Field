@@ -44,7 +44,7 @@ await ok('application UI is a five-step guided flow with structured registration
 await ok('successful server submission produces the explicit FieldLance success modal and under-review state', async () => {
   const source = read('src/features/organizations/PartnerNgoApplication.tsx');
   assert.match(source, /Application submitted successfully/);
-  assert.match(source, /ngo-modal-status/);
+  assert.match(source, /ngoModalStatus/); // CSS Phase 3 module class
   assert.match(source, />Under review<\/strong>/);
   assert.match(source, /View application/);
   assert.match(source, /Back to dashboard/);

@@ -137,9 +137,9 @@ try{
  assert.equal(await page.getByRole('heading',{name:'Independent verification',exact:true}).count(),0);
  await page.getByRole('button',{name:'Review response',exact:true}).click();
  await page.waitForURL('**/staff/projects/'+project+'/responses/'+id(40));
- await page.locator('.project-workspace').waitFor();
+ await page.locator('[class*="projectWorkspace"]').waitFor();
  await page.getByText('Review note',{exact:true}).waitFor();
- await page.reload();await page.locator('.project-workspace').waitFor();
+ await page.reload();await page.locator('[class*="projectWorkspace"]').waitFor();
  console.log('PASS F02: Admin priority -> survey queue -> exact project response, including reload; independent verification remains separate');
  for(const width of [360,390,430]){
   stage='Attendance layout '+width;await page.setViewportSize({width,height:844});await go('/app/field/attendance','worker');

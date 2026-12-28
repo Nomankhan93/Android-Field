@@ -4,6 +4,7 @@ import {Badge} from '../../shared/ui/FormFields';
 import {EmptyState} from '../../components/ui/WorkflowOverview';
 import {rpc} from '../../lib/supabase/client';
 import {FinanceJourney} from './FinanceJourney';
+import styles from "./Payments.module.css";
 
 type Wallet={
   id:string;provider:'jazzcash'|'easypaisa';account_title:string;account_masked:string;
@@ -103,13 +104,13 @@ export function EWalletWithdrawalWorkspace({onNavigate}:{onNavigate?:(page:strin
 
   if(loading&&!summary)return <p role="status">Loading e-wallets and withdrawal balance…</p>;
   const journeyStage=Number(summary?.pending_withdrawals||0)>0?'withdrawal':Number(summary?.available||0)>0?'available':Number(summary?.approved||0)>0?'approved':Number(summary?.paid||0)>0?'settled':'earned';
-  return <section className="ewallet-workspace finance-wallet-workspace">
-    <header className="finance-hero"><div><span className="eyebrow">FIELD WORKER PAYOUTS</span><h2>Wallet & withdrawals</h2><p>Manage verified payout methods, transaction PIN security and withdrawals backed by approved FieldLance earnings.</p></div><div className="actions"><Badge value={capability.enrollmentAvailable?"manual + mock":"manual settlement"}/>{onNavigate&&<button className="secondary" onClick={()=>onNavigate('Workforce payables')}>Earnings</button>}<button className="secondary" disabled={busy||loading} onClick={refresh}>Refresh balance</button></div></header>
+  return <section className={`${styles.ewalletWorkspace} ${styles.financeWalletWorkspace}`}>
+    <header className={styles.financeHero}><div><span className="eyebrow">FIELD WORKER PAYOUTS</span><h2>Wallet & withdrawals</h2><p>Manage verified payout methods, transaction PIN security and withdrawals backed by approved FieldLance earnings.</p></div><div className="actions"><Badge value={capability.enrollmentAvailable?"manual + mock":"manual settlement"}/>{onNavigate&&<button className="secondary" onClick={()=>onNavigate('Workforce payables')}>Earnings</button>}<button className="secondary" disabled={busy||loading} onClick={refresh}>Refresh balance</button></div></header>
     <FinanceJourney stage={journeyStage}/>
     <div className="notice" role="status">{capability.loading?"Checking wallet enrollment availability...":capability.enrollmentAvailable?"Development sandbox: mock name matching does not verify live wallet ownership. The mock sandbox remains available for development testing.":"Wallet enrollment and verification are not currently available in production. Existing wallet records and history are preserved; valid existing withdrawals can still be processed by FieldLance Finance through manual settlement."}</div>
     {capability.error&&<p className="notice error" role="alert">Wallet capability could not be confirmed. Enrollment is disabled; use Refresh balance to retry.</p>}
     {error&&<p className="notice error" role="alert">{error}</p>}{notice&&<p className="notice success" role="status">{notice}</p>}
-    {summary&&<section className="panel detail finance-balance-panel"><div className="finance-card-heading"><div><span className="eyebrow">BALANCE</span><h3>Withdrawal balance</h3></div><Badge value={`${summary.verified_wallets} verified wallet${summary.verified_wallets===1?'':'s'}`}/></div><div className="stats ewallet-stats">
+    {summary&&<section className={`panel detail ${styles.financeBalancePanel}`}><div className={styles.financeCardHeading}><div><span className="eyebrow">BALANCE</span><h3>Withdrawal balance</h3></div><Badge value={`${summary.verified_wallets} verified wallet${summary.verified_wallets===1?'':'s'}`}/></div><div className={`stats ${styles.ewalletStats}`}>
       <article className="stat"><div>Approved earnings</div><b>PKR {money(summary.approved)}</b></article>
       <article className="stat"><div>Already paid</div><b>PKR {money(summary.paid)}</b></article>
       <article className="stat"><div>Pending withdrawals</div><b>PKR {money(summary.pending_withdrawals)}</b></article>
@@ -118,7 +119,7 @@ export function EWalletWithdrawalWorkspace({onNavigate}:{onNavigate?:(page:strin
 
     <section className="panel detail"><div className="panel-title"><div><span className="eyebrow">BOUND E-WALLETS</span><h3>My e-wallets ({wallets.count}/{wallets.max_wallets})</h3></div></div>
       {!wallets.rows.length&&<EmptyState>{capability.enrollmentAvailable?"No e-wallet linked yet. Add a sandbox JazzCash or Easypaisa wallet below.":"No wallet records yet. Enrollment is unavailable; your earnings remain recorded."}</EmptyState>}
-      <div className="ewallet-grid">{wallets.rows.map(wallet=><article className="document-row ewallet-card" key={wallet.id}>
+      <div className={styles.ewalletGrid}>{wallets.rows.map(wallet=><article className={`document-row ${styles.ewalletCard}`} key={wallet.id}>
         <div className="panel-title"><div><strong>{providerLabel(wallet.provider)}</strong><p>{wallet.account_masked} · {wallet.account_title}</p></div><Badge value={wallet.status}/></div>
         <p>{wallet.is_default?'Default payout wallet · ':''}{wallet.status==='verified'?'Historical mock name check passed; this is not proof of live wallet ownership.':capability.enrollmentAvailable?'Awaiting or failed sandbox verification.':'Verification unavailable. This existing wallet record is retained.'}</p>
         {wallet.status==='verified'&&!wallet.withdrawal_eligible&&wallet.withdrawal_eligible_at&&<p className="notice">Security hold active. Withdrawal eligibility begins after {when(wallet.withdrawal_eligible_at)}.</p>}

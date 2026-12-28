@@ -97,10 +97,10 @@ await ok('dashboard includes profile readiness, account readiness and offline fi
 
 await ok('Field Worker dashboard styles are responsive and isolated', async () => {
   for (const className of [
-    'field-worker-hero',
-    'field-worker-metric-grid',
-    'field-worker-next-action',
-    'field-worker-journey',
+    'fieldWorkerHero', // CSS Phase 3 module classes
+    'fieldWorkerMetricGrid',
+    'fieldWorkerNextAction',
+    'fieldWorkerJourney',
     'field-worker-dashboard-grid',
     'field-worker-readiness-list',
   ]) assert.match(styles, new RegExp(`\\.${className}`));

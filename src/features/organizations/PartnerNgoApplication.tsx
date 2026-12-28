@@ -34,6 +34,7 @@ import type { Geo } from "../geography/model";
 import { Badge, Field, human } from "../../shared/ui/FormFields";
 import { OrganizationLogoImage, PartnerNgoLogoEditor } from "./OrganizationLogo";
 import { trapFocus } from "../../components/system/focusManagement";
+import styles from "./PartnerNgoApplication.module.css";
 
 type Application =
   import("../../lib/supabase/database.types").Database["public"]["Tables"]["partner_ngo_applications"]["Row"];
@@ -157,8 +158,8 @@ function OrganizationReview({
   geographies: Geo[];
 }) {
   return (
-    <div className="ngo-review-summary-grid">
-      <section className="ngo-review-card ngo-review-card-identity">
+    <div className={styles.ngoReviewSummaryGrid}>
+      <section className={`${styles.ngoReviewCard} ${styles.ngoReviewCardIdentity}`}>
         <OrganizationLogoImage
           name={draft.organization_name || "Organization"}
           path={application.logo_path}
@@ -171,7 +172,7 @@ function OrganizationReview({
           <p>{draft.legal_type || "Registration type not specified"}</p>
         </div>
       </section>
-      <section className="ngo-review-card">
+      <section className={styles.ngoReviewCard}>
         <span className="eyebrow">REGISTRATION</span>
         <dl>
           <dt>Registration number</dt><dd>{draft.registration_number || "—"}</dd>
@@ -182,24 +183,24 @@ function OrganizationReview({
           <dt>Website</dt><dd>{draft.website || "—"}</dd>
         </dl>
       </section>
-      <section className="ngo-review-card">
+      <section className={styles.ngoReviewCard}>
         <span className="eyebrow">OPERATING AREAS</span>
-        <div className="ngo-review-tags">
+        <div className={styles.ngoReviewTags}>
           {areas.length ? areas.map((id) => <span key={id}>{operatingAreaCaption(id, geographies)}</span>) : <em>No operating areas added.</em>}
         </div>
       </section>
-      <section className="ngo-review-card">
+      <section className={styles.ngoReviewCard}>
         <span className="eyebrow">PROGRAM AREAS</span>
-        <div className="ngo-review-tags">
+        <div className={styles.ngoReviewTags}>
           {programs.length ? programs.map((program) => <span key={program}>{program}</span>) : <em>No program areas selected.</em>}
         </div>
       </section>
-      <section className="ngo-review-card ngo-review-card-wide">
+      <section className={`${styles.ngoReviewCard} ${styles.ngoReviewCardWide}`}>
         <span className="eyebrow">SUPPORTING DOCUMENTS</span>
-        <div className="ngo-review-documents">
+        <div className={styles.ngoReviewDocuments}>
           {documents.length ? documents.map((document) => (
             <article key={document.id}>
-              <span className="ngo-review-document-icon"><FileCheck2 size={17}/></span>
+              <span className={styles.ngoReviewDocumentIcon}><FileCheck2 size={17}/></span>
               <div>
                 <strong>{document.file_name}</strong>
                 <small>{human(document.kind)} · {(document.byte_size / 1024).toFixed(0)} KiB</small>
@@ -209,7 +210,7 @@ function OrganizationReview({
           )) : <em>No supporting documents uploaded.</em>}
         </div>
       </section>
-      <section className="ngo-review-card ngo-review-card-wide">
+      <section className={`${styles.ngoReviewCard} ${styles.ngoReviewCardWide}`}>
         <span className="eyebrow">REGISTERED / MAIN OFFICE ADDRESS</span>
         <p>{draft.address || "—"}</p>
       </section>
@@ -432,8 +433,8 @@ export function PartnerNgoDocuments({
   }
 
   return (
-    <section className="ngo-step-card ngo-application-documents">
-      <div className="ngo-step-heading">
+    <section className={`${styles.ngoStepCard} ${styles.ngoApplicationDocuments}`}>
+      <div className={styles.ngoStepHeading}>
         <div>
           <span className="eyebrow">STEP 4</span>
           <h2>Supporting documents</h2>
@@ -442,9 +443,9 @@ export function PartnerNgoDocuments({
         <FileText aria-hidden="true" />
       </div>
       {error && <div className="notice error" role="alert">{error}</div>}
-      {message && <div className="ngo-toast" role="status"><Check size={17}/>{message}</div>}
+      {message && <div className={styles.ngoToast} role="status"><Check size={17}/>{message}</div>}
       {editable && (
-        <form className="ngo-document-upload" onSubmit={upload}>
+        <form className={styles.ngoDocumentUpload} onSubmit={upload}>
           <Field label="Document type">
             <select value={kind} onChange={(e) => setKind(e.target.value)}>
               <option value="registration_proof">Registration / legal proof *</option>
@@ -456,7 +457,7 @@ export function PartnerNgoDocuments({
             </select>
           </Field>
           <div
-            className={`ngo-dropzone${dragging ? " dragging" : ""}`}
+            className={`${styles.ngoDropzone}${dragging ? ` ${styles.dragging}` : ""}`}
             onDragOver={(e) => { e.preventDefault(); if (editable && !busy) setDragging(true); }}
             onDragLeave={() => setDragging(false)}
             onDrop={chooseDroppedFile}
@@ -464,7 +465,7 @@ export function PartnerNgoDocuments({
             <UploadCloud size={28} aria-hidden="true" />
             <strong>{file ? file.name : "Drag & drop a document here"}</strong>
             <span>{file ? `${Math.max(1, Math.round(file.size / 1024))} KiB selected` : "or choose a file from your device"}</span>
-            <label className="secondary ngo-file-picker">
+            <label className={`secondary ${styles.ngoFilePicker}`}>
               {file ? "Choose another file" : "Choose file"}
               <input
                 type="file"
@@ -478,30 +479,30 @@ export function PartnerNgoDocuments({
             </label>
             <small>PDF, JPG or PNG · maximum 5 MiB</small>
           </div>
-          <div className="ngo-upload-actions">
+          <div className={styles.ngoUploadActions}>
             {file && <button type="button" className="link" onClick={() => setFile(null)} disabled={busy}>Clear selection</button>}
             <button className="primary" disabled={busy || !file}>Upload document</button>
           </div>
         </form>
       )}
       {loading && <p role="status">Loading application documents…</p>}
-      <div className="ngo-document-list">
+      <div className={styles.ngoDocumentList}>
         {rows.map((d) => (
-          <article className="ngo-document-card" key={d.id}>
-            <div className="ngo-document-icon"><FileCheck2 size={20}/></div>
-            <div className="ngo-document-meta">
+          <article className={styles.ngoDocumentCard} key={d.id}>
+            <div className={styles.ngoDocumentIcon}><FileCheck2 size={20}/></div>
+            <div className={styles.ngoDocumentMeta}>
               <strong>{d.file_name}</strong>
               <small>{human(d.kind)} · {(d.byte_size / 1024).toFixed(0)} KiB</small>
               {d.review_note && <p>FieldLance review: {d.review_note}</p>}
             </div>
             <Badge value={d.review_status} />
-            <div className="ngo-document-actions">
+            <div className={styles.ngoDocumentActions}>
               {d.state === "ready" && <button className="secondary" type="button" disabled={busy} onClick={() => void download(d)}>Download</button>}
               {editable && d.state === "uploading" && (
                 <button className="secondary" type="button" disabled={busy} onClick={() => void action(() => rpc("finish_partner_ngo_document_upload", { p_id: d.id }), "Upload finalized.")}>Finalize</button>
               )}
               {editable && d.state === "ready" && (
-                <label className={`secondary ngo-document-replace${busy ? " disabled" : ""}`}>
+                <label className={`secondary ${styles.ngoDocumentReplace}${busy ? " disabled" : ""}`}>
                   Replace
                   <input
                     type="file"
@@ -542,7 +543,7 @@ export function PartnerNgoDocuments({
         ))}
       </div>
       {!loading && !rows.length && (
-        <div className="ngo-empty-state">
+        <div className={styles.ngoEmptyState}>
           <FileText size={24}/>
           <strong>No supporting documents uploaded yet.</strong>
           <span>Start with your registration or legal proof.</span>
@@ -873,7 +874,7 @@ export function PartnerNgoApplication({
 
   if (!application) {
     return (
-      <section className="panel detail ngo-application-intro">
+      <section className={`panel detail ${styles.ngoApplicationIntro}`}>
         <span className="eyebrow">ORGANIZATION ONBOARDING</span>
         <h2>Apply as a Organization</h2>
         <p>
@@ -888,14 +889,14 @@ export function PartnerNgoApplication({
   }
 
   return (
-    <div className="ngo-application-workspace ngo-application-v2">
-      <section className="ngo-application-statusbar" aria-label="Application progress">
+    <div className={`${styles.ngoApplicationWorkspace} ${styles.ngoApplicationV2}`}>
+      <section className={styles.ngoApplicationStatusbar} aria-label="Application progress">
         <div>
           <span className="eyebrow">PARTNER Organization APPLICATION</span>
           <strong>{application.organization_name || "Organization application"}</strong>
           <p>Your organization will be activated after FieldLance reviews this application and the required documents.</p>
         </div>
-        <div className="ngo-application-status-meta">
+        <div className={styles.ngoApplicationStatusMeta}>
           <Badge value={statusBadgeValue} />
           {editable && <span>{completion}% complete · {remaining ? `${remaining} required ${remaining === 1 ? "item" : "items"} remaining` : "ready to submit"}</span>}
           {!editable && application.status === "submitted" && <span>FieldLance review in progress</span>}
@@ -909,9 +910,9 @@ export function PartnerNgoApplication({
         </div>
       )}
       {error && <div className="notice error" role="alert">{error}</div>}
-      {message && <div className="ngo-toast" role="status"><Check size={17}/>{message}</div>}
+      {message && <div className={styles.ngoToast} role="status"><Check size={17}/>{message}</div>}
 
-      <nav className="ngo-application-stepper" aria-label="Organization application steps">
+      <nav className={styles.ngoApplicationStepper} aria-label="Organization application steps">
         {applicationSteps.map(([label, description], index) => {
           const complete = index < 4 ? requiredGroups[index] : readyToSubmit;
           const active = step === index;
@@ -924,20 +925,20 @@ export function PartnerNgoApplication({
               disabled={index > highestReachable}
               onClick={() => setStep(index)}
             >
-              <span className="ngo-step-number">{complete ? <Check size={15}/> : index + 1}</span>
+              <span className={styles.ngoStepNumber}>{complete ? <Check size={15}/> : index + 1}</span>
               <span><strong>{label}</strong><small>{description}</small></span>
             </button>
           );
         })}
       </nav>
 
-      <div className="ngo-step-progress-mobile" aria-live="polite">
+      <div className={styles.ngoStepProgressMobile} aria-live="polite">
         <strong>Step {step + 1} of 5</strong><span>{applicationSteps[step][0]} · {completion}% complete</span>
       </div>
 
       {step === 0 && (
-        <form className="ngo-step-card" onSubmit={(e) => { e.preventDefault(); void continueStep(); }}>
-          <div className="ngo-step-heading">
+        <form className={styles.ngoStepCard} onSubmit={(e) => { e.preventDefault(); void continueStep(); }}>
+          <div className={styles.ngoStepHeading}>
             <div><span className="eyebrow">STEP 1</span><h2>Organization details</h2><p>Tell us how the organization is registered and who is authorized to represent it.</p></div>
             <FileCheck2 aria-hidden="true" />
           </div>
@@ -951,15 +952,15 @@ export function PartnerNgoApplication({
             onChanged={(path, updatedAt) => setApplication((old) => old ? { ...old, logo_path: path, logo_updated_at: updatedAt } : old)}
           />
 
-          <p className="ngo-required-note"><span>*</span> Required fields</p>
-          <div className="ngo-form-grid">
+          <p className={styles.ngoRequiredNote}><span>*</span> Required fields</p>
+          <div className={styles.ngoFormGrid}>
             <Field label="Organization name *">
               <input disabled={!editable} value={draft.organization_name} maxLength={200} autoComplete="organization" onChange={(e) => setDraft({ ...draft, organization_name: e.target.value })} />
-              {attempted.has(0) && organizationErrors.organization_name && <small className="field-error">{organizationErrors.organization_name}</small>}
+              {attempted.has(0) && organizationErrors.organization_name && <small className={styles.fieldError}>{organizationErrors.organization_name}</small>}
             </Field>
             <Field label="Registration number *">
               <input disabled={!editable} value={draft.registration_number} maxLength={100} onChange={(e) => setDraft({ ...draft, registration_number: e.target.value })} />
-              {attempted.has(0) && organizationErrors.registration_number && <small className="field-error">{organizationErrors.registration_number}</small>}
+              {attempted.has(0) && organizationErrors.registration_number && <small className={styles.fieldError}>{organizationErrors.registration_number}</small>}
             </Field>
             <Field label="Registration type *">
               <select
@@ -982,11 +983,11 @@ export function PartnerNgoApplication({
               </select>
               <small>Select the legal structure under which the organization is registered.</small>
               {legalOther && <input aria-label="Specify registration type" disabled={!editable} value={draft.legal_type} maxLength={120} placeholder="Specify registration type" onChange={(e) => setDraft({ ...draft, legal_type: e.target.value })} />}
-              {attempted.has(0) && organizationErrors.legal_type && <small className="field-error">{organizationErrors.legal_type}</small>}
+              {attempted.has(0) && organizationErrors.legal_type && <small className={styles.fieldError}>{organizationErrors.legal_type}</small>}
             </Field>
             <Field label="Representative name *">
               <input disabled={!editable} value={draft.representative_name} maxLength={200} autoComplete="name" onChange={(e) => setDraft({ ...draft, representative_name: e.target.value })} />
-              {attempted.has(0) && organizationErrors.representative_name && <small className="field-error">{organizationErrors.representative_name}</small>}
+              {attempted.has(0) && organizationErrors.representative_name && <small className={styles.fieldError}>{organizationErrors.representative_name}</small>}
             </Field>
             <Field label="Representative designation *">
               <select
@@ -1009,75 +1010,75 @@ export function PartnerNgoApplication({
               </select>
               <small>Select the role of the person authorized to represent the organization.</small>
               {titleOther && <input aria-label="Specify representative designation" disabled={!editable} value={draft.representative_title} maxLength={120} placeholder="Specify designation" onChange={(e) => setDraft({ ...draft, representative_title: e.target.value })} />}
-              {attempted.has(0) && organizationErrors.representative_title && <small className="field-error">{organizationErrors.representative_title}</small>}
+              {attempted.has(0) && organizationErrors.representative_title && <small className={styles.fieldError}>{organizationErrors.representative_title}</small>}
             </Field>
             <Field label="Official organization email *">
               <input disabled={!editable} type="email" value={draft.email} maxLength={320} autoComplete="email" onChange={(e) => setDraft({ ...draft, email: e.target.value })} />
-              {attempted.has(0) && organizationErrors.email && <small className="field-error">{organizationErrors.email}</small>}
+              {attempted.has(0) && organizationErrors.email && <small className={styles.fieldError}>{organizationErrors.email}</small>}
             </Field>
             <Field label="Phone number *">
               <input disabled={!editable} type="tel" value={draft.phone} maxLength={40} autoComplete="tel" onChange={(e) => setDraft({ ...draft, phone: e.target.value })} />
-              {attempted.has(0) && organizationErrors.phone && <small className="field-error">{organizationErrors.phone}</small>}
+              {attempted.has(0) && organizationErrors.phone && <small className={styles.fieldError}>{organizationErrors.phone}</small>}
             </Field>
             <Field label="Website (optional)">
               <input disabled={!editable} type="url" value={draft.website} maxLength={500} placeholder="https://example.org" onChange={(e) => setDraft({ ...draft, website: e.target.value })} />
-              {attempted.has(0) && organizationErrors.website && <small className="field-error">{organizationErrors.website}</small>}
+              {attempted.has(0) && organizationErrors.website && <small className={styles.fieldError}>{organizationErrors.website}</small>}
             </Field>
           </div>
           <Field label="Registered / main office address *">
             <textarea disabled={!editable} value={draft.address} maxLength={1000} rows={4} onChange={(e) => setDraft({ ...draft, address: e.target.value })} />
-            {attempted.has(0) && organizationErrors.address && <small className="field-error">{organizationErrors.address}</small>}
+            {attempted.has(0) && organizationErrors.address && <small className={styles.fieldError}>{organizationErrors.address}</small>}
           </Field>
           {editable && <StepActions busy={busy} first onSave={() => void saveDraft()} onNext={() => void continueStep()} />}
         </form>
       )}
 
       {step === 1 && (
-        <section className="ngo-step-card">
-          <div className="ngo-step-heading">
+        <section className={styles.ngoStepCard}>
+          <div className={styles.ngoStepHeading}>
             <div><span className="eyebrow">STEP 2</span><h2>Operating areas</h2><p>Add the geographic areas where your organization currently works or plans to deliver projects.</p></div>
             <MapPin aria-hidden="true" />
           </div>
           {editable && (
-            <div className="ngo-area-builder">
+            <div className={styles.ngoAreaBuilder}>
               <AreaSelector rows={geographies} value={candidate} onChange={setCandidate} title="Choose an operating area" disabled={busy} operatingAreaOnly />
               <button type="button" className="secondary" disabled={!canAddArea || busy} onClick={() => { setAreas((old) => addOperatingArea(old, candidate, geographies)); setCandidate(null); }}>{addOperatingAreaLabel(areas)}</button>
               {candidate && candidateState.reason && <p role="status">{candidateState.reason}</p>}
             </div>
           )}
-          <div className="ngo-selected-areas">
+          <div className={styles.ngoSelectedAreas}>
             {areas.map((id) => (
-              <div className="ngo-area-chip" key={id}>
+              <div className={styles.ngoAreaChip} key={id}>
                 <MapPin size={15}/><span>{operatingAreaCaption(id, geographies)}</span>
                 {editable && <button type="button" aria-label={`Remove ${operatingAreaCaption(id, geographies)}`} onClick={() => setAreas((old) => old.filter((x) => x !== id))}><X size={15}/></button>}
               </div>
             ))}
           </div>
-          {!areas.length && <div className="ngo-empty-state"><MapPin size={24}/><strong>No operating areas added yet.</strong><span>Choose a whole country, whole province, whole division, district or narrower area above, then press Add this area.</span></div>}
-          {attempted.has(1) && !areasComplete && <small className="field-error">At least one operating area is required — choose a whole country, whole province, whole division, district or narrower area.</small>}
+          {!areas.length && <div className={styles.ngoEmptyState}><MapPin size={24}/><strong>No operating areas added yet.</strong><span>Choose a whole country, whole province, whole division, district or narrower area above, then press Add this area.</span></div>}
+          {attempted.has(1) && !areasComplete && <small className={styles.fieldError}>At least one operating area is required — choose a whole country, whole province, whole division, district or narrower area.</small>}
           {editable && <StepActions busy={busy} onBack={() => setStep(0)} onSave={() => void saveDraft()} onNext={() => void continueStep()} />}
         </section>
       )}
 
       {step === 2 && (
-        <section className="ngo-step-card">
-          <div className="ngo-step-heading">
+        <section className={styles.ngoStepCard}>
+          <div className={styles.ngoStepHeading}>
             <div><span className="eyebrow">STEP 3</span><h2>Program areas</h2><p>Select all program areas your organization currently works in. You can also add a custom program area.</p></div>
             <Tags aria-hidden="true" />
           </div>
-          <div className="ngo-program-selected" aria-label="Selected program areas">
+          <div className={styles.ngoProgramSelected} aria-label="Selected program areas">
             {programs.map((program) => (
-              <span className="ngo-program-chip" key={program}>{program}{editable && <button type="button" aria-label={`Remove ${program}`} onClick={() => toggleProgram(program)}><X size={14}/></button>}</span>
+              <span className={styles.ngoProgramChip} key={program}>{program}{editable && <button type="button" aria-label={`Remove ${program}`} onClick={() => toggleProgram(program)}><X size={14}/></button>}</span>
             ))}
-            {!programs.length && <span className="ngo-program-placeholder">No program areas selected yet.</span>}
+            {!programs.length && <span className={styles.ngoProgramPlaceholder}>No program areas selected yet.</span>}
           </div>
           {editable && (
             <>
-              <label className="ngo-program-search">
+              <label className={styles.ngoProgramSearch}>
                 <Search size={17}/>
                 <input type="search" value={programSearch} placeholder="Search program areas" onChange={(e) => setProgramSearch(e.target.value)} />
               </label>
-              <div className="ngo-program-options">
+              <div className={styles.ngoProgramOptions}>
                 {filteredPrograms.map((program) => (
                   <label key={program} className={programs.includes(program) ? "selected" : ""}>
                     <input type="checkbox" checked={programs.includes(program)} onChange={() => toggleProgram(program)} />
@@ -1086,7 +1087,7 @@ export function PartnerNgoApplication({
                 ))}
                 {!filteredPrograms.length && <p>No standard program area matches your search. Add it as a custom program below.</p>}
               </div>
-              <div className="ngo-custom-program">
+              <div className={styles.ngoCustomProgram}>
                 <Field label="Other / custom program area">
                   <input value={customProgram} maxLength={100} placeholder="e.g. Legal Aid" onChange={(e) => setCustomProgram(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); addCustomProgram(); } }} />
                 </Field>
@@ -1094,7 +1095,7 @@ export function PartnerNgoApplication({
               </div>
             </>
           )}
-          {attempted.has(2) && !programsComplete && <small className="field-error">Select at least one program area.</small>}
+          {attempted.has(2) && !programsComplete && <small className={styles.fieldError}>Select at least one program area.</small>}
           {editable && <StepActions busy={busy} onBack={() => setStep(1)} onSave={() => void saveDraft()} onNext={() => void continueStep()} />}
         </section>
       )}
@@ -1108,28 +1109,28 @@ export function PartnerNgoApplication({
             onChanged={async () => { await onChanged(); }}
             onRowsChanged={setDocuments}
           />
-          {attempted.has(3) && !documentsComplete && <small className="field-error">Registration/legal proof is required before review.</small>}
+          {attempted.has(3) && !documentsComplete && <small className={styles.fieldError}>Registration/legal proof is required before review.</small>}
           {editable && <StepActions busy={busy} onBack={() => setStep(2)} onNext={() => void continueStep()} nextLabel="Review application" />}
         </>
       )}
 
       {step === 4 && (
-        <section className="ngo-step-card ngo-review-submit-step">
-          <div className="ngo-step-heading">
+        <section className={`${styles.ngoStepCard} ngo-review-submit-step`}>
+          <div className={styles.ngoStepHeading}>
             <div><span className="eyebrow">STEP 5</span><h2>Review & submit</h2><p>Check the application before sending it to FieldLance. Use Edit to return to any section.</p></div>
             <Send aria-hidden="true" />
           </div>
 
           <OrganizationReview application={application} draft={draft} areas={areas} programs={programs} documents={documents} geographies={geographies} />
 
-          <div className="ngo-review-edit-links">
+          <div className={styles.ngoReviewEditLinks}>
             <button type="button" className="link" onClick={() => setStep(0)}>Edit organization details</button>
             <button type="button" className="link" onClick={() => setStep(1)}>Edit operating areas</button>
             <button type="button" className="link" onClick={() => setStep(2)}>Edit programs</button>
             <button type="button" className="link" onClick={() => setStep(3)}>Edit documents</button>
           </div>
 
-          <section className="ngo-readiness-card">
+          <section className={styles.ngoReadinessCard}>
             <div><span className="eyebrow">SUBMISSION READINESS</span><h3>{readyToSubmit ? "Application is ready to submit" : "Complete the remaining required items"}</h3></div>
             <ul>
               <ReadinessItem done={organizationComplete}>Organization details complete</ReadinessItem>
@@ -1140,17 +1141,17 @@ export function PartnerNgoApplication({
           </section>
 
           {application.status === "approved" && (
-            <div className="notice success ngo-application-approved">
+            <div className={`notice success ${styles.ngoApplicationApproved}`}>
               <div><strong>Your Organization is active.</strong><p>Open the organization workspace to manage projects, recruitment and operations.</p></div>
               {application.organization_id && <button className="primary" type="button" onClick={() => onOpenOrganization?.(application.organization_id!)}>Open Organization workspace</button>}
             </div>
           )}
           {application.status === "submitted" && (
-            <div className="ngo-under-review-card"><Check size={20}/><div><strong>Application submitted</strong><p>FieldLance is reviewing your organization details and supporting documents. We’ll notify you if changes are requested or when the application is approved.</p></div></div>
+            <div className={styles.ngoUnderReviewCard}><Check size={20}/><div><strong>Application submitted</strong><p>FieldLance is reviewing your organization details and supporting documents. We’ll notify you if changes are requested or when the application is approved.</p></div></div>
           )}
 
           {editable && (
-            <div className="ngo-submit-actions">
+            <div className={styles.ngoSubmitActions}>
               <button type="button" className="secondary" disabled={busy} onClick={() => setStep(3)}><ChevronLeft size={16}/> Back</button>
               <button type="button" className="secondary" disabled={busy} onClick={() => void saveDraft()}>Save draft</button>
               <button type="button" className="primary" disabled={busy || !readyToSubmit} onClick={() => void submitApplication()}><Send size={16}/> Submit application</button>
@@ -1158,28 +1159,28 @@ export function PartnerNgoApplication({
             </div>
           )}
           {application.status === "submitted" && (
-            <div className="ngo-submit-actions">
+            <div className={styles.ngoSubmitActions}>
               <button type="button" className="secondary" disabled={busy} onClick={() => window.confirm("Withdraw this submitted application?") && void runAction(() => rpc("withdraw_partner_ngo_application", { p_id: application.id, p_version: application.version }), "Application withdrawn.")}>Withdraw application</button>
             </div>
           )}
           {["rejected", "withdrawn"].includes(application.status) && (
-            <div className="ngo-submit-actions"><button type="button" className="secondary" disabled={busy} onClick={() => void startNew()}>Start a new application</button></div>
+            <div className={styles.ngoSubmitActions}><button type="button" className="secondary" disabled={busy} onClick={() => void startNew()}>Start a new application</button></div>
           )}
         </section>
       )}
 
       {submitSuccess && (
-        <div className="ngo-success-modal-backdrop" role="presentation" onMouseDown={(e) => { if (e.target === e.currentTarget) setSubmitSuccess(false); }}>
-          <section ref={successDialogRef} className="ngo-success-modal" role="dialog" aria-modal="true" aria-labelledby="ngo-submit-success-title" aria-describedby="ngo-submit-success-description" tabIndex={-1} onKeyDown={(event) => {
+        <div className={styles.ngoSuccessModalBackdrop} role="presentation" onMouseDown={(e) => { if (e.target === e.currentTarget) setSubmitSuccess(false); }}>
+          <section ref={successDialogRef} className={styles.ngoSuccessModal} role="dialog" aria-modal="true" aria-labelledby="ngo-submit-success-title" aria-describedby="ngo-submit-success-description" tabIndex={-1} onKeyDown={(event) => {
             if (event.key === "Escape") { event.preventDefault(); setSubmitSuccess(false); return; }
             trapFocus(event, successDialogRef.current);
           }}>
-            <div className="ngo-success-icon"><Check size={28}/></div>
+            <div className={styles.ngoSuccessIcon}><Check size={28}/></div>
             <span className="eyebrow">SUBMITTED TO FieldLance</span>
             <h2 id="ngo-submit-success-title">Application submitted successfully</h2>
             <p id="ngo-submit-success-description">Your Organization application has been submitted to FieldLance for review. We’ll notify you when it is reviewed or if changes are requested.</p>
-            <div className="ngo-modal-status"><span>Status</span><strong>Under review</strong></div>
-            <div className="ngo-success-actions">
+            <div className={styles.ngoModalStatus}><span>Status</span><strong>Under review</strong></div>
+            <div className={styles.ngoSuccessActions}>
               <button ref={successPrimaryRef} className="secondary" type="button" onClick={() => setSubmitSuccess(false)}>View application</button>
               <button className="primary" type="button" onClick={() => { setSubmitSuccess(false); onBackToDashboard?.(); }}>Back to dashboard</button>
             </div>
@@ -1210,9 +1211,9 @@ function StepActions({
   nextLabel?: string;
 }) {
   return (
-    <div className="ngo-step-actions">
+    <div className={styles.ngoStepActions}>
       {!first && <button type="button" className="secondary" disabled={busy} onClick={onBack}><ChevronLeft size={16}/> Back</button>}
-      <span className="ngo-step-actions-spacer" />
+      <span className={styles.ngoStepActionsSpacer} />
       {onSave && <button type="button" className="secondary" disabled={busy} onClick={onSave}>Save draft</button>}
       <button type="button" className="primary" disabled={busy} onClick={onNext}>{nextLabel}<ChevronRight size={16}/></button>
     </div>

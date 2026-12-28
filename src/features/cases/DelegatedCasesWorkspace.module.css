@@ -1,3 +1,13 @@
+/* Moved from global CSS in Phase 3 (2026-12-27): single-feature rules,
+   declarations unchanged, shared classes referenced via :global. */
+.followupLocationCapture,.followupLocationEvidence{margin:12px 0;padding:12px;border:1px solid #dbe7ed;border-radius:10px;background:#f8fbfd}
+.followupLocationCapture>strong,.followupLocationEvidence>strong{color:#355268;font-size:11px}
+.followupLocationCapture>p,.followupLocationEvidence>p{margin:4px 0 9px;color:#718392;font-size:9px}
+.followupLocationUnavailable{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:end;margin-top:10px}
+.followupLocationUnavailable button{min-height:38px}
+@media(max-width:600px){.followupLocationUnavailable{grid-template-columns:1fr}}
+/* End of Phase 3 moved legacy rules (token/breakpoint convergence is Phase 4). */
+
 .workspace {
   display: grid;
   min-width: 0;
@@ -8,9 +18,9 @@
 
 .workspace :global(.fl-button),
 .workspace :global(.fl-control),
-.workspace :global(.field select),
-.workspace :global(.field input:not([type="checkbox"]):not([type="radio"])),
-.workspace :global(.field textarea) {
+.workspace :global(.field) select,
+.workspace :global(.field) input:not([type="checkbox"]:not([type="radio"])),
+.workspace :global(.field) textarea {
   min-height: 44px;
   font-size: 13px;
 }
@@ -24,14 +34,14 @@
   line-height: 20px;
 }
 
-.workspace :global(.field input),
-.workspace :global(.field select),
-.workspace :global(.field textarea) {
+.workspace :global(.field) input,
+.workspace :global(.field) select,
+.workspace :global(.field) textarea {
   width: 100%;
   max-width: 100%;
 }
 
-.workspace :global(.field textarea) {
+.workspace :global(.field) textarea {
   min-height: 96px;
   resize: vertical;
 }
@@ -139,8 +149,8 @@
   gap: var(--fl-space-3);
 }
 
-.detailCard :global(.followup-location-evidence),
-.detailCard :global(.followup-location-capture) {
+.detailCard .followupLocationEvidence,
+.detailCard .followupLocationCapture {
   display: grid;
   gap: var(--fl-space-3);
   padding: var(--fl-space-3);
@@ -152,7 +162,7 @@
   line-height: 20px;
 }
 
-.detailCard :global(.followup-location-unavailable) {
+.detailCard .followupLocationUnavailable {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: end;
@@ -183,7 +193,7 @@
 
   .metricGrid,
   .workspace :global(.form-grid),
-  .detailCard :global(.followup-location-unavailable) {
+  .detailCard .followupLocationUnavailable {
     grid-template-columns: 1fr;
   }
 
@@ -197,9 +207,9 @@
 
   .workspace :global(.fl-button),
   .workspace :global(.fl-control),
-  .workspace :global(.field select),
-  .workspace :global(.field input:not([type="checkbox"]):not([type="radio"])),
-  .workspace :global(.field textarea),
+  .workspace :global(.field) select,
+  .workspace :global(.field) input:not([type="checkbox"]:not([type="radio"])),
+  .workspace :global(.field) textarea,
   .disclosure > summary {
     min-height: 48px;
   }

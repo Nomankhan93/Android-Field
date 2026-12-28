@@ -1,2 +1,18 @@
+/* Moved from global CSS in Phase 3 (2026-12-27): single-feature rules,
+   declarations unchanged, shared classes referenced via :global. */
+.ngoReviewWorkspace{display:grid;gap:22px}
+.ngoApplicationSummary{display:grid;grid-template-columns:minmax(140px,190px) 1fr;gap:10px 18px;margin:18px 0}
+.ngoApplicationSummary dt{font-weight:700;color:var(--poem-muted)}
+.ngoApplicationSummary dd{margin:0;overflow-wrap:anywhere}
+.ngoReviewWorkspace table{width:100%;border-collapse:collapse}
+.ngoReviewWorkspace th,.ngoReviewWorkspace td{border-bottom:1px solid var(--poem-line)}
+.ngoReviewWorkspace textarea{min-height:110px}
+@media(max-width:800px){.ngoApplicationSummary{grid-template-columns:1fr;gap:2px}}
+@media(max-width:800px){.ngoApplicationSummary dd{margin-bottom:12px}}
+.ngoReviewOrganizationCell,.ngoReviewHeadingWithLogo{display:flex;align-items:center;gap:11px;min-width:0}
+.ngoReviewOrganizationCell>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ngoReviewHeadingWithLogo h2{margin-top:4px}
+/* End of Phase 3 moved legacy rules (token/breakpoint convergence is Phase 4). */
+
 .root{display:grid;gap:var(--fl-space-4)}.mobileRecords{display:none}.decisionForm{display:grid;gap:var(--fl-space-4);max-width:760px}
 @media(max-width:639px){.desktopRecords{display:none}.mobileRecords{display:grid;gap:10px}.decisionForm button{min-height:48px}}

@@ -1,3 +1,4 @@
+import styles from "./Payments.module.css";
 type FinanceStage = "earned" | "approved" | "available" | "withdrawal" | "settled";
 
 const steps: readonly [FinanceStage, string, string][] = [
@@ -10,7 +11,7 @@ const steps: readonly [FinanceStage, string, string][] = [
 
 export function FinanceJourney({stage}:{stage:FinanceStage}){
   const activeIndex=Math.max(0,steps.findIndex(([value])=>value===stage));
-  return <div className="finance-journey" aria-label="FieldLance earnings lifecycle">
+  return <div className={styles.financeJourney} aria-label="FieldLance earnings lifecycle">
     {steps.map(([value,label,copy],index)=><div key={value} className={index<=activeIndex?"active":""}>
       <span>{index+1}</span><div><strong>{label}</strong><small>{copy}</small></div>
     </div>)}

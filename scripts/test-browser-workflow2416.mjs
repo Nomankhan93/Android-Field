@@ -66,7 +66,7 @@ try{
  assert.equal(await projectPage.evaluate(()=>window.fixture.projectRole),'project_manager','Project-manager fixture was not initialized');
  await ready(projectPage);await projectPage.locator('option[value="project:'+project+'"]').waitFor({state:'attached'});
  assert.equal(await projectPage.locator('#scope').inputValue(),'project:'+project,'Project deep link did not select its authorized workspace');
- const overview=projectPage.locator('.project-overview .project-command-card');
+ const overview=projectPage.locator('[class*="projectOverview"] [class*="projectCommandCard"]');
  const recruitmentNav=projectPage.locator('#workspace-navigation').getByRole('button',{name:'Recruitment',exact:true,includeHidden:true});
  const recruitmentTab=projectPage.locator('nav[aria-label="Project workspace sections"]').getByRole('button',{name:'Recruitment',exact:true,includeHidden:true});
  await overview.waitFor({state:'visible'});
@@ -85,7 +85,7 @@ try{
  await overview.waitFor({state:'visible'});
  assert.equal(await recruitmentNav.count(),0);
  assert.equal(await recruitmentTab.count(),0);
- assert.equal(await projectPage.locator('.project-overview .project-metric').filter({hasText:'Recruitment'}).count(),0);
+ assert.equal(await projectPage.locator('[class*="projectOverview"] [class*="projectMetric"]').filter({hasText:'Recruitment'}).count(),0);
  await projectPage.close();console.log('PASS J1 BROWSER same project scope role downgrade removes manager-only navigation');
  const switched=await freshPage(()=>{window.pauseBootstrap=true},templatePath);
  await switched.waitForFunction(()=>!!window.resumeBootstrap && !!window.switchFixtureUser);

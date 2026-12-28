@@ -6,6 +6,7 @@ import { AreaSelector } from "../geography/AreaSelector";
 import { selectableArea } from "../geography/areaSelection";
 import { type Geo } from "../geography/model";
 import type { Template } from "./model";
+import styles from "./SurveyProjectDrafts.module.css";
 
 type Draft = Database["public"]["Tables"]["survey_project_drafts"]["Row"];
 type ReviewEvent = Database["public"]["Tables"]["survey_project_review_events"]["Row"];
@@ -194,7 +195,7 @@ export function SurveyProjectDrafts({
   }
 
   return (
-    <section className="project-self-service" aria-label="Organization project drafts">
+    <section className={styles.projectSelfService} aria-label="Organization project drafts">
       <div className="panel-title">
         <div>
           <h3>Project drafts</h3>
@@ -208,7 +209,7 @@ export function SurveyProjectDrafts({
       {error && <p className="notice error" role="alert">{error}</p>}
       {message && <p className="notice success" role="status">{message}</p>}
 
-      <div className="project-draft-list">
+      <div className={styles.projectDraftList}>
         {drafts.map((draft) => {
           const history = eventsByDraft.get(draft.id) || [];
           const editable = !draft.approved_project_id;
@@ -225,7 +226,7 @@ export function SurveyProjectDrafts({
         })}
       </div>
 
-      <fieldset disabled={busy} className="project-draft-editor">
+      <fieldset disabled={busy} className={styles.projectDraftEditor}>
         <legend>{editor.version ? "Edit project draft" : "New project draft"}</legend>
         <div className="form-grid">
           <label className="field">

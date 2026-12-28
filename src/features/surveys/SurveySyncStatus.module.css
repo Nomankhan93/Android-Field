@@ -1,3 +1,17 @@
+/* Moved from global CSS in Phase 3 (2026-12-27): single-feature rules,
+   declarations unchanged, shared classes referenced via :global. */
+.surveySync{position:relative;font-size:12px}
+.surveySync>summary{list-style:none;cursor:pointer;padding:7px 10px;border:1px solid #dbe4f1;border-radius:999px;background:#f7f9fd;color:#526b94;white-space:nowrap}
+.surveySync>summary::-webkit-details-marker{display:none}
+.surveySync:global(.offline)>summary{background:#fff6e8;color:#946521;border-color:#f0d8ad}
+@media(max-width:800px){.surveySync>summary{max-width:145px;overflow:hidden;text-overflow:ellipsis}}
+@media(max-width:520px){.surveySync>summary{max-width:118px}}
+.syncCompact{display:none}
+@media(max-width:650px){.surveySync>summary{font-size:11px;padding:8px 6px;white-space:nowrap;max-width:none}}
+@media(max-width:650px){.syncFull{display:none}}
+@media(max-width:650px){.syncCompact{display:inline}}
+/* End of Phase 3 moved legacy rules (token/breakpoint convergence is Phase 4). */
+
 .syncPanel {
   min-width: 0;
   border: 1px solid var(--fl-border);

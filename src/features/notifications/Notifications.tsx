@@ -14,6 +14,7 @@ import type { Database } from "../../lib/supabase/database.types";
 import type { RouteTarget } from "../../app/routes";
 import { notificationActionTarget, notificationSourceVisible } from "./notificationAction";
 import { reportDiagnostic, userFacingError } from "../../lib/observability";
+import styles from "./Notifications.module.css";
 
 type Row = Database["public"]["Tables"]["notifications"]["Row"];
 type Preference = Database["public"]["Tables"]["notification_preferences"]["Row"];
@@ -236,22 +237,22 @@ export function Notifications({
   }
 
   return (
-    <section className="notification-center" data-personal={mode==="personal"}>
-      <div className="mobile-updates-heading"><h2>Updates</h2><span>{unread} unread</span></div>
-      <div className="notification-center-hero">
+    <section className={styles.notificationCenter} data-personal={mode==="personal"}>
+      <div className={styles.mobileUpdatesHeading}><h2>Updates</h2><span>{unread} unread</span></div>
+      <div className={styles.notificationCenterHero}>
         <div>
           <span className="eyebrow">COMMUNICATION CENTER</span>
           <h2>Updates that lead to action</h2>
           <p>Track operational updates, open the linked workflow, manage delivery preferences and publish authorized broadcasts.</p>
         </div>
-        <div className="notification-center-actions">
+        <div className={styles.notificationCenterActions}>
           <button className="secondary" disabled={busy || unread === 0} onClick={() => void markAllRead()}><CheckCheck size={16}/>Mark all read</button>
           <button className="secondary" onClick={() => setPreferencesOpen((value) => !value)}><Settings2 size={16}/>Preferences</button>
           {canBroadcast && <button className="primary" onClick={() => setBroadcastOpen((value) => !value)}><Megaphone size={16}/>Broadcast</button>}
         </div>
       </div>
 
-      <div className="notification-center-metrics">
+      <div className={styles.notificationCenterMetrics}>
         <div><BellRing size={18}/><span>Unread</span><strong>{unread}</strong></div>
         <div><Clock3 size={18}/><span>Last 7 days</span><strong>{recent}</strong></div>
         <div><MessageSquareText size={18}/><span>Urgent visible</span><strong>{urgent}</strong></div>
@@ -260,16 +261,16 @@ export function Notifications({
       {error && <p role="alert" className="notice error">{error}</p>}
       {notice && <p role="status" className="notice success">{notice}</p>}
 
-      {preferencesOpen && <div className="notification-preferences panel">
+      {preferencesOpen && <div className={`${styles.notificationPreferences} panel`}>
         <div className="panel-title"><div><span className="eyebrow">IN-APP PREFERENCES</span><h3>Announcement preferences</h3></div></div>
         <p className="fine">Choose whether to receive optional in-app announcements. In-app transactional updates stay available.</p>
-        <div className="notification-preference-grid">
+        <div className={styles.notificationPreferenceGrid}>
           {([['broadcasts_enabled','Broadcast announcements']] as Array<[keyof typeof preferences,string]>).map(([key,label])=><label key={key}><input type="checkbox" checked={Boolean(preferences[key])} onChange={(e)=>setPreferences({...preferences,[key]:e.target.checked})}/><span><strong>{label}</strong><small>Receive optional in-app announcements.</small></span></label>)}
         </div>
         <div className="actions"><button className="primary" disabled={busy} onClick={() => void savePreferences()}>Save preferences</button><button className="secondary" onClick={()=>setPreferencesOpen(false)}>Cancel</button></div>
       </div>}
 
-      {broadcastOpen && canBroadcast && <div className="notification-broadcast panel">
+      {broadcastOpen && canBroadcast && <div className={`${styles.notificationBroadcast} panel`}>
         <div className="panel-title"><div><span className="eyebrow">AUTHORIZED BROADCAST</span><h3>Publish an operational announcement</h3></div></div>
         <div className="form-grid">
           <label className="field">Audience<select value={broadcastAudience} onChange={(e)=>setBroadcastAudience(e.target.value)}>{broadcastOptions(mode).map(([value,label])=><option value={value} key={value}>{label}</option>)}</select></label>
@@ -279,27 +280,27 @@ export function Notifications({
           <label className="field span-2">Message<textarea value={broadcastBody} maxLength={4000} onChange={(e)=>setBroadcastBody(e.target.value)} placeholder="What does this audience need to know or do?"/></label>
         </div>
         <div className="actions"><button className="primary" disabled={busy || !broadcastTitle.trim() || !broadcastBody.trim()} onClick={() => void publishBroadcast()}>Publish broadcast</button><button className="secondary" onClick={()=>setBroadcastOpen(false)}>Cancel</button></div>
-        {!!broadcasts.length && <div className="notification-broadcast-history"><strong>Recent broadcasts</strong>{broadcasts.map((item)=><div key={item.id}><span>{item.title}</span><small>{human(item.audience_type)} · {item.recipient_count} recipients · {new Date(item.created_at).toLocaleString()}</small></div>)}</div>}
+        {!!broadcasts.length && <div className={styles.notificationBroadcastHistory}><strong>Recent broadcasts</strong>{broadcasts.map((item)=><div key={item.id}><span>{item.title}</span><small>{human(item.audience_type)} · {item.recipient_count} recipients · {new Date(item.created_at).toLocaleString()}</small></div>)}</div>}
       </div>}
 
-      <div className="notification-center-tabs" role="tablist" aria-label="Notification filters">
+      <div className={styles.notificationCenterTabs} role="tablist" aria-label="Notification filters">
         {filters.map(([value,label])=><button type="button" role="tab" aria-selected={filter===value} className={filter===value ? 'active' : ''} key={value} onClick={()=>setFilter(value)}>{label}{value==='unread' && unread>0 ? <span>{unread}</span> : null}</button>)}
       </div>
 
-      <div className="notification-list" aria-busy={busy}>
-        {items.map((row)=><article className={`notification-card ${!row.read_at ? 'unread' : ''} priority-${row.priority}`} key={row.id}>
-          <div className="notification-card-top"><div className="notification-tags"><span className="notification-category">{human(row.category)}</span>{row.priority!=='normal'&&<span className={`notification-priority ${row.priority}`}>{human(row.priority)}</span>}{!row.read_at&&<span className="notification-unread-dot">Unread</span>}</div><small>{new Date(row.created_at).toLocaleString()}</small></div>
+      <div className={styles.notificationList} aria-busy={busy}>
+        {items.map((row)=><article className={`${styles.notificationCard} ${!row.read_at ? 'unread' : ''} priority-${row.priority}`} key={row.id}>
+          <div className={styles.notificationCardTop}><div className={styles.notificationTags}><span className={styles.notificationCategory}>{human(row.category)}</span>{row.priority!=='normal'&&<span className={`${styles.notificationPriority} ${row.priority}`}>{human(row.priority)}</span>}{!row.read_at&&<span className={styles.notificationUnreadDot}>Unread</span>}</div><small>{new Date(row.created_at).toLocaleString()}</small></div>
           <h3>{row.title}</h3><p>{row.body}</p>
-          <div className="notification-card-actions">
+          <div className={styles.notificationCardActions}>
             {(row.action_page || row.source_kind) && <button className="primary" disabled={busy} onClick={()=>void openAction(row)}>{row.action_label || 'Open'}<ArrowRight size={14}/></button>}
             {!row.read_at && <button className="secondary" disabled={busy} onClick={()=>void markRead(row)}>Mark read</button>}
             <button className="secondary" disabled={busy} onClick={()=>void archive(row,!row.archived_at)}><Archive size={14}/>{row.archived_at ? 'Restore' : 'Archive'}</button>
           </div>
         </article>)}
-        {!items.length && <div className="notification-empty"><BellRing size={28}/><strong>No updates in this view</strong><p>New operational notifications will appear here when an authorized workflow needs your attention.</p></div>}
+        {!items.length && <div className={styles.notificationEmpty}><BellRing size={28}/><strong>No updates in this view</strong><p>New operational notifications will appear here when an authorized workflow needs your attention.</p></div>}
       </div>
 
-      {hasMore && <div className="notification-load-more"><button className="secondary" disabled={busy} onClick={()=>void load(filter,offset+50,true)}>Load more</button></div>}
+      {hasMore && <div className={styles.notificationLoadMore}><button className="secondary" disabled={busy} onClick={()=>void load(filter,offset+50,true)}>Load more</button></div>}
     </section>
   );
 }

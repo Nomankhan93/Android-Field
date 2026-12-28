@@ -1,0 +1,65 @@
+/* Moved from global CSS in Phase 3 (2026-12-27): single-feature rules,
+   declarations unchanged, shared classes referenced via :global. */
+.uploadForm{display:grid;grid-template-columns:170px minmax(0,1fr) auto;gap:15px;align-items:end;margin:25px 0}
+.documentHeading{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.documentHeading strong{font-size:15px;overflow-wrap:anywhere}
+.documentHeading small{display:block;margin-top:8px}
+@media(max-width:1000px){.uploadForm{grid-template-columns:1fr}}
+@media(max-width:1000px){.uploadForm>button{justify-self:start}}
+@media(max-width:600px){.documentHeading{align-items:flex-start}}
+.structuredField{border:1px solid #e0e7f3;border-radius:10px;padding:20px;margin:24px 0}
+.structuredField>legend{font-size:15px;font-weight:600;padding:0 8px}
+.structuredField>p{font-size:14px;color:#788aa4;margin-bottom:14px}
+.multiSelectSearch{margin-bottom:14px}
+.choiceGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 16px;max-height:260px;overflow:auto;padding:4px}
+.choiceItem{display:flex;align-items:flex-start;gap:10px;font-size:14px;color:#52627c;padding:8px;border-radius:7px}
+.choiceItem:hover{background:#f7f9fd}
+.choiceItem input{width:18px;height:18px;margin-top:1px}
+.selectedChips{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.chip{padding:7px 10px;border-radius:999px;background:#edf2ff;color:#294fc9;font-size:12px}
+.otherInline{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;margin-top:14px}
+.preferredAreas :global(.geo-picker){margin-top:12px}
+.compactActions{padding-top:12px}
+.selectedAreaList{margin-top:14px;border-top:1px solid #e8edf5}
+.selectedArea{display:flex;justify-content:space-between;gap:16px;align-items:center;padding:12px 0;border-bottom:1px solid #eef2f7;font-size:13px;color:#52627c}
+.referenceCard{border:1px solid #e4eaf4;border-radius:9px;padding:18px;margin:14px 0;background:#fbfcff}
+.referenceCard :global(.panel-title){padding:0 0 8px}
+.referenceCard :global(.form-grid){margin:12px 0}
+.referenceCard textarea{min-height:72px}
+.detailSpan{grid-column:1/-1}
+@media(max-width:800px){.choiceGrid{grid-template-columns:1fr}}
+@media(max-width:800px){.otherInline{grid-template-columns:1fr}}
+@media(max-width:800px){.structuredField{padding:15px}}
+@media(max-width:800px){.selectedArea{align-items:flex-start;flex-direction:column;gap:4px}}
+.profileEditorHeader{display:grid;grid-template-columns:auto minmax(0,1fr);gap:24px;align-items:start;margin-bottom:12px}
+.profileEditorHeading :global(.panel-title){padding:0 0 10px}
+.profileEditorHeading>p{font-size:14px;color:#8290a6;max-width:980px}
+.profilePhotoBlock{display:flex;flex-direction:column;align-items:center;gap:10px;min-width:132px}
+.profilePhotoFrame{width:118px;height:118px;border-radius:18px;background:#edf2ff;color:#3155c7;display:flex;align-items:center;justify-content:center;overflow:hidden;font-size:32px;font-weight:700;border:1px solid #dbe4f3;box-shadow:0 4px 18px #24447c12}
+.profilePhotoFrame img{width:100%;height:100%;object-fit:cover}
+.profilePhotoActions{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
+.photoUploadButton{position:relative;overflow:hidden;cursor:pointer}
+.photoUploadButton input{position:absolute;inset:0;opacity:0;cursor:pointer}
+.photoError{max-width:180px;text-align:center;color:#a1372c}
+:global(.detail)>.profilePhotoBlock{align-items:flex-start;margin-bottom:22px}
+:global(.detail)>.profilePhotoBlock .profilePhotoActions{justify-content:flex-start}
+@media(max-width:700px){.profileEditorHeader{grid-template-columns:1fr}}
+@media(max-width:700px){.profilePhotoBlock{align-items:flex-start}}
+@media(max-width:700px){.profilePhotoActions{justify-content:flex-start}}
+@media(max-width:700px){.profilePhotoFrame{width:104px;height:104px}}
+.experiencePlatform{margin:22px 0 28px;padding:20px;border:1px solid var(--poem-line,#e3eaf5);border-radius:10px;background:var(--poem-surface,#fbfcfe)}
+.experiencePlatform>:global(.panel-title){padding:0 0 14px}
+.experiencePlatform>:global(.panel-title) p{margin-top:7px;color:#7d8ba3;font-size:13px}
+.experiencePlatform :global(.document-row){padding:18px 0;border-top:1px solid #e8edf5}
+.experiencePlatform :global(.document-row) p{margin:6px 0;color:#657791;font-size:14px}
+.experiencePlatform .compactStats{grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin:14px 0 0}
+.experiencePlatform .compactStats>div{padding:10px 12px;border:1px solid #e6ebf4;border-radius:8px;background:#fff}
+.experiencePlatform .compactStats small{display:block}
+.experiencePlatform .compactStats strong{display:block;margin-top:4px;color:#31496d}
+.experiencePlatform hr{border:0;border-top:1px solid #e3eaf5;margin:24px 0}
+.experiencePlatform>h3{margin-bottom:8px}
+.experiencePlatform>:global(.actions){margin-top:12px}
+@media(max-width:800px){.experiencePlatform{padding:16px}}
+@media(max-width:800px){.experiencePlatform .compactStats{grid-template-columns:1fr 1fr}}
+@media(max-width:800px){.experiencePlatform :global(.actions){align-items:stretch;flex-direction:column}}
+@media(max-width:800px){.experiencePlatform :global(.actions) button{width:100%}}

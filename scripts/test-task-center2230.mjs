@@ -8,7 +8,7 @@ const taskCenter = read('src/features/operations/TaskCenter.tsx');
 const shell = read('src/app/AppShell.tsx');
 const nav = read('src/app/navigation.ts');
 const capabilityContract = read('src/app/capabilityContract.ts');
-const styles = read('src/styles/design-system.css');
+const styles = read('src/features/operations/TaskCenter.module.css'); // CSS Phase 3: task-center rules moved to feature module
 const types = read('src/lib/supabase/database.types.ts');
 
 let passed = 0;
@@ -101,12 +101,12 @@ await ok('workspace dashboards link into Task Center without replacing their exi
 });
 
 await ok('Task Center has responsive dedicated FieldLance styling', async () => {
-  for (const className of ['task-center','task-center-hero','task-center-metrics','task-center-tabs','task-center-card','task-center-meta-grid']) {
+  for (const className of ['taskCenter','taskCenterHero','taskCenterMetrics','taskCenterTabs','taskCenterCard','taskCenterMetaGrid']) {
     assert.match(styles, new RegExp(`\\.${className}`));
   }
-  assert.match(styles, /@media\(max-width:900px\).*task-center-metrics/s);
-  assert.match(styles, /@media\(max-width:620px\).*task-center-hero/s);
-  assert.match(styles, /@media\(max-width:420px\).*task-center-metrics/s);
+  assert.match(styles, /@media\(max-width:900px\).*taskCenterMetrics/s);
+  assert.match(styles, /@media\(max-width:620px\).*taskCenterHero/s);
+  assert.match(styles, /@media\(max-width:420px\).*taskCenterMetrics/s);
 });
 
 await ok('2.23.0 Task Center migration remains present in later releases', async () => {

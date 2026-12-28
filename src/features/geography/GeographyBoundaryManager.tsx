@@ -3,6 +3,7 @@ import { MapPinned, Trash2 } from "lucide-react";
 import { rpc } from "../../lib/supabase/client";
 import type { Geo } from "./model";
 import { geographyPath } from "./model";
+import styles from "./GeographyBoundaryManager.module.css";
 
 type BoundaryRow = { geography_id: string; name: string; kind: string; code: string; geometry: unknown; source_note: string; source_version: string; updated_at: string };
 type Call = (name: string, args?: Record<string, unknown>) => Promise<unknown>;
@@ -38,17 +39,17 @@ export function GeographyBoundaryManager({ rows }: { rows: Geo[] }) {
     catch (cause) { setError((cause as Error).message); } finally { setBusy(false); }
   }
   const eligible = rows.filter(item => item.active && ["province", "division", "district", "taluka", "uc", "village", "ward"].includes(item.kind));
-  return <details className="geography-boundary-manager">
+  return <details className={styles.geographyBoundaryManager}>
     <summary><MapPinned size={16}/> Geographic boundaries for field-quality checks</summary>
     <p>Optional authoritative Polygon/MultiPolygon GeoJSON enables true point-in-area classification. Without a boundary, FieldLance returns <strong>unable to determine</strong> rather than guessing. GeoJSON coordinates must use <code>[longitude, latitude]</code>.</p>
     {error && <p className="notice error" role="alert">{error}</p>}{notice && <p className="notice" role="status">{notice}</p>}
     <label className="field">Administrative area<select value={area} onChange={event => setArea(event.target.value)}><option value="">Choose area</option>{eligible.map(item => <option key={item.id} value={item.id}>{geographyPath(item.id, rows).map(node => node.name).join(" / ")} · {item.kind}</option>)}</select></label>
     {area && <form onSubmit={save}>
       <div className="form-grid"><label className="field">Boundary source / authority<input required minLength={3} maxLength={1000} value={source} onChange={event => setSource(event.target.value)} placeholder="Official GIS/source reference"/></label><label className="field">Source version / date<input maxLength={120} value={version} onChange={event => setVersion(event.target.value)} placeholder="e.g. 2026-09 or dataset version"/></label></div>
-      <label className="field">Polygon / MultiPolygon GeoJSON<textarea className="geography-boundary-json" required value={geojson} onChange={event => setGeojson(event.target.value)} placeholder='{"type":"Polygon","coordinates":[...]}'/></label>
+      <label className="field">Polygon / MultiPolygon GeoJSON<textarea className={styles.geographyBoundaryJson} required value={geojson} onChange={event => setGeojson(event.target.value)} placeholder='{"type":"Polygon","coordinates":[...]}'/></label>
       <button className="primary" disabled={busy || !geojson.trim() || !source.trim()}>{busy ? "Saving…" : existing ? "Update boundary" : "Save boundary"}</button>
       {existing && <p className="fine">Current boundary updated {new Date(existing.updated_at).toLocaleString()} · {existing.source_note}{existing.source_version ? ` · ${existing.source_version}` : ""}</p>}
     </form>}
-    {area && existing && <form className="geography-boundary-remove" onSubmit={remove}><label className="field">Removal reason<input name="reason" required minLength={5} maxLength={1000}/></label><button className="secondary" disabled={busy}><Trash2 size={14}/> Remove boundary</button></form>}
+    {area && existing && <form className={styles.geographyBoundaryRemove} onSubmit={remove}><label className="field">Removal reason<input name="reason" required minLength={5} maxLength={1000}/></label><button className="secondary" disabled={busy}><Trash2 size={14}/> Remove boundary</button></form>}
   </details>;
 }

@@ -1,0 +1,179 @@
+/* Moved from global CSS in Phase 3 (2026-12-27): single-feature rules,
+   declarations unchanged, shared classes referenced via :global. */
+.ngoApplicationWorkspace{display:grid;gap:22px}
+.ngoApplicationIntro{max-width:920px}
+.ngoApplicationDocuments{margin-top:0}
+.ngoApplicationWorkspace textarea{min-height:110px}
+.ngoApplicationApproved{display:flex;align-items:center;justify-content:space-between;gap:18px}
+.ngoApplicationApproved p{margin:5px 0 0}
+.ngoApplicationApproved button{flex-shrink:0}
+@media(max-width:620px){.ngoApplicationApproved{align-items:flex-start;flex-direction:column}}
+.ngoApplicationV2{width:min(100%,1180px);margin:0 auto;gap:18px}
+.ngoApplicationV2>:global(.notice){margin:0}
+.ngoApplicationStatusbar{display:flex;align-items:flex-start;justify-content:space-between;gap:28px;padding:22px 24px;border:1px solid var(--fieldlance-line);border-radius:var(--fieldlance-radius-lg);background:linear-gradient(135deg,#f7fbff,#fff 62%);box-shadow:var(--fieldlance-shadow)}
+.ngoApplicationStatusbar>div:first-child{min-width:0}
+.ngoApplicationStatusbar strong{display:block;margin:4px 0 5px;color:var(--fieldlance-ink);font-size:19px}
+.ngoApplicationStatusbar p{max-width:760px;color:var(--fieldlance-muted);font-size:13px;line-height:1.6}
+.ngoApplicationStatusMeta{display:flex;align-items:flex-end;flex-direction:column;gap:8px;flex-shrink:0}
+.ngoApplicationStatusMeta>span{color:var(--fieldlance-muted);font-size:12px}
+.ngoApplicationStepper{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;padding:8px;border:1px solid var(--fieldlance-line);border-radius:14px;background:#eef4f8;overflow:hidden}
+.ngoApplicationStepper button{display:flex;align-items:center;gap:10px;min-width:0;min-height:62px;padding:10px 12px;border-radius:10px;color:#607087;text-align:left}
+.ngoApplicationStepper button:hover:not(:disabled){background:#fff}
+.ngoApplicationStepper button:global(.active){background:#fff;color:var(--fieldlance-navy);box-shadow:0 2px 8px #071a3212}
+.ngoApplicationStepper button:global(.complete) .ngoStepNumber{background:var(--fieldlance-success-bg);color:#11643e;border-color:#b8e5cf}
+.ngoApplicationStepper button:disabled{opacity:.48}
+.ngoApplicationStepper button>span:last-child{display:flex;min-width:0;flex-direction:column;gap:2px}
+.ngoApplicationStepper strong{overflow:hidden;font-size:12px;text-overflow:ellipsis;white-space:nowrap}
+.ngoApplicationStepper small{overflow:hidden;color:#8795a8;font-size:10px;text-overflow:ellipsis;white-space:nowrap}
+.ngoStepNumber{display:grid;place-items:center;width:27px;height:27px;flex:0 0 27px;border:1px solid #cfdbe7;border-radius:50%;background:#fff;color:#61778e;font-size:11px;font-weight:750}
+.ngoApplicationStepper button:global(.active) .ngoStepNumber{border-color:#93bce2;background:#eaf4fd;color:#0a78d8}
+.ngoStepProgressMobile{display:none}
+.ngoStepCard{padding:30px 32px;border:1px solid var(--fieldlance-line);border-radius:var(--fieldlance-radius-lg);background:#fff;box-shadow:var(--fieldlance-shadow)}
+.ngoStepHeading{display:flex;align-items:flex-start;justify-content:space-between;gap:24px;margin-bottom:26px}
+.ngoStepHeading h2{margin:5px 0 7px;color:var(--fieldlance-ink);font-size:23px;letter-spacing:-.025em}
+.ngoStepHeading p{max-width:720px;color:var(--fieldlance-muted);font-size:13px;line-height:1.65}
+.ngoStepHeading>svg{width:24px;height:24px;padding:10px;box-sizing:content-box;border-radius:12px;background:#edf6fd;color:var(--fieldlance-blue);flex-shrink:0}
+.ngoRequiredNote{margin:20px 0 4px!important;color:var(--fieldlance-muted)!important;font-size:12px!important}
+.ngoRequiredNote span{color:#c94c45}
+.ngoFormGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px 24px;margin:18px 0 22px}
+.ngoFormGrid :global(.field),.ngoStepCard>:global(.field){gap:7px;color:#465a72;font-size:13px;font-weight:600}
+.ngoFormGrid :global(.field)>small,.ngoStepCard>:global(.field)>small{font-weight:400}
+.ngoFormGrid input,.ngoFormGrid select,.ngoStepCard>:global(.field) input,.ngoStepCard>:global(.field) textarea{min-height:49px;border-color:#d6e0ea;border-radius:9px}
+.ngoFormGrid input:focus,.ngoFormGrid select:focus,.ngoStepCard>:global(.field) input:focus,.ngoStepCard>:global(.field) textarea:focus{border-color:var(--fieldlance-blue);box-shadow:0 0 0 3px #0a78d819}
+.fieldError{display:block;margin-top:2px;color:#a53a34!important;font-size:12px!important;font-weight:550!important;line-height:1.45}
+.ngoStepActions{position:sticky;bottom:0;z-index:6;display:flex;align-items:center;gap:10px;margin:28px -32px -30px;padding:16px 32px;border-top:1px solid var(--fieldlance-line);background:#ffffffef;backdrop-filter:blur(10px);border-radius:0 0 var(--fieldlance-radius-lg) var(--fieldlance-radius-lg)}
+.ngoStepActionsSpacer{flex:1}
+.ngoStepActions button{min-height:44px}
+.ngoAreaBuilder{padding:18px;border:1px solid #dce6ef;border-radius:12px;background:#f8fbfd}
+.ngoAreaBuilder :global(.area-selector){margin:0 0 14px;padding:0;border:0;background:transparent}
+.ngoAreaBuilder :global(.area-selector) legend{padding:0;color:var(--fieldlance-ink);font-size:15px}
+.ngoAreaBuilder :global(.area-selector) p{color:var(--fieldlance-muted)}
+.ngoSelectedAreas{display:flex;flex-wrap:wrap;gap:10px;margin:18px 0}
+.ngoAreaChip,.ngoProgramChip{display:inline-flex;align-items:center;gap:7px;max-width:100%;padding:8px 10px;border:1px solid #cfe1ef;border-radius:999px;background:#f0f7fd;color:#294f70;font-size:12px;font-weight:650}
+.ngoAreaChip span,.ngoProgramChip{overflow-wrap:anywhere}
+.ngoAreaChip button,.ngoProgramChip button{display:grid;place-items:center;width:20px;height:20px;min-height:20px;padding:0;border-radius:50%;color:#657b90}
+.ngoAreaChip button:hover,.ngoProgramChip button:hover{background:#dcebf7;color:#173b59}
+.ngoEmptyState{display:flex;align-items:center;justify-content:center;flex-direction:column;gap:7px;padding:26px;border:1px dashed #cddae7;border-radius:12px;background:#fafcfd;color:#7b8ca0;text-align:center}
+.ngoEmptyState svg{color:#8ca9be}
+.ngoEmptyState strong{color:#50667d;font-size:14px}
+.ngoEmptyState span{font-size:12px}
+.ngoProgramSelected{display:flex;flex-wrap:wrap;gap:8px;min-height:48px;margin-bottom:18px;padding:10px;border:1px dashed #d6e1eb;border-radius:11px;background:#fbfcfe}
+.ngoProgramPlaceholder{align-self:center;color:#8290a3;font-size:12px}
+.ngoProgramSearch{position:relative;display:flex;align-items:center;margin-bottom:12px}
+.ngoProgramSearch svg{position:absolute;left:13px;color:#8296a9}
+.ngoProgramSearch input{min-height:46px;padding-left:40px;border-radius:9px}
+.ngoProgramOptions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.ngoProgramOptions label{display:flex;align-items:center;gap:9px;padding:10px 11px;border:1px solid #dce5ee;border-radius:9px;background:#fff;color:#52667b;font-size:12px;cursor:pointer}
+.ngoProgramOptions label:hover{border-color:#bdd3e6;background:#f8fbfd}
+.ngoProgramOptions label:global(.selected){border-color:#a9d9c4;background:#eff9f4;color:#1d6446}
+.ngoProgramOptions input{width:17px;height:17px;min-height:17px;accent-color:var(--fieldlance-emerald)}
+.ngoProgramOptions p{grid-column:1/-1;padding:14px;color:var(--fieldlance-muted);font-size:12px}
+.ngoCustomProgram{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:end;margin-top:18px}
+.ngoCustomProgram :global(.field){margin:0}
+.ngoDocumentUpload{display:grid;grid-template-columns:minmax(210px,270px) minmax(0,1fr);gap:18px;align-items:start;padding:20px;border:1px solid #dce6ef;border-radius:12px;background:#f8fbfd}
+.ngoDropzone{display:flex;align-items:center;justify-content:center;flex-direction:column;gap:7px;min-height:185px;padding:20px;border:1.5px dashed #bfcfdd;border-radius:11px;background:#fff;color:#62778b;text-align:center;transition:border-color .16s ease,background .16s ease}
+.ngoDropzone.dragging{border-color:var(--fieldlance-blue);background:#f0f8ff}
+.ngoDropzone>svg{color:#5c87ad}
+.ngoDropzone strong{max-width:100%;overflow-wrap:anywhere;color:#344d65;font-size:13px}
+.ngoDropzone>span{font-size:12px}
+.ngoFilePicker{position:relative;overflow:hidden;cursor:pointer}
+.ngoFilePicker input{position:absolute;inset:0;opacity:0;cursor:pointer}
+.ngoUploadActions{grid-column:1/-1;display:flex;align-items:center;justify-content:flex-end;gap:12px}
+.ngoDocumentList{display:grid;gap:10px;margin-top:18px}
+.ngoDocumentCard{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;gap:12px;align-items:center;padding:14px 15px;border:1px solid #e0e7ef;border-radius:11px;background:#fff}
+.ngoDocumentIcon{display:grid;place-items:center;width:38px;height:38px;border-radius:9px;background:#eef6fc;color:#4277a2}
+.ngoDocumentMeta{min-width:0}
+.ngoDocumentMeta strong{display:block;overflow:hidden;color:#324a62;font-size:13px;text-overflow:ellipsis;white-space:nowrap}
+.ngoDocumentMeta small{display:block;margin-top:3px}
+.ngoDocumentMeta p{margin-top:5px;color:#6b7f92;font-size:12px}
+.ngoDocumentActions{display:flex;align-items:center;gap:8px}
+.ngoDocumentReplace{position:relative;display:inline-flex;align-items:center;justify-content:center;min-height:40px;padding:0 13px;overflow:hidden;border:1px solid var(--fieldlance-line);border-radius:var(--fieldlance-radius-sm);background:#fff;color:var(--fieldlance-ink);font-size:13px;font-weight:600;cursor:pointer}
+.ngoDocumentReplace:hover:not(:global(.disabled)){background:#f2f6fa;border-color:#cbd7e4}
+.ngoDocumentReplace:focus-within{outline:3px solid #0a78d8;outline-offset:3px}
+.ngoDocumentReplace:global(.disabled){cursor:not-allowed;opacity:.62}
+.ngoDocumentReplace input{position:absolute;inset:0;opacity:0;cursor:pointer}
+.ngoDocumentReplace:global(.disabled) input{cursor:not-allowed}
+.ngoDocumentCard :global(.document-review){grid-column:2/-1;display:grid;grid-template-columns:220px minmax(0,1fr) auto;gap:10px;align-items:end;padding-top:12px;border-top:1px solid #e7edf3}
+.ngoReviewSummaryGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.ngoReviewCard{padding:17px;border:1px solid #dee7ef;border-radius:11px;background:#fbfcfd}
+.ngoReviewCardIdentity{display:flex;align-items:center;gap:14px}
+.ngoReviewCard h3{margin:4px 0;color:var(--fieldlance-ink);font-size:17px}
+.ngoReviewCard p{color:var(--fieldlance-muted);font-size:12px;line-height:1.55}
+.ngoReviewCard dl{display:grid;grid-template-columns:145px minmax(0,1fr);gap:8px 12px;margin:10px 0 0;font-size:12px}
+.ngoReviewCard dt{color:#8190a1}
+.ngoReviewCard dd{margin:0;color:#3d5369;overflow-wrap:anywhere}
+.ngoReviewCardWide{grid-column:1/-1}
+.ngoReviewTags{display:flex;flex-wrap:wrap;gap:7px;margin-top:10px}
+.ngoReviewTags span{padding:6px 8px;border-radius:999px;background:#edf5fb;color:#48657f;font-size:11px}
+.ngoReviewTags em{color:#8190a1;font-size:12px}
+.ngoReviewDocuments{display:grid;gap:8px;margin-top:10px}
+.ngoReviewDocuments>article{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px 11px;border:1px solid #e3eaf1;border-radius:9px;background:#fff}
+.ngoReviewDocumentIcon{display:grid;place-items:center;width:32px;height:32px;border-radius:8px;background:#eef6fc;color:#4277a2}
+.ngoReviewDocuments strong{display:block;overflow:hidden;color:#3b5268;font-size:12px;text-overflow:ellipsis;white-space:nowrap}
+.ngoReviewDocuments small{display:block;margin-top:2px;color:#8190a1;font-size:11px}
+.ngoReviewDocuments em{color:#8190a1;font-size:12px}
+.ngoReviewEditLinks{display:flex;flex-wrap:wrap;gap:10px;margin:14px 0 20px}
+.ngoReadinessCard{display:grid;grid-template-columns:minmax(0,1fr) minmax(280px,.8fr);gap:24px;margin-top:20px;padding:20px;border:1px solid #dce6ef;border-radius:12px;background:#f8fbfd}
+.ngoReadinessCard h3{margin:5px 0;color:var(--fieldlance-ink);font-size:17px}
+.ngoReadinessCard ul{display:grid;gap:8px;margin:0;padding:0;list-style:none}
+.ngoReadinessCard li{display:flex;align-items:center;gap:8px;color:#51677c;font-size:12px}
+.ngoReadinessCard li>span{display:grid;place-items:center;width:22px;height:22px;border-radius:50%}
+.ngoReadinessCard li:global(.ready)>span{background:#e3f6ec;color:#147047}
+.ngoReadinessCard li:global(.missing)>span{background:#fff0ee;color:#ac4339}
+.ngoUnderReviewCard{display:flex;align-items:flex-start;gap:13px;margin-top:20px;padding:17px;border:1px solid #cfe0ef;border-radius:11px;background:#f2f8fd}
+.ngoUnderReviewCard>svg{color:#2a76ae}
+.ngoUnderReviewCard strong{display:block;color:#2d4b64;font-size:13px}
+.ngoUnderReviewCard p{margin-top:3px;color:#6a7f91;font-size:12px}
+.ngoSubmitActions{display:flex;justify-content:flex-end;gap:10px;align-items:center;margin-top:24px;padding-top:18px;border-top:1px solid var(--fieldlance-line)}
+.ngoToast{position:fixed;right:24px;bottom:24px;z-index:85;display:flex;align-items:center;gap:9px;max-width:min(420px,calc(100vw - 32px));padding:13px 15px;border:1px solid #b9dfcb;border-radius:10px;background:#edf9f3;color:#17623e;box-shadow:0 16px 38px #071a3222;font-size:13px;font-weight:600}
+.ngoSuccessModalBackdrop{position:fixed;inset:0;z-index:100;display:grid;place-items:center;padding:22px;background:#04142699;backdrop-filter:blur(5px)}
+.ngoSuccessModal{width:min(100%,500px);padding:30px;border-radius:18px;background:#fff;box-shadow:0 28px 70px #04142655;text-align:center}
+.ngoSuccessIcon{display:grid;place-items:center;width:58px;height:58px;margin:0 auto 16px;border-radius:50%;background:#e5f7ee;color:#0d7a4b}
+.ngoSuccessModal h2{margin:6px 0 10px;color:var(--fieldlance-ink);font-size:25px;letter-spacing:-.03em}
+.ngoSuccessModal>p{color:var(--fieldlance-muted);font-size:13px;line-height:1.7}
+.ngoModalStatus{display:flex;align-items:center;justify-content:space-between;margin:20px 0;padding:12px 14px;border:1px solid #dfe7ef;border-radius:10px;background:#f8fafc;text-align:left}
+.ngoModalStatus span{color:#7c899a;font-size:12px}
+.ngoModalStatus strong{color:#8a620b;font-size:12px}
+.ngoSuccessActions{display:flex;justify-content:center;gap:10px}
+@media(max-width:1100px){.ngoApplicationStepper small{display:none}}
+@media(max-width:1100px){.ngoProgramOptions{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:1100px){.ngoDocumentCard{grid-template-columns:auto minmax(0,1fr) auto}}
+@media(max-width:1100px){.ngoDocumentActions{grid-column:2/-1;justify-content:flex-end}}
+@media(max-width:1100px){.ngoDocumentCard :global(.document-review){grid-column:1/-1}}
+@media(max-width:800px){.ngoApplicationV2{width:100%}}
+@media(max-width:800px){.ngoApplicationStatusbar{flex-direction:column;padding:18px}}
+@media(max-width:800px){.ngoApplicationStatusMeta{align-items:flex-start}}
+@media(max-width:800px){.ngoApplicationStepper{display:none}}
+@media(max-width:800px){.ngoStepProgressMobile{display:flex;justify-content:space-between;gap:12px;padding:10px 12px;border:1px solid var(--fieldlance-line);border-radius:10px;background:#f8fbfd;font-size:12px}}
+@media(max-width:800px){.ngoStepProgressMobile span{color:var(--fieldlance-muted);text-align:right}}
+@media(max-width:800px){.ngoStepCard{padding:22px 18px}}
+@media(max-width:800px){.ngoFormGrid,.ngoReviewSummaryGrid,.ngoReadinessCard{grid-template-columns:1fr}}
+@media(max-width:800px){.ngoStepCard>:global(.field) textarea{min-height:120px}}
+@media(max-width:800px){.ngoStepActions{margin:24px -18px -22px;padding:13px 18px;flex-wrap:wrap}}
+@media(max-width:800px){.ngoStepActionsSpacer{display:none}}
+@media(max-width:800px){.ngoStepActions button{flex:1}}
+@media(max-width:800px){.ngoProgramOptions{grid-template-columns:1fr}}
+@media(max-width:800px){.ngoCustomProgram{grid-template-columns:1fr}}
+@media(max-width:800px){.ngoDocumentUpload{grid-template-columns:1fr;padding:16px}}
+@media(max-width:800px){.ngoUploadActions{grid-column:1}}
+@media(max-width:800px){.ngoDocumentCard{grid-template-columns:auto minmax(0,1fr)}}
+@media(max-width:800px){.ngoDocumentCard>:global(.badge){justify-self:start}}
+@media(max-width:800px){.ngoDocumentActions{grid-column:1/-1;justify-content:flex-start;flex-wrap:wrap}}
+@media(max-width:800px){.ngoDocumentCard :global(.document-review){grid-template-columns:1fr}}
+@media(max-width:800px){.ngoReviewCardWide{grid-column:auto}}
+@media(max-width:800px){.ngoReviewCard dl{grid-template-columns:1fr;gap:3px}}
+@media(max-width:800px){.ngoReviewCard dd{margin-bottom:7px}}
+@media(max-width:800px){.ngoSubmitActions{align-items:stretch;flex-direction:column}}
+@media(max-width:800px){.ngoSubmitActions button{width:100%}}
+@media(max-width:800px){.ngoSuccessActions{flex-direction:column}}
+@media(max-width:800px){.ngoSuccessActions button{width:100%}}
+@media(max-width:800px){.ngoToast{right:16px;bottom:16px}}
+@media(max-width:520px){.ngoReviewDocuments>article{grid-template-columns:auto minmax(0,1fr)}}
+@media(max-width:520px){.ngoReviewDocuments>article>:global(.badge){grid-column:2;justify-self:start}}
+@media(max-width:520px){.ngoStepHeading>svg{display:none}}
+@media(max-width:520px){.ngoStepHeading h2{font-size:21px}}
+@media(max-width:520px){.ngoAreaChip{width:100%;border-radius:10px}}
+@media(max-width:520px){.ngoAreaChip span{flex:1}}
+@media(max-width:520px){.ngoStepProgressMobile{align-items:flex-start;flex-direction:column}}
+@media(max-width:520px){.ngoStepProgressMobile span{text-align:left}}
+@media(pointer:coarse){.ngoAreaChip button,.ngoProgramChip button{min-width:44px;min-height:44px}}

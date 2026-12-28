@@ -11,7 +11,7 @@ const earnings=read('src/features/payments/EarningsWorkspace.tsx');
 const wallet=read('src/features/payments/EWalletWithdrawalWorkspace.tsx');
 const ops=read('src/features/payments/WithdrawalOperationsWorkspace.tsx');
 const payables=read('src/features/payables/PayablesWorkspace.tsx');
-const styles=read('src/styles/design-system.css');
+const styles=read('src/features/payments/Payments.module.css'); // CSS Phase 3: finance rules moved to lazy module
 const migrations=readdirSync('supabase/migrations').filter(name=>name.endsWith('.sql')).sort();
 
 await ok('2.25.0 earnings and payout UX regression contract is active',async()=>{
@@ -74,7 +74,7 @@ await ok('manual and mock payout modes remain explicit and no live provider inte
 });
 
 await ok('2.25.0 finance UX is responsive and uses dedicated FieldLance styling',async()=>{
-  for(const marker of ['.earnings-workspace','.finance-hero','.finance-journey','.finance-metric-grid','.finance-filter-pills']) assert(styles.includes(marker),marker);
+  for(const marker of ['.earningsWorkspace','.financeHero','.financeJourney','.financeMetricGrid','.financeFilterPills']) assert(styles.includes(marker),marker);
   assert(styles.includes('@media(max-width:700px)'));
 });
 

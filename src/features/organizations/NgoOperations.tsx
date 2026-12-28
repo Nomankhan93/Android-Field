@@ -3,6 +3,7 @@ import {addOperatingArea,addOperatingAreaLabel,operatingAreaCaption,operatingAre
 import { useEffect, useState, type FormEvent } from "react";
 import { db, rpc } from "../../lib/supabase/client";
 import { geographyPath, type Geo } from "../geography/model";
+import styles from "./NgoOperations.module.css";
 export function OperationsForm({
   orgId,
   geographies,
@@ -109,7 +110,7 @@ export function OperationsForm({
           <button type="button" className="secondary" disabled={!canAdd||!loaded||busy} onClick={()=>{setSelected(old=>addOperatingArea(old,candidate,geographies));setCandidate(null)}}>{addOperatingAreaLabel(selected)}</button>
           {candidate&&candidateState.reason&&<p role="status">{candidateState.reason}</p>}
           <p role="status">{selected.length} / 100 areas selected</p>
-          <ul className="selected-operating-areas">{selected.map(id=><li key={id}><span>{operatingAreaCaption(id,geographies)}{!selectableArea(id,geographies)&&' (inactive or unavailable — retained)'}</span><button type="button" className="secondary" disabled={!loaded||busy} aria-label={'Remove '+operatingAreaCaption(id,geographies)} onClick={()=>setSelected(old=>old.filter(g=>g!==id))}>Remove</button></li>)}</ul>
+          <ul className={styles.selectedOperatingAreas}>{selected.map(id=><li key={id}><span>{operatingAreaCaption(id,geographies)}{!selectableArea(id,geographies)&&' (inactive or unavailable — retained)'}</span><button type="button" className="secondary" disabled={!loaded||busy} aria-label={'Remove '+operatingAreaCaption(id,geographies)} onClick={()=>setSelected(old=>old.filter(g=>g!==id))}>Remove</button></li>)}</ul>
           {!selected.length&&<p>No operating areas selected.</p>}
           <label className="field">
             Programs (one per line)

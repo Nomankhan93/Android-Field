@@ -1,0 +1,20 @@
+/* Moved from global CSS in Phase 3 (2026-12-27): single-feature rules,
+   declarations unchanged, shared classes referenced via :global. */
+.organizationLogoEditor{display:grid;grid-template-columns:auto minmax(0,1fr);gap:18px;align-items:center;padding:18px;margin:0 0 22px;border:1px solid #dce6ef;border-radius:12px;background:#f8fbfd}
+.organizationLogo{display:grid;place-items:center;overflow:hidden;border:1px solid #d8e4ef;background:linear-gradient(135deg,#eef5fb,#f8fbfd);color:#41617c;font-weight:800;letter-spacing:.02em}
+.organizationLogo img{width:100%;height:100%;object-fit:contain;background:#fff}
+.organizationLogo span{padding:6px;text-align:center}
+.organizationLogoApplication{width:96px;height:96px;border-radius:18px;font-size:24px}
+.organizationLogoReview{width:70px;height:70px;border-radius:14px;font-size:17px}
+.organizationLogoCard{width:46px;height:46px;border-radius:11px;font-size:12px;flex-shrink:0}
+.organizationLogoCopy{min-width:0}
+.organizationLogoCopy>strong{display:block;color:var(--fieldlance-ink);font-size:15px}
+.organizationLogoCopy p{margin:4px 0 3px;color:var(--fieldlance-muted);font-size:13px;line-height:1.5}
+.organizationLogoCopy>small{display:block}
+.organizationLogoActions{display:flex;align-items:center;gap:12px;margin-top:12px;flex-wrap:wrap}
+.organizationLogoUpload{position:relative;overflow:hidden;cursor:pointer}
+.organizationLogoUpload input{position:absolute;inset:0;opacity:0;cursor:pointer}
+.organizationLogoError{display:block;margin-top:8px;color:#a53a34!important}
+@media(max-width:800px){.organizationLogoEditor{grid-template-columns:1fr;align-items:flex-start}}
+@media(max-width:800px){.organizationLogoCopy{width:100%}}
+@media(max-width:520px){.organizationLogoApplication{width:84px;height:84px}}

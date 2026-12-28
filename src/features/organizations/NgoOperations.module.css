@@ -1,0 +1,6 @@
+/* Moved from global CSS in Phase 3 (2026-12-27): single-feature rules,
+   declarations unchanged, shared classes referenced via :global. */
+.selectedOperatingAreas{list-style:none;padding:0}
+.selectedOperatingAreas li{display:flex;gap:12px;align-items:center;justify-content:space-between;border-bottom:1px solid var(--poem-line);padding:12px 0}
+.selectedOperatingAreas span{overflow-wrap:anywhere;min-width:0}
+.selectedOperatingAreas button{flex-shrink:0}

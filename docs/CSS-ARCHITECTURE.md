@@ -44,3 +44,48 @@ Declared once in `src/styles/tokens.css`, the first stylesheet loaded
 `scripts/visual-check-css.mjs` (see `docs/CSS-VISUAL-CHECK.md`) —
 capture before/after, compare screenshots, spot-check computed token
 values. Logged-in workspaces are not screenshot-covered.
+
+## Phase 3 (2026-12-27): single-feature rules moved to modules
+
+943 selectors (844 rules removed from globals, 12 split rules) whose
+classes were provably used by exactly one feature moved from the three
+global files into that feature's CSS Module(s), renamed to camelCase
+module classes; shared classes inside moved selectors are referenced
+via `:global(...)`. Global source CSS: 140.6 KB → 63.3 KB. Initial
+dist CSS: 144,608 B → 95,947 B raw (26,378 → 18,549 B gzip); the
+moved rules for lazy features now load with their lazy chunks
+(organizations, projects, notifications, payments, workforce schedule,
+cases, needs, parts of surveys).
+
+What stayed global and why:
+
+- Shared/base/component classes (`.panel`, `.primary`, `.badge`,
+  `.field`, sidebar/layout, `fl-*` primitives incl. the dynamic
+  `fl-button-${variant}` set) — Phase 4 territory.
+- `.area-selector` / `.geo-picker`: eager shared geography components
+  rendered inside other features; the cross-feature override rules
+  (`.ngo-area-builder .area-selector`, `.preferred-areas .geo-picker`)
+  moved with the feature side via `:global`.
+- Status/state values applied dynamically (`badge.under_review`,
+  `badge.canceled`, `priority-urgent`, `status-*`): not feature
+  classes.
+- Eager-feature rules (auth, task center, volunteers profile,
+  geography manager, organization logo, survey sync) moved to modules
+  for organization but remain in the initial bundle because their
+  components are statically imported. That eager remainder (~24.6 KB
+  source) plus shared globals (~63.3 KB) is why initial CSS is
+  ~96 KB rather than the ~85 KB estimate: reaching it needs
+  lazy-loading those eager components or Phase 4 shared-class work,
+  not more CSS moves.
+
+Cascade: modules are unlayered and beat layered globals, so every
+moved selector was checked against remaining global rules that could
+match the same real JSX elements. Real conflicts were resolved by
+moving the whole chain (e.g. `:hover` rules) or dropping declarations
+that were already dead (`.choice-item input` min-height/accent-color,
+overridden by `input[type=checkbox]`; `.ngo-review-workspace td/th`
+padding, overridden by `.fl-data-table`). Declaration accounting:
+5,426 selector-declarations before, 5,422 after, 0 added. Auth
+screenshots desktop/mobile identical; computed-style spot checks on
+moved lazy classes identical. Logged-in workspaces are not
+screenshot-covered.
