@@ -145,7 +145,7 @@ const appData=(name,reg)=>({organization_name:name,registration_number:reg,legal
 async function makeApplication(actor,name,reg){
   await as(actor);
   const app=await call('save_partner_ngo_application',[null,appData(name,reg),[umerkot],['Education'],0]);
-  const doc=await call('begin_partner_ngo_document_upload',[app,'registration.pdf','application/pdf',120,'registration_proof']);
+  const doc=await call('begin_partner_ngo_document_upload',[app,'registration.pdf','application/pdf',120,'registration_proof','a'.repeat(64)]);
   await root();
   await db.query("insert into storage.objects(bucket_id,name,metadata) values('poem-ngo-applications',$1,$2)",[doc.object_path,{size:doc.byte_size,mimetype:doc.mime_type}]);
   await as(actor);
@@ -174,6 +174,8 @@ await ok('approval refuses duplicate created after submit; clean application app
   await as('super');
   await call('save_organization',[null,{name:'Fresh Identity NGO',registration_number:'OTHER-77',status:'active'}]);
   await as('manager');
+  const quarantined=await one('select * from public.partner_ngo_application_documents where application_id=$1',[appId]);
+  await call('release_partner_ngo_document_from_quarantine',[quarantined.id,'Evidence inspected and released.']);
   const doc=await one('select * from public.partner_ngo_application_documents where application_id=$1',[appId]);
   await call('review_partner_ngo_document',[doc.id,'accepted','Evidence accepted.',doc.version]);
   row=await one('select version from public.partner_ngo_applications where id=$1',[appId]);

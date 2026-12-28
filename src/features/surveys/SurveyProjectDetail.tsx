@@ -116,6 +116,7 @@ export function SurveyProjectDetail({
   const [scope, setScope] = useState<Record<string, string>>({});
   const [registryPerson, setRegistryPerson] = useState<string | null>(null);
   const [closeRequested, setCloseRequested] = useState(false);
+  const [closureInfo, setClosureInfo] = useState<{ state: string; closure_version: number; blockers: unknown[] } | null>(null);
   const showFieldWork = workspaceMode !== "responses";
   const showResponses = workspaceMode !== "field-work";
   const [template, setTemplate] = useState<Template | null>(null),
@@ -380,7 +381,7 @@ export function SurveyProjectDetail({
         <Button type="button" variant="secondary" onClick={openRecruitment}>Open project recruitment</Button>
       )}
       {showFieldWork && manage && project.status === "active" && project.moderation_status === "allowed" && (
-        <Button type="button" variant="secondary" disabled={busy} onClick={() => setCloseRequested(true)}>Close collection</Button>
+        <Button type="button" variant="secondary" disabled={busy} onClick={() => { setClosureInfo(null); setCloseRequested(true); void rpc("project_closure_status", { p_project: project.id }).then((r) => setClosureInfo(r as unknown as { state: string; closure_version: number; blockers: unknown[] })).catch(() => {}); }}>Close collection</Button>
       )}
       {showFieldWork && manageAssignments && project.moderation_status === "allowed" && (
         <details className="survey-question">
@@ -739,13 +740,17 @@ export function SurveyProjectDetail({
       <ActionDialog
         open={closeRequested}
         title="Close project collection?"
-        description="New collection will stop. Existing responses remain available for review and project closure continues through its separate operational and finance stages."
+        description={`New collection will stop through the project closure lifecycle. Existing responses remain available for review; operational and finance closure stages continue separately.${closureInfo ? ` Current closure state: ${closureInfo.state}. Outstanding closure blockers for later stages: ${closureInfo.blockers.length}.` : ""}`}
         confirmLabel="Close collection"
         danger
         busy={busy}
         onCancel={() => setCloseRequested(false)}
         onConfirm={async () => {
-          await act(() => rpc("close_survey_project", { p_id: project.id }), "Project collection closed.");
+          await act(async () => {
+            const status = closureInfo ?? await rpc("project_closure_status", { p_project: project.id }) as unknown as { state: string; closure_version: number };
+            if (status.state !== "open") return;
+            await rpc("advance_project_closure", { p_project: project.id, p_state: "collection_closed", p_note: "Collection closed from the survey project workspace", p_version: status.closure_version });
+          }, "Project collection closed.");
           setCloseRequested(false);
         }}
       />

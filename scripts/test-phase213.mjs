@@ -98,14 +98,14 @@ try {
   let document;
   await ok('applicant uploads private registration evidence while unrelated users cannot read it', async () => {
     await as('applicant');
-    document = await call('begin_partner_ngo_document_upload', [application, 'registration.pdf', 'application/pdf', 12, 'registration_proof']);
+    document = await call('begin_partner_ngo_document_upload', [application, 'registration.pdf', 'application/pdf', 12, 'registration_proof', 'a'.repeat(64)]);
     assert.match(document.object_path, new RegExp(`^${ids.applicant}/${application}/`));
     await db.query(
       "insert into storage.objects(bucket_id,name,metadata) values('poem-ngo-applications',$1,$2)",
       [document.object_path, { size: 12, mimetype: 'application/pdf' }],
     );
     await call('finish_partner_ngo_document_upload', [document.id]);
-    assert.equal((await rows('select state from public.partner_ngo_application_documents where id=$1', [document.id]))[0].state, 'ready');
+    assert.equal((await rows('select state from public.partner_ngo_application_documents where id=$1', [document.id]))[0].state, 'quarantined');
 
     await as('outsider');
     assert.equal((await rows('select * from public.partner_ngo_applications where id=$1', [application])).length, 0);
@@ -156,6 +156,7 @@ try {
     await as('manager');
     let a = (await rows('select * from public.partner_ngo_applications where id=$1', [application]))[0];
     await deny(() => call('review_partner_ngo_application', [application, 'approved', 'Approve partner organization.', a.version]), /registration|document/i);
+    await call('release_partner_ngo_document_from_quarantine', [document.id, 'Registration proof inspected and released.']);
     const d = (await rows('select * from public.partner_ngo_application_documents where id=$1', [document.id]))[0];
     await call('review_partner_ngo_document', [document.id, 'accepted', 'Registration evidence accepted.', d.version]);
     a = (await rows('select * from public.partner_ngo_applications where id=$1', [application]))[0];

@@ -79,7 +79,7 @@ export function quarantineLabel(doc: QuarantineFields): string {
 
 export const QUARANTINE_UNAVAILABLE_MESSAGE =
   "Document quarantine is not available on the hosted service yet " +
-  "(migration 00780 pending). Uploads follow the previous flow and are " +
+  "(migration pending). Uploads follow the previous flow and are " +
   "treated as legacy unscanned until quarantine is hosted.";
 
 /** True when an RPC error means hosted migration 00780 is not applied yet
@@ -92,7 +92,12 @@ export function isQuarantineUnavailable(error: unknown): boolean {
     return true;
   const m = (e.message || "").toLowerCase();
   return (
-    m.includes("begin_document_upload") &&
+    (m.includes("begin_document_upload") ||
+      m.includes("begin_partner_ngo_document_upload") ||
+      m.includes("reserve_organization_document") ||
+      m.includes("release_partner_ngo_document") ||
+      m.includes("release_organization_document") ||
+      m.includes("organization_document_download_path")) &&
     (m.includes("does not exist") ||
       m.includes("could not find") ||
       m.includes("schema cache"))
