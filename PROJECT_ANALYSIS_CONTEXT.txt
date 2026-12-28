@@ -217,10 +217,10 @@ Existing migration filenames are immutable historical ordering identifiers. New 
 - 20261013000870_closure_unification_org_document_quarantine.sql
 
 ===== TEST / SOURCE INVENTORY =====
-Test scripts (scripts/test-*.mjs): 199
-TypeScript/TSX source files: 151
+Test scripts (scripts/test-*.mjs): 200
+TypeScript/TSX source files: 152
 Markdown docs: 441
-Inventory files (excluding local/build/temp/backup state): 1044
+Inventory files (excluding local/build/temp/backup state): 1046
 
 ===== RELEASE COMMANDS =====
 npm run metadata:check

@@ -28,11 +28,15 @@ ok('shared action dialogs have unique labelling, focus containment and Escape ha
   assert.match(action,/useId\(\)/);
   assert.match(action,/aria-labelledby=\{titleId\}/);
   assert.match(action,/aria-describedby=\{description \? descriptionId/);
-  assert.match(action,/aria-busy=\{busy \|\| undefined\}/);
-  assert.match(action,/trapFocus\(event, dialogRef\.current\)/);
-  assert.match(action,/event\.key === "Escape"/);
+  assert.match(action,/aria-busy=\{working \|\| undefined\}/);
+  assert.match(action,/useOverlayFocus\(/);
+  assert.match(action,/onKeyDown=\{onKeyDown\}/);
+  const overlay=read('src/components/system/useOverlayFocus.ts');
+  assert.match(overlay,/trapFocus\(event, ref\.current\)/);
+  assert.match(overlay,/event\.key !== "Escape"/);
+  assert.match(overlay,/event\.stopPropagation\(\)/);
   assert.match(focus,/button:not\(:disabled\)/);
-  assert.match(focus,/document\.activeElement === last/);
+  assert.match(focus,/compareDocumentPosition/);
 });
 
 ok('unsaved-authoring confirmation uses one modal boundary instead of nested dialogs',()=>{

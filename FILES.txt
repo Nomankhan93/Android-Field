@@ -574,6 +574,7 @@ scripts/test-financial-contract2431a.mjs
 scripts/test-financial-corrective-j1.mjs
 scripts/test-financial-reservation-db2431b.mjs
 scripts/test-financial-reservation2431b.mjs
+scripts/test-focus-a11y-package.mjs
 scripts/test-frontend-foundation2194.mjs
 scripts/test-funding-retry2416.mjs
 scripts/test-geography-reference.mjs
@@ -735,6 +736,7 @@ src/assets/brand/fieldlance-wordmark.png
 src/components/layout/SidebarNavigation.tsx
 src/components/system/AppErrorBoundary.tsx
 src/components/system/focusManagement.ts
+src/components/system/useOverlayFocus.ts
 src/components/ui/ActionDialog.tsx
 src/components/ui/FieldLanceBrand.tsx
 src/components/ui/FieldLanceUI.tsx
