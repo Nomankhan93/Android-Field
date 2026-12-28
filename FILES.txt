@@ -26,6 +26,7 @@ docs/MOBILE-PRODUCTION-ACCEPTANCE-2.41.17.md
 docs/MOCK-WALLET-QUARANTINE-FIN03.md
 docs/NAVIGATION-CAPABILITY-2.41.14.md
 docs/OPERATING-AREAS.md
+docs/ORGANIZATION-IDENTITY.md
 docs/PAYMENTS-AUDIT-2.18.1.md
 docs/PERMISSIONS.md
 docs/PHASE-1.3.md
@@ -576,6 +577,7 @@ scripts/test-funding-retry2416.mjs
 scripts/test-geography-reference.mjs
 scripts/test-gps-governance.mjs
 scripts/test-grants2415.mjs
+scripts/test-identity-areas-enforcement.mjs
 scripts/test-identity-workspaces2251.mjs
 scripts/test-identity245.mjs
 scripts/test-late-payable-extended1-2431hr2.mjs
@@ -893,6 +895,7 @@ src/lib/files/validateFile.ts
 src/lib/identityLifecycle.ts
 src/lib/mfaStepUp.ts
 src/lib/observability.ts
+src/lib/organizationIdentity.ts
 src/lib/sessionRevocation.ts
 src/lib/supabase/client.ts
 src/lib/supabase/database.types.ts
@@ -1020,6 +1023,7 @@ supabase/migrations/20261013000820_survey_capture_quarantine_consent_ledger.sql
 supabase/migrations/20261013000830_gps_governance_d10a_consent_retention.sql
 supabase/migrations/20261013000840_survey_response_redaction_content_quarantine.sql
 supabase/migrations/20261013000850_mock_wallet_quarantine_fin03.sql
+supabase/migrations/20261013000860_identity_operating_areas_enforcement.sql
 supabase/snippets/.gitkeep
 tsconfig.json
 VALIDATION-2.43.1-B.md

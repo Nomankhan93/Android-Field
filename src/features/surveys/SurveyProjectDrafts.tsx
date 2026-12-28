@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState } from "react";
 import { db, rpc } from "../../lib/supabase/client";
 import { type Database } from "../../lib/supabase/database.types";
 import { AreaSelector } from "../geography/AreaSelector";
-import { selectableArea } from "../geography/areaSelection";
+import { operatingAreaCaption, operatingAreaCovers, selectableArea } from "../geography/areaSelection";
 import { type Geo } from "../geography/model";
 import type { Template } from "./model";
 import styles from "./SurveyProjectDrafts.module.css";
@@ -48,7 +48,8 @@ export function SurveyProjectDrafts({
     [busy, setBusy] = useState(false),
     [error, setError] = useState(""),
     [message, setMessage] = useState(""),
-    [rev, setRev] = useState(0);
+    [rev, setRev] = useState(0),
+    [operatingAreas, setOperatingAreas] = useState<string[] | null>(null);
 
   const eventsByDraft = useMemo(() => {
     const grouped = new Map<string, ReviewEvent[]>();
@@ -63,7 +64,7 @@ export function SurveyProjectDrafts({
   useEffect(() => {
     let live = true;
     async function load() {
-      const [draftResult, templateResult, eventResult] = await Promise.all([
+      const [draftResult, templateResult, eventResult, areaResult] = await Promise.all([
         db!
           .from("survey_project_drafts")
           .select("*")
@@ -80,6 +81,7 @@ export function SurveyProjectDrafts({
           .select("*")
           .order("created_at")
           .limit(500),
+        db!.from("organization_areas").select("geography_id").eq("organization_id", organization),
       ]);
       if (!live) return;
       if (draftResult.error) setError(draftResult.error.message);
@@ -96,6 +98,9 @@ export function SurveyProjectDrafts({
       }
       if (eventResult.error) setError(eventResult.error.message);
       else setEvents(eventResult.data || []);
+      // Operating areas drive the coverage pre-check; a failed read leaves
+      // the server check as the only gate instead of blocking drafting.
+      setOperatingAreas(areaResult.error ? null : (areaResult.data || []).map((row) => row.geography_id));
     }
     void load();
     return () => {
@@ -136,9 +141,24 @@ export function SurveyProjectDrafts({
     setEditor((current) => ({ ...current, [key]: value }));
   }
 
+  // Whole-area coverage pre-check (migration 00860): the project area must
+  // lie within the organization's declared operating areas. Organizations
+  // with no declared areas are flagged server-side, not blocked here.
+  const areaOutsideOperatingAreas = Boolean(
+    editor.geographyId && operatingAreas && operatingAreas.length > 0 &&
+    !operatingAreaCovers(operatingAreas, editor.geographyId, geographies),
+  );
+  const areaCoverageReason = areaOutsideOperatingAreas
+    ? `Project area is outside this organization's declared operating areas (${operatingAreas!.map((id) => operatingAreaCaption(id, geographies)).join("; ")}). Choose an area covered by the operating areas, or update the operating areas in Organization Settings first.`
+    : "";
+
   async function saveDraft() {
     if (editor.geographyId && !selectableArea(editor.geographyId, geographies)) {
       setError("Choose an active collection area or clear the area before saving this draft.");
+      return;
+    }
+    if (areaOutsideOperatingAreas) {
+      setError(areaCoverageReason);
       return;
     }
     setBusy(true);
@@ -245,6 +265,8 @@ export function SurveyProjectDrafts({
             </select>
           </label>
           <AreaSelector rows={geographies} value={editor.geographyId} onChange={(value) => update("geographyId", value)} title="Collection area" disabled={busy} />
+          {operatingAreas !== null && operatingAreas.length === 0 && <p role="status">No operating areas are declared for this organization yet. Declare them in Organization Settings — once declared, project areas must lie within them.</p>}
+          {areaCoverageReason && <p role="alert" className="notice error">{areaCoverageReason}</p>}
           <label className="field">
             Target responses
             <input type="number" min={1} max={1000000} value={editor.target} onChange={(event) => update("target", event.target.value)} />

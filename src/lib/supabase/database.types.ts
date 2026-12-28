@@ -3472,6 +3472,60 @@ created_at?: string;
 };
 Relationships: [];
 };
+organization_identity_change_requests: {
+Row: {
+id: string;
+organization_id: string;
+requested_by: string;
+current_name: string;
+current_registration_number: string;
+proposed_name: string;
+proposed_registration_number: string;
+reason: string;
+status: string;
+review_note: string;
+reviewed_by: string | null;
+reviewed_at: string | null;
+version: number;
+created_at: string;
+updated_at: string;
+};
+Insert: {
+id?: string;
+organization_id: string;
+requested_by: string;
+current_name: string;
+current_registration_number?: string;
+proposed_name: string;
+proposed_registration_number?: string;
+reason: string;
+status?: string;
+review_note?: string;
+reviewed_by?: string | null;
+reviewed_at?: string | null;
+version?: number;
+created_at?: string;
+updated_at?: string;
+};
+Update: {
+id?: string;
+organization_id?: string;
+requested_by?: string;
+current_name?: string;
+current_registration_number?: string;
+proposed_name?: string;
+proposed_registration_number?: string;
+reason?: string;
+status?: string;
+review_note?: string;
+reviewed_by?: string | null;
+reviewed_at?: string | null;
+version?: number;
+created_at?: string;
+updated_at?: string;
+};
+Relationships: [];
+};
 organization_invitations: {
 Row: {
 id: string;
@@ -6753,6 +6807,14 @@ p_organization?: string | null;
 p_project?: string | null;
 p_limit?: number | null;
 }; Returns: Json };
+organization_area_compliance: { Args: {
+p_org: string | null;
+}; Returns: Json };
+organization_identity_conflicts: { Args: {
+p_name: string | null;
+p_registration: string | null;
+p_exclude_org?: string | null;
+}; Returns: Json };
 organization_team: { Args: {
 p_org: string | null;
 }; Returns: Json };
@@ -7031,6 +7093,12 @@ p_subject: string | null;
 p_evidence: string | null;
 p_note: string | null;
 }; Returns: string };
+request_organization_identity_change: { Args: {
+p_org: string | null;
+p_name: string | null;
+p_registration: string | null;
+p_reason: string | null;
+}; Returns: string };
 reserve_offline_capture_file: { Args: {
 p_id: string | null;
 p_project: string | null;
@@ -7187,6 +7255,12 @@ p_version: number | null;
 review_organization_document: { Args: {
 p_id: string | null;
 p_status: string | null;
+p_note: string | null;
+p_version: number | null;
+}; Returns: undefined };
+review_organization_identity_change: { Args: {
+p_id: string | null;
+p_decision: string | null;
 p_note: string | null;
 p_version: number | null;
 }; Returns: undefined };

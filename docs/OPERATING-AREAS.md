@@ -63,3 +63,40 @@ saves are rejected by the old RPCs and the UI shows a clear
 of dropping the selection. District-or-narrower saves keep working.
 Owner applies hosted migrations himself (e.g. `supabase db push` against
 the linked hosted project, or paste the migration SQL in the SQL editor).
+
+## Enforcement (migration 00860, 2026-12-27)
+
+Operating areas are now enforced, not just stored. Coverage is whole-area
+ancestry (`app_private.geo_contains` / `org_area_covers`): a stored area
+covers itself and everything inside it, and the country node covers
+province → division → district → taluka → narrower (the standalone country
+root previously contained nothing downstream, so whole-country projects
+could not have district collection/focal areas or area recruitment;
+`profile_in_area` has the same fix).
+
+Server-enforced consumers, with clear errors:
+
+- Project geography: organization project-draft save, draft publish and
+  direct `create_survey_project` (via `materialize_survey_project`) must lie
+  within the organization's declared operating areas. Whole Sindh covers a
+  Sindh district project; a district organization cannot run a
+  whole-division (or whole-country) project.
+- Focal areas (`assign_project_staff`) and survey collection scope
+  (`set_survey_assignment_scope`) must lie within both the project area and
+  the organization's operating areas.
+- The project-draft UI pre-checks coverage against the organization's areas
+  and explains the refusal before saving; the server check is the authority.
+
+Existing data: enforcement applies on create/update only. Legacy projects,
+focal areas and collection areas outside declared operating areas are never
+deleted or rewritten; `organization_area_compliance(org)` flags them (and
+organizations with no declared structured areas, which are flagged rather
+than silently blocked until areas are declared). Once areas are declared
+they cannot be cleared back to zero to bypass enforcement — replace them
+with the areas the organization actually operates in. Application-approved
+organizations always declare at least one area.
+
+Hosted activation: until the owner applies migration
+`20261013000860_identity_operating_areas_enforcement.sql` (`supabase db
+push`), the hosted database keeps pre-00860 behavior and the frontend
+pre-checks degrade gracefully (server errors still surface unchanged).
