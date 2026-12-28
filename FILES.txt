@@ -163,6 +163,7 @@ docs/PHASE-2.7.6.md
 docs/PHASE-2.7.md
 docs/PHASE-2.8.md
 docs/PHASE-2.9.md
+docs/PRE-GATE-00890.md
 docs/PRODUCTION-WEB-2.41.16.md
 docs/PROJECT-LIFECYCLE-2.41.15.md
 docs/RELEASE-2.43.1-H-r1.md
@@ -673,6 +674,7 @@ scripts/test-phase26.mjs
 scripts/test-phase27.mjs
 scripts/test-phase28.mjs
 scripts/test-phase29.mjs
+scripts/test-pre-gate-00890.mjs
 scripts/test-production-web24116.mjs
 scripts/test-profile-independence-photo.mjs
 scripts/test-profile-structured-ui.mjs
@@ -1037,6 +1039,7 @@ supabase/migrations/20261013000850_mock_wallet_quarantine_fin03.sql
 supabase/migrations/20261013000860_identity_operating_areas_enforcement.sql
 supabase/migrations/20261013000870_closure_unification_org_document_quarantine.sql
 supabase/migrations/20261013000880_consent_ledger_hardening_org_doc_delete.sql
+supabase/migrations/20261013000890_pre_gate_grants_rls_hot_fk_indexes.sql
 supabase/snippets/.gitkeep
 tsconfig.json
 VALIDATION-2.43.1-B.md
