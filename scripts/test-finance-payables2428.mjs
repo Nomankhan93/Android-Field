@@ -25,7 +25,7 @@ const protectedHashes = {
   'src/features/projects/ProjectWorkspace.tsx': 'f1edb171031d1d2e2d1f5c240470914384e0731ba317fbbe586f8ceaf9dbfdd8',
   'src/lib/supabase/client.ts': '1105a65770beb2f4cc954c09ae901707859c16389d21872f2adb41208a4fa6cc',
   'src/features/payments/EarningsWorkspace.tsx': '1d8cd1af8a60f2b6fdc600ddcfa671f2a9862f3ea3470e654f9c0b4801f90a9d',
-  'src/styles/design-system.css': '58776732478a6b643a6bc286cf01b3d5cb8a9f637e15180b564c61adbd492e9e',
+  'src/styles/design-system.css': 'b77211bb51caa47e51da98b902b8b539bfdd840f6df42042ec4004a69958d089',
 };
 
 function migrationAggregate() {

@@ -17,6 +17,7 @@
 ./docs/AUTH-SESSION-2.41.12.md
 ./docs/COMMANDS-2.41.5.md
 ./docs/CORRECTIVE-2.41.1.md
+./docs/CSS-VISUAL-CHECK.md
 ./docs/DOMAIN-ROUTING-2.41.11.md
 ./docs/FAILURE-MATRIX-2.43.1-A.md
 ./docs/FINANCIAL-CONTRACT-SPEC-2.43.1.md
@@ -718,6 +719,7 @@
 ./scripts/test-workspace-refresh24113.mjs
 ./scripts/verify-backup-restore2431h.mjs
 ./scripts/verify-hosted-245.mjs
+./scripts/visual-check-css.mjs
 ./src
 ./src/app
 ./src/app/App.tsx
