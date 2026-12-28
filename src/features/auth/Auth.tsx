@@ -207,11 +207,27 @@ export function Auth({
         });
         if (r.error) throw r.error;
         recordSend();
-        setMessage(
-          signupEntry === "ngo"
-            ? "Account created. Confirm your email, then sign in to continue your organization application."
-            : "Account created. Check your email to confirm your address, then sign in.",
-        );
+        // Hosted Auth currently auto-confirms email (mailer_autoconfirm,
+        // accepted by the owner for the synthetic phase on 2026-12-27), so
+        // signUp returns a live session and no confirmation email is sent.
+        // Wording must match reality in both configurations: session
+        // present = already signed in; no session = confirmation pending
+        // (the future confirm-email flow, once enabled with custom SMTP).
+        if (r.data.session) {
+          if (r.data.user) rememberFieldOwner(r.data.user.id);
+          window.dispatchEvent(new Event("poem:field-unlocked"));
+          setMessage(
+            signupEntry === "ngo"
+              ? "Account created — you're signed in. Continue your organization application."
+              : "Account created — you're signed in.",
+          );
+        } else {
+          setMessage(
+            signupEntry === "ngo"
+              ? "Account created. Confirm your email, then sign in to continue your organization application."
+              : "Account created. Check your email to confirm your address, then sign in.",
+          );
+        }
       }
       if (mode === "forgot") {
         const r = await db!.auth.resetPasswordForEmail(email, {
