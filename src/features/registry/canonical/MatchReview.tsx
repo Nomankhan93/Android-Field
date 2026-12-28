@@ -2,11 +2,13 @@ import { useEffect, useState, type FormEvent } from "react";
 import { rpc } from "../../../lib/supabase/client";
 import type { Json } from "../../../lib/supabase/database.types";
 import { beneficiary, type Candidate, type Preview } from "./model";
+import {friendlyError} from "../../../lib/observability";
+
 export function MatchReview({personId,changed}:{personId:string;changed:()=>void}) {
  const [candidates,setCandidates]=useState<Candidate[]>([]),[preview,setPreview]=useState<Preview|null>(null),[busy,setBusy]=useState(false),[error,setError]=useState("");
- useEffect(()=>{let live=true;void rpc("canonical_match_candidates",{p_person:personId}).then(r=>{if(live)setCandidates(r as unknown as Candidate[])}).catch(e=>{if(live)setError(e.message)});return()=>{live=false}},[personId]);
- async function compare(other:string){setBusy(true);setError("");setPreview(null);try{setPreview(await rpc("preview_canonical_review",{p_person:personId,p_other:other}) as unknown as Preview)}catch(e){setError((e as Error).message)}finally{setBusy(false)}}
- async function decide(e:FormEvent<HTMLFormElement>){e.preventDefault();if(!preview||busy)return;const f=new FormData(e.currentTarget);if(f.get("ack")!=="on")return;setBusy(true);setError("");try{await rpc("apply_canonical_review",{p_preview:preview as unknown as Json,p_status:String(f.get("status")),p_reason:String(f.get("reason"))});setPreview(null);changed()}catch(e){setError((e as Error).message+" Reopen the comparison before trying again.");setPreview(null)}finally{setBusy(false)}}
+ useEffect(()=>{let live=true;void rpc("canonical_match_candidates",{p_person:personId}).then(r=>{if(live)setCandidates(r as unknown as Candidate[])}).catch(e=>{if(live)setError(friendlyError(e))});return()=>{live=false}},[personId]);
+ async function compare(other:string){setBusy(true);setError("");setPreview(null);try{setPreview(await rpc("preview_canonical_review",{p_person:personId,p_other:other}) as unknown as Preview)}catch(e){setError(friendlyError(e))}finally{setBusy(false)}}
+ async function decide(e:FormEvent<HTMLFormElement>){e.preventDefault();if(!preview||busy)return;const f=new FormData(e.currentTarget);if(f.get("ack")!=="on")return;setBusy(true);setError("");try{await rpc("apply_canonical_review",{p_preview:preview as unknown as Json,p_status:String(f.get("status")),p_reason:String(f.get("reason"))});setPreview(null);changed()}catch(e){setError(friendlyError(e)+" Reopen the comparison before trying again.");setPreview(null)}finally{setBusy(false)}}
  return <section aria-label="Canonical match review"><h3>Compare project source records</h3><p>Source record: <code>{personId}</code>. Candidates are explainable hints, not verified matches. Up to 100 matching, previously reviewed or linked records appear here.</p>
  {error&&<p role="alert" className="error-text">{error}</p>}
  <form onSubmit={e=>{e.preventDefault();void compare(String(new FormData(e.currentTarget).get("other")))}}><label className="field">Other source record UUID<input name="other" required placeholder="Copy the source ID from another identity"/></label><button className="secondary" disabled={busy}>Load comparison</button></form>

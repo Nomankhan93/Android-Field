@@ -7,6 +7,8 @@ import { geographyPath, type Geo } from "../geography/model";
 import { Badge, human } from "../../shared/ui/FormFields";
 import { fundingPresentation } from "../finance/financialPresentation";
 import styles from "./ProjectWorkspace.module.css";
+import {friendlyError} from "../../lib/observability";
+
 
 type Project = Database["public"]["Tables"]["survey_projects"]["Row"];
 type StaffRow = { id: string; user_id: string; name: string | null; role: string; status: string };
@@ -96,7 +98,7 @@ export function ProjectOverview({
         staff: staff || [],
         funding,
       });
-    })().catch((e) => live && setError((e as Error).message)).finally(() => live && setBusy(false));
+    })().catch((e) => live && setError(friendlyError(e))).finally(() => live && setBusy(false));
     return () => { live = false; };
   }, [projectId, canManageProject, canManageFinance]);
 

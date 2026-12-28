@@ -22,7 +22,7 @@ export async function revokeSessions(
   scope: SignOutScope,
 ): Promise<void> {
   const { error } = await client.auth.signOut({ scope });
-  if (error) throw new Error(error.message);
+  if (error) throw Object.assign(new Error(error.message), error);
 }
 
 export const revokeOtherSessions = (client: SessionRevocationClient) =>

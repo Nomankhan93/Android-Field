@@ -1,3 +1,4 @@
+import {friendlyError} from "../lib/observability.ts";
 type Page<T> = {data:T[] | null; error:{message:string} | null; count:number | null};
 
 // Each query must have a unique final sort key. Advance by actual rows
@@ -59,7 +60,7 @@ export function directoryCache<T>() {
           ready = true;
         })
         .catch(error => {
-          if (current()) report(error.message);
+          if (current()) report(friendlyError(error));
         })
         .finally(() => {
           if (current()) pending = undefined;

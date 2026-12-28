@@ -3,6 +3,8 @@ import { Activity, RefreshCw } from "lucide-react";
 import { rpc } from "../../lib/supabase/client";
 import { human } from "../../shared/ui/FormFields";
 import styles from "./ProjectWorkspace.module.css";
+import {friendlyError} from "../../lib/observability";
+
 
 type ActivityRow = { id: number; action: string; detail: Record<string, unknown>; created_at: string; actor_id: string | null; actor_name: string | null };
 
@@ -22,7 +24,7 @@ export function ProjectActivity({ projectId }: { projectId: string }) {
       setRows((current) => reset ? next : [...current, ...next]);
       setBefore(next.length ? next[next.length - 1].id : cursor);
       setMore(next.length === 40);
-    } catch (e) { setError((e as Error).message); }
+    } catch (e) { setError(friendlyError(e)); }
     finally { setBusy(false); }
   }
 

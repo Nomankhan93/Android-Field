@@ -5,6 +5,8 @@ import { geographyPath, type Geo } from "../geography/model";
 import { reportCSV, reportLabels, type OperationalReport, type ReportSelection } from "./model";
 import { Alert, Button, DataTable, Field, FieldGroup, FormActions, MobileRecordCard, SectionHeader, Select, StatusBadge } from "../../components/ui/FieldLanceUI";
 import styles from "./ReportsWorkspace.module.css";
+import {friendlyError} from "../../lib/observability";
+
 
 type Props = { organization: string | null; projectId?: string | null; geographies: Geo[]; initial?: ReportSelection | null };
 type Filters = { organization: string; project: string; geo: string; from: string; to: string; kind: string; status: string };
@@ -19,7 +21,7 @@ export function ReportsWorkspace({ organization, projectId = null, geographies, 
   const args = { p_org: organization || filters.organization || null, p_project: projectId || filters.project || null, p_geo: filters.geo || null, p_from: filters.from || null, p_to: filters.to || null, p_kind: filters.kind || null, p_status: filters.status || null };
 
   useEffect(() => { let live = true; setAllowed([]); setData(null); setBusy(true); setError("");
-    rpc("operational_report", { p_org: organization || filters.organization || null, p_project: projectId || filters.project || null }).then(value => { if (!live) return; const kinds = (value as unknown as OperationalReport).allowed_kinds; setAllowed(kinds); if (!kinds.includes(filters.kind)) { const kind = kinds[0] || ""; setDraft(d => ({ ...d, kind, status: "" })); setFilters(d => ({ ...d, kind, status: "" })); } }).catch(e => { if (live) { setError(e.message); setAllowed([]); setData(null); setBusy(false); } });
+    rpc("operational_report", { p_org: organization || filters.organization || null, p_project: projectId || filters.project || null }).then(value => { if (!live) return; const kinds = (value as unknown as OperationalReport).allowed_kinds; setAllowed(kinds); if (!kinds.includes(filters.kind)) { const kind = kinds[0] || ""; setDraft(d => ({ ...d, kind, status: "" })); setFilters(d => ({ ...d, kind, status: "" })); } }).catch(e => { if (live) { setError(friendlyError(e)); setAllowed([]); setData(null); setBusy(false); } });
     return () => { live = false; };
   }, [organization, projectId, filters.organization, filters.project]);
 
@@ -27,17 +29,17 @@ export function ReportsWorkspace({ organization, projectId = null, geographies, 
     let query = db!.from("survey_projects").select("id,title,organization_id").order("title").limit(100);
     if (organization || draft.organization) query = query.eq("organization_id", organization || draft.organization);
     if (projectId) query = query.eq("id", projectId); else if (choiceQuery) query = query.ilike("title", `%${choiceQuery}%`);
-    void query.then(r => { if (live) { if (r.error) setError(r.error.message); else setProjects(r.data || []); } });
-    if (!organization && !projectId) void db!.from("organizations").select("id,name").order("name").limit(100).ilike("name", `%${choiceQuery}%`).then(r => { if (live) { if (r.error) setError(r.error.message); else setOrgs(r.data || []); } });
+    void query.then(r => { if (live) { if (r.error) setError(friendlyError(r.error)); else setProjects(r.data || []); } });
+    if (!organization && !projectId) void db!.from("organizations").select("id,name").order("name").limit(100).ilike("name", `%${choiceQuery}%`).then(r => { if (live) { if (r.error) setError(friendlyError(r.error)); else setOrgs(r.data || []); } });
   }, 250); return () => { live = false; clearTimeout(timer); }; }, [organization, projectId, draft.organization, choiceQuery]);
 
   useEffect(() => { let live = true; if (!allowed.length) return; setBusy(true); setError(""); setData(null); setNotice("");
-    rpc("operational_report", { ...args, p_offset: offset }).then(value => { if (live) setData(value as unknown as OperationalReport); }).catch(e => live && setError(e.message)).finally(() => live && setBusy(false));
+    rpc("operational_report", { ...args, p_offset: offset }).then(value => { if (live) setData(value as unknown as OperationalReport); }).catch(e => live && setError(friendlyError(e))).finally(() => live && setBusy(false));
     return () => { live = false; };
   }, [organization, projectId, filters, offset, revision, allowed]);
 
   function apply(e: FormEvent) { e.preventDefault(); setOffset(0); setFilters({ ...draft }); setRevision(n => n + 1); }
-  async function exportRows() { setExporting(true); setError(""); try { const result = await rpc("operational_report", { ...args, p_export: true }) as unknown as OperationalReport; const url = URL.createObjectURL(new Blob([reportCSV(result.rows)], { type: "text/csv;charset=utf-8" })); const a = document.createElement("a"); a.href = url; a.download = `fieldlance-${filters.kind}-${new Date().toISOString().slice(0, 10)}.csv`; a.click(); setTimeout(() => URL.revokeObjectURL(url), 1000); setNotice(`${result.total} records exported. Export request recorded in audit history.`); } catch (e) { setError((e as Error).message); } finally { setExporting(false); } }
+  async function exportRows() { setExporting(true); setError(""); try { const result = await rpc("operational_report", { ...args, p_export: true }) as unknown as OperationalReport; const url = URL.createObjectURL(new Blob([reportCSV(result.rows)], { type: "text/csv;charset=utf-8" })); const a = document.createElement("a"); a.href = url; a.download = `fieldlance-${filters.kind}-${new Date().toISOString().slice(0, 10)}.csv`; a.click(); setTimeout(() => URL.revokeObjectURL(url), 1000); setNotice(`${result.total} records exported. Export request recorded in audit history.`); } catch (e) { setError(friendlyError(e)); } finally { setExporting(false); } }
 
   const statuses = data ? Object.keys(data.counts).filter(key => key.startsWith(filters.kind + ".")).map(key => key.slice(filters.kind.length + 1)) : [];
   const maxTrend = Math.max(1, ...(data?.trend || []).map(t => t.n));

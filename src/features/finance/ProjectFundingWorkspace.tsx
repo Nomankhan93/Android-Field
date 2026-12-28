@@ -19,6 +19,8 @@ import {
   StatusBadge,
 } from '../../components/ui/FieldLanceUI';
 import styles from './ProjectFundingWorkspace.module.css';
+import {friendlyError} from "../../lib/observability";
+
 
 type Project = Pick<Database['public']['Tables']['survey_projects']['Row'], 'id' | 'organization_id' | 'title' | 'status' | 'compensation_currency'>;
 type Org = Pick<Database['public']['Tables']['organizations']['Row'], 'id' | 'name'>;
@@ -142,7 +144,7 @@ export function ProjectFundingWorkspace({ userId, organization, platform, orgs, 
     if (projectId) query = query.eq('id', projectId);
     void query.order('created_at', { ascending: false }).limit(500).then(({ data, error }) => {
       if (!live) return;
-      if (error) setError(error.message);
+      if (error) setError(friendlyError(error));
       else {
         const rows = (data || []) as Project[];
         setProjects(rows);

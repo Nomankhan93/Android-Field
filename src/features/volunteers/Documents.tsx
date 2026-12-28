@@ -15,6 +15,8 @@ import {
   verifyDownloadedHash,
 } from "../../lib/documentQuarantine";
 import { IdentityPanel } from "./IdentityPanel";
+import {friendlyError} from "../../lib/observability";
+
 export function Documents({
   userId,
   owner,
@@ -54,7 +56,7 @@ export function Documents({
       .order("created_at", { ascending: false })
       .then((r) => {
         if (alive) {
-          if (r.error) setError(r.error.message);
+          if (r.error) setError(friendlyError(r.error));
           else setRows(r.data || []);
           setLoading(false);
         }
@@ -73,7 +75,7 @@ export function Documents({
       await onChanged();
       setSuccess(message);
     } catch (e) {
-      setError((e as Error).message);
+      setError(friendlyError(e));
       await load().catch(() => {});
     } finally {
       setBusy(false);

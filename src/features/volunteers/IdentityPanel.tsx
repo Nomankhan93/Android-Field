@@ -11,6 +11,8 @@ import {
 } from "../../lib/identityLifecycle";
 import { isDocumentReleased } from "../../lib/documentQuarantine";
 import styles from "./Profile.module.css";
+import {friendlyError} from "../../lib/observability";
+
 
 // Identity lifecycle panel (2.45.0 WP-6). Real-ID intake stays OFF: no
 // national ID / CNIC field exists here and no fingerprint is ever sent from
@@ -71,7 +73,7 @@ export function IdentityPanel({
       .catch((e) => {
         if (!alive) return;
         if (isIdentityLifecycleUnavailable(e)) setUnavailable(true);
-        else setError((e as Error).message);
+        else setError(friendlyError(e));
       })
       .finally(() => alive && setLoading(false));
     return () => {
@@ -100,7 +102,7 @@ export function IdentityPanel({
       } else setSuccess(message);
     } catch (e) {
       if (isIdentityLifecycleUnavailable(e)) setUnavailable(true);
-      else setError((e as Error).message);
+      else setError(friendlyError(e));
       await load().catch(() => {});
     } finally {
       setBusy(false);

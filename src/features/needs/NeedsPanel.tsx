@@ -4,6 +4,8 @@ import { categories, Need, pending, states, T, title, val } from "./model";
 import { NeedDetail } from "./NeedDetail";
 import { Pager } from "../../components/ui/Pager";
 import styles from "./NeedsPanel.module.css";
+import {friendlyError} from "../../lib/observability";
+
 export function NeedsPanel({
   projectId,
   personId,
@@ -80,7 +82,7 @@ export function NeedsPanel({
     }
     load()
       .catch((e) => {
-        if (live) setError(e.message);
+        if (live) setError(friendlyError(e));
       })
       .finally(() => {
         if (live) setBusy(false);
@@ -101,7 +103,7 @@ export function NeedsPanel({
       .limit(50)
       .then((r) => {
         if (!live) return;
-        if (r.error) setError(r.error.message);
+        if (r.error) setError(friendlyError(r.error));
         else setResponses((r.data || []) as never);
       });
     return () => {
@@ -134,7 +136,7 @@ export function NeedsPanel({
       setPage(0);
       refresh();
     } catch (e) {
-      setError((e as Error).message);
+      setError(friendlyError(e));
       setBusy(false);
     }
   }

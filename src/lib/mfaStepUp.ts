@@ -1,3 +1,4 @@
+import {friendlyError} from "./observability.ts";
 // MFA + capability step-up (2.45.0 WP-3, D-245-2).
 //
 // Policy (adopted under owner standing autonomy, 2026-12-24):
@@ -243,7 +244,7 @@ export async function loadMfaState(client: MfaClient): Promise<MfaState> {
         "Two-factor authentication is not enabled on the hosted auth service yet. An administrator must enable TOTP MFA in the hosted Supabase dashboard (Authentication → Multi-Factor) before enrollment or step-up can work.",
     };
   }
-  if (factorsResult.error) throw new Error(factorsResult.error.message);
+  if (factorsResult.error) throw Object.assign(new Error(factorsResult.error.message), factorsResult.error);
   const factors = (factorsResult.data?.totp ?? []).filter((f) => f.factor_type === undefined || f.factor_type === "totp");
   const current = aalResult.data?.currentLevel;
   return {
@@ -257,7 +258,7 @@ export async function loadMfaState(client: MfaClient): Promise<MfaState> {
 
 export async function enrollTotp(client: MfaClient): Promise<{ factorId: string; qrCode: string; secret: string }> {
   const { data, error } = await client.auth.mfa.enroll({ factorType: "totp", friendlyName: "FieldLance" });
-  if (error) throw new Error(error.message);
+  if (error) throw Object.assign(new Error(error.message), error);
   if (!data) throw new Error("MFA enrollment returned no factor.");
   return { factorId: data.id, qrCode: data.totp.qr_code, secret: data.totp.secret };
 }
@@ -268,15 +269,15 @@ export async function verifyTotpCode(client: MfaClient, factorId: string, code: 
   const trimmed = code.trim();
   if (!/^\d{6}$/.test(trimmed)) throw new Error("Enter the 6-digit code from your authenticator app.");
   const challenge = await client.auth.mfa.challenge({ factorId });
-  if (challenge.error) throw new Error(challenge.error.message);
+  if (challenge.error) throw Object.assign(new Error(challenge.error.message), challenge.error);
   if (!challenge.data) throw new Error("MFA challenge could not be created.");
   const verified = await client.auth.mfa.verify({ factorId, challengeId: challenge.data.id, code: trimmed });
-  if (verified.error) throw new Error(verified.error.message);
+  if (verified.error) throw Object.assign(new Error(verified.error.message), verified.error);
 }
 
 export async function unenrollFactor(client: MfaClient, factorId: string): Promise<void> {
   const { error } = await client.auth.mfa.unenroll({ factorId });
-  if (error) throw new Error(error.message);
+  if (error) throw Object.assign(new Error(error.message), error);
 }
 
 // Best-effort audit into migration 00760's table. Hosted may not have the
@@ -311,7 +312,7 @@ export async function requestMfaRecovery(client: MfaClient, userId: string, reas
   });
   if (error) {
     throw new Error(
-      `Recovery request could not be filed (${error.message}). Contact a platform administrator for an admin-verified MFA reset.`,
+      `Recovery request could not be filed (${friendlyError(error)}). Contact a platform administrator for an admin-verified MFA reset.`,
     );
   }
 }

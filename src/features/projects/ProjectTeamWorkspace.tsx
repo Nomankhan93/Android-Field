@@ -24,6 +24,8 @@ import {
   type SemanticTone,
 } from '../../components/ui/FieldLanceUI';
 import styles from './ProjectTeamWorkspace.module.css';
+import {friendlyError} from "../../lib/observability";
+
 
 type Project = Database['public']['Tables']['survey_projects']['Row'];
 type StaffArea = { id: string; name: string; kind: string };
@@ -139,7 +141,7 @@ export function ProjectTeamWorkspace({
       if (!live) return;
       setProjects(result.data || []);
       setSelected(old => projectId || old || (result.data?.[0]?.id || ''));
-    })().catch(e => live && setError((e as Error).message));
+    })().catch(e => live && setError(friendlyError(e)));
     return () => { live = false; };
   }, [organization, projectId]);
 
@@ -206,7 +208,7 @@ export function ProjectTeamWorkspace({
         setCompNote(comp.note);
       }
     } catch (e) {
-      if (request === detailRequest.current) setError((e as Error).message);
+      if (request === detailRequest.current) setError(friendlyError(e));
     } finally {
       if (request === detailRequest.current) setBusy(false);
     }
@@ -223,7 +225,7 @@ export function ProjectTeamWorkspace({
     const timer = window.setTimeout(() => {
       rpc('project_staff_candidates', { p_project: selected, p_query: candidateQuery })
         .then(result => { if (live) setCandidates((result || []) as unknown as Candidate[]); })
-        .catch(e => { if (live) setError((e as Error).message); });
+        .catch(e => { if (live) setError(friendlyError(e)); });
     }, 250);
     return () => { live = false; window.clearTimeout(timer); };
   }, [canManageTeam, selected, candidateQuery, roster.length]);
@@ -260,7 +262,7 @@ export function ProjectTeamWorkspace({
       setArea(null);
       await loadDetail();
     } catch (e) {
-      setError((e as Error).message);
+      setError(friendlyError(e));
     } finally {
       setBusy(false);
     }
@@ -308,7 +310,7 @@ export function ProjectTeamWorkspace({
       setPendingAction(null);
       await loadDetail();
     } catch (e) {
-      setError((e as Error).message);
+      setError(friendlyError(e));
     } finally {
       setBusy(false);
     }

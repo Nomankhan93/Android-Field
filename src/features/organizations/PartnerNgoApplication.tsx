@@ -36,7 +36,11 @@ import type { Geo } from "../geography/model";
 import { Badge, Field, human } from "../../shared/ui/FormFields";
 import { OrganizationLogoImage, PartnerNgoLogoEditor } from "./OrganizationLogo";
 import { trapFocus } from "../../components/system/focusManagement";
+import { ConfirmDialog } from "../../components/ui/FieldLanceUI";
+import { isApplicationDraftDirty, submitWithSaveFirst } from "./applicationDraft";
 import styles from "./PartnerNgoApplication.module.css";
+import {friendlyError} from "../../lib/observability";
+
 
 type Application =
   import("../../lib/supabase/database.types").Database["public"]["Tables"]["partner_ngo_applications"]["Row"];
@@ -241,6 +245,7 @@ export function PartnerNgoDocuments({
   const [file, setFile] = useState<File | null>(null);
   const [kind, setKind] = useState("registration_proof");
   const [dragging, setDragging] = useState(false);
+  const [pendingDocAction, setPendingDocAction] = useState<{kind:"remove";doc:Document}|{kind:"replace";doc:Document;file:File}|null>(null);
   const editable = owner && ["draft", "changes_requested"].includes(application.status);
 
   function publishRows(next: Document[]) {
@@ -271,7 +276,7 @@ export function PartnerNgoDocuments({
       .order("created_at", { ascending: false })
       .then((r) => {
         if (!alive) return;
-        if (r.error) setError(r.error.message);
+        if (r.error) setError(friendlyError(r.error));
         else publishRows(r.data || []);
         setLoading(false);
       });
@@ -296,7 +301,7 @@ export function PartnerNgoDocuments({
       await onChanged();
       setMessage(success);
     } catch (e) {
-      setError((e as Error).message);
+      setError(friendlyError(e));
       await load().catch(() => {});
     } finally {
       setBusy(false);
@@ -369,7 +374,6 @@ export function PartnerNgoDocuments({
   }
 
   async function remove(d: Document) {
-    if (!window.confirm(`Remove ${d.file_name}? The stored bytes will be deleted.`)) return;
     await action(async () => {
       const path = await rpc("begin_partner_ngo_document_delete", { p_id: d.id });
       const r = await db!.storage.from("poem-ngo-applications").remove([path]);
@@ -379,7 +383,6 @@ export function PartnerNgoDocuments({
   }
 
   async function replaceDocument(d: Document, chosen: File) {
-    if (!window.confirm(`Replace ${d.file_name} with ${chosen.name}?`)) return;
 
     setBusy(true);
     setError("");
@@ -432,7 +435,7 @@ export function PartnerNgoDocuments({
       await onChanged();
       setMessage("Supporting document replaced — replacement is quarantined pending scan or reviewer release.");
     } catch (e) {
-      const detail = (e as Error).message;
+      const detail = friendlyError(e);
       setError(
         replacementReady
           ? `Replacement uploaded, but the previous document still needs removal: ${detail}. Retry removal on the previous item.`
@@ -532,12 +535,12 @@ export function PartnerNgoDocuments({
                     onChange={(e) => {
                       const replacement = e.target.files?.[0] || null;
                       e.currentTarget.value = "";
-                      if (replacement) void replaceDocument(d, replacement);
+                      if (replacement) setPendingDocAction({kind:"replace",doc:d,file:replacement});
                     }}
                   />
                 </label>
               )}
-              {editable && <button className="link danger-link" type="button" disabled={busy} onClick={() => void remove(d)}>{d.state === "deleting" ? "Retry removal" : "Remove"}</button>}
+              {editable && <button className="link danger-link" type="button" disabled={busy} onClick={() => setPendingDocAction({kind:"remove",doc:d})}>{d.state === "deleting" ? "Retry removal" : "Remove"}</button>}
             </div>
             {reviewer && isDocumentReleased(d) && (
               <form className="document-review" onSubmit={(e) => {
@@ -578,6 +581,7 @@ export function PartnerNgoDocuments({
           </article>
         ))}
       </div>
+      <ConfirmDialog open={Boolean(pendingDocAction)} title={pendingDocAction?.kind==="replace"?"Replace this document?":"Remove this document?"} description={pendingDocAction?(pendingDocAction.kind==="replace"?`${pendingDocAction.doc.file_name} will be replaced with ${pendingDocAction.file.name}. The replacement is quarantined pending scan or reviewer release.`:`${pendingDocAction.doc.file_name} — the stored bytes will be deleted.`):undefined} confirmLabel={pendingDocAction?.kind==="replace"?"Replace document":"Remove document"} danger={pendingDocAction?.kind==="remove"} busy={busy} onCancel={()=>setPendingDocAction(null)} onConfirm={async()=>{const pending=pendingDocAction;if(!pending)return;setPendingDocAction(null);if(pending.kind==="remove")await remove(pending.doc);else await replaceDocument(pending.doc,pending.file);}}/>
       {!loading && !rows.length && (
         <div className={styles.ngoEmptyState}>
           <FileText size={24}/>
@@ -623,6 +627,7 @@ export function PartnerNgoApplication({
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
   const [submitSuccess, setSubmitSuccess] = useState(false);
+  const [withdrawConfirm, setWithdrawConfirm] = useState(false);
   const successDialogRef = useRef<HTMLElement>(null);
   const successPrimaryRef = useRef<HTMLButtonElement>(null);
   useEffect(() => {
@@ -662,7 +667,9 @@ export function PartnerNgoApplication({
       .order("created_at", { ascending: false })
       .limit(1);
     if (r.error) throw r.error;
-    applyApplication(r.data?.[0] || null, initial);
+    const row = r.data?.[0] || null;
+    applyApplication(row, initial);
+    return row;
   }
 
   useEffect(() => {
@@ -676,7 +683,7 @@ export function PartnerNgoApplication({
       .limit(1)
       .then((r) => {
         if (!alive) return;
-        if (r.error) setError(r.error.message);
+        if (r.error) setError(friendlyError(r.error));
         else applyApplication(r.data?.[0] || null, true);
         setLoading(false);
       });
@@ -701,7 +708,7 @@ export function PartnerNgoApplication({
         if (!alive) return;
 
         if (result.error) {
-          setError((current) => current || result.error.message);
+          setError((current) => current || friendlyError(result.error));
         } else {
           setDocuments(result.data || []);
         }
@@ -738,7 +745,7 @@ export function PartnerNgoApplication({
       if (success) setMessage(success);
       return true;
     } catch (e) {
-      setError((e as Error).message);
+      setError(friendlyError(e));
       return false;
     } finally {
       setBusy(false);
@@ -784,28 +791,42 @@ export function PartnerNgoApplication({
     return next;
   }
 
+  // Persist the current edits and return the freshly saved record (new
+  // version). Throws on failure; callers surface the error.
+  async function persistDraft(): Promise<Application> {
+    if (!application) throw new Error("Application is not loaded yet. Refresh and try again.");
+    const areasToSave = commitCandidate();
+    try {
+      await rpc("save_partner_ngo_application", {
+        p_id: application.id,
+        p_data: draft,
+        p_areas: areasToSave,
+        p_programs: programs,
+        p_version: application.version,
+      });
+    } catch (e) {
+      // Hosted RPC predating migration 20261013000810 rejects whole
+      // province/division areas; surface that clearly, never drop.
+      throw new Error(wholeAreaSaveError((e as Error).message, areasToSave, geographies));
+    }
+    const fresh = await load(false);
+    if (!fresh) throw new Error("Application could not be reloaded after saving. Refresh and try again.");
+    return fresh;
+  }
+
   async function saveDraft(success = "Draft saved.") {
     if (!application) return false;
-    const areasToSave = commitCandidate();
-    return runAction(
-      async () => {
-        try {
-          await rpc("save_partner_ngo_application", {
-            p_id: application.id,
-            p_data: draft,
-            p_areas: areasToSave,
-            p_programs: programs,
-            p_version: application.version,
-          });
-        } catch (e) {
-          // Hosted RPC predating migration 20261013000810 rejects whole
-          // province/division areas; surface that clearly, never drop.
-          throw new Error(wholeAreaSaveError((e as Error).message, areasToSave, geographies));
-        }
-      },
-      success,
-    );
+    return runAction(async () => { await persistDraft(); }, success, false);
   }
+
+  // Unsaved-changes detection: current edits (including a pending operating
+  // area selection) versus the last saved record.
+  const dirty = editable && application
+    ? isApplicationDraftDirty(
+        { draft: draftFrom(application), areas: application.operating_area_ids || [], programs: application.program_names || [] },
+        { draft, areas: addOperatingArea(areas, candidate, geographies), programs },
+      )
+    : false;
 
   async function startNew() {
     setApplication(null);
@@ -890,22 +911,28 @@ export function PartnerNgoApplication({
     setBusy(true);
     setError("");
     try {
-      // Duplicate-identity pre-check (migration 00860); null pre-migration,
-      // in which case the server check decides on submit/approval.
-      const conflict = identityConflictMessage(
-        await organizationIdentityConflicts(draft.organization_name, draft.registration_number, null),
-      );
-      if (conflict) {
-        setError(conflict);
-        return;
-      }
-      await rpc("submit_partner_ngo_application", { p_id: application.id, p_version: application.version });
+      // Save current edits first so the server submits exactly what Review
+      // shows; a failed save aborts the submit with the save error visible.
+      await submitWithSaveFirst({
+        dirty,
+        save: persistDraft,
+        submit: async (saved) => {
+          const current = saved ?? application;
+          // Duplicate-identity pre-check (migration 00860); null
+          // pre-migration, in which case the server check decides.
+          const conflict = identityConflictMessage(
+            await organizationIdentityConflicts(current.organization_name, current.registration_number, null),
+          );
+          if (conflict) throw new Error(conflict);
+          await rpc("submit_partner_ngo_application", { p_id: current.id, p_version: current.version });
+        },
+      });
       await load(false);
       await onChanged();
       setStep(4);
       setSubmitSuccess(true);
     } catch (e) {
-      setError((e as Error).message);
+      setError(friendlyError(e));
     } finally {
       setBusy(false);
     }
@@ -943,7 +970,7 @@ export function PartnerNgoApplication({
         </div>
         <div className={styles.ngoApplicationStatusMeta}>
           <Badge value={statusBadgeValue} />
-          {editable && <span>{completion}% complete · {remaining ? `${remaining} required ${remaining === 1 ? "item" : "items"} remaining` : "ready to submit"}</span>}
+          {editable && <span>{completion}% complete · {remaining ? `${remaining} required ${remaining === 1 ? "item" : "items"} remaining` : "ready to submit"}{dirty ? " · Unsaved changes" : ""}</span>}
           {!editable && application.status === "submitted" && <span>FieldLance review in progress</span>}
           {!editable && application.status !== "submitted" && <span>{statusLabel}</span>}
         </div>
@@ -1166,6 +1193,9 @@ export function PartnerNgoApplication({
             <Send aria-hidden="true" />
           </div>
 
+          {editable && (dirty
+            ? <div className="notice warning" role="status">You have unsaved changes. Submitting saves them first, then sends exactly what is shown below.</div>
+            : <div className="notice" role="status">Showing your saved application — this is exactly what will be sent.</div>)}
           <OrganizationReview application={application} draft={draft} areas={areas} programs={programs} documents={documents} geographies={geographies} />
 
           <div className={styles.ngoReviewEditLinks}>
@@ -1198,14 +1228,14 @@ export function PartnerNgoApplication({
           {editable && (
             <div className={styles.ngoSubmitActions}>
               <button type="button" className="secondary" disabled={busy} onClick={() => setStep(3)}><ChevronLeft size={16}/> Back</button>
-              <button type="button" className="secondary" disabled={busy} onClick={() => void saveDraft()}>Save draft</button>
-              <button type="button" className="primary" disabled={busy || !readyToSubmit} onClick={() => void submitApplication()}><Send size={16}/> Submit application</button>
-              <button type="button" className="link danger-link" disabled={busy} onClick={() => window.confirm("Withdraw this application?") && void runAction(() => rpc("withdraw_partner_ngo_application", { p_id: application.id, p_version: application.version }), "Application withdrawn.")}>Withdraw</button>
+              <button type="button" className="secondary" disabled={busy || !dirty} onClick={() => void saveDraft()}>{dirty ? "Save draft" : "Draft saved"}</button>
+              <button type="button" className="primary" disabled={busy || !readyToSubmit} onClick={() => void submitApplication()}><Send size={16}/> {dirty ? "Save & submit application" : "Submit application"}</button>
+              <button type="button" className="link danger-link" disabled={busy} onClick={() => setWithdrawConfirm(true)}>Withdraw</button>
             </div>
           )}
           {application.status === "submitted" && (
             <div className={styles.ngoSubmitActions}>
-              <button type="button" className="secondary" disabled={busy} onClick={() => window.confirm("Withdraw this submitted application?") && void runAction(() => rpc("withdraw_partner_ngo_application", { p_id: application.id, p_version: application.version }), "Application withdrawn.")}>Withdraw application</button>
+              <button type="button" className="secondary" disabled={busy} onClick={() => setWithdrawConfirm(true)}>Withdraw application</button>
             </div>
           )}
           {["rejected", "withdrawn"].includes(application.status) && (
@@ -1214,6 +1244,7 @@ export function PartnerNgoApplication({
         </section>
       )}
 
+      <ConfirmDialog open={withdrawConfirm} title="Withdraw this application?" description={`${application.organization_name || "Organization application"} will be withdrawn${application.status === "submitted" ? " from FieldLance review" : ""}. You can start a new application afterwards.`} confirmLabel="Withdraw application" danger busy={busy} onCancel={() => setWithdrawConfirm(false)} onConfirm={async () => { setWithdrawConfirm(false); await runAction(() => rpc("withdraw_partner_ngo_application", { p_id: application.id, p_version: application.version }), "Application withdrawn."); }}/>
       {submitSuccess && (
         <div className={styles.ngoSuccessModalBackdrop} role="presentation" onMouseDown={(e) => { if (e.target === e.currentTarget) setSubmitSuccess(false); }}>
           <section ref={successDialogRef} className={styles.ngoSuccessModal} role="dialog" aria-modal="true" aria-labelledby="ngo-submit-success-title" aria-describedby="ngo-submit-success-description" tabIndex={-1} onKeyDown={(event) => {

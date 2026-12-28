@@ -1,6 +1,8 @@
 import {prepareSurveyAttachments} from "./fieldAttachments";
 import type { Database, Json } from "../../lib/supabase/database.types";
 import { db } from "../../lib/supabase/client";
+import {friendlyError} from "../../lib/observability";
+
 
 type SaveArgs = Database["public"]["Functions"]["save_survey_response"]["Args"];
 
@@ -51,6 +53,8 @@ export type SurveyQueueSummary = {
   pending: number;
   attention: number;
   total: number;
+  waiting: number;
+  backoffUntil: number | null;
 };
 
 const DB_NAME = "poem-field-store-v1";
@@ -280,7 +284,15 @@ export async function surveyQueueSummary(ownerId: string): Promise<SurveyQueueSu
   await assertOwner(ownerId);
   const rows = await queueRows(ownerId);
   const attention = rows.filter((row) => row.state === "needs_attention").length;
-  return { total: rows.length, pending: rows.length - attention, attention };
+  const now = Date.now();
+  const backingOff = rows.filter((row) => row.state === "pending" && row.nextAttemptAt > now);
+  return {
+    total: rows.length,
+    pending: rows.length - attention,
+    attention,
+    waiting: backingOff.length,
+    backoffUntil: backingOff.length ? Math.min(...backingOff.map((row) => row.nextAttemptAt)) : null,
+  };
 }
 
 export function fieldGeneration(ownerId:string){return window.localStorage?.getItem('fieldlance-device-generation:'+ownerId)||'0';}
@@ -435,11 +447,11 @@ async function syncQueueOnce(ownerId: string, force=false) {
         if (definitiveSurveySaveError(result.error)) {
           row.state = "needs_attention";
           row.failureKind = "rejected";
-          row.error = result.error.message.slice(0, 1000);
+          row.error = friendlyError(result.error).slice(0, 1000);
           row.updatedAt = Date.now();
           await assertOwner(ownerId);assertFieldGeneration(ownerId,generation);await putQueue(row);
         } else {
-          row.error = result.error.message.slice(0, 1000);
+          row.error = friendlyError(result.error).slice(0, 1000);
           row.attempts += 1;
           row.nextAttemptAt = Date.now() + retryDelay(row.attempts);
           row.updatedAt = Date.now();
@@ -457,8 +469,8 @@ async function syncQueueOnce(ownerId: string, force=false) {
     } catch (error) {
       await assertOwner(ownerId);
       delete row.syncingAt;
-      if(definitiveSurveySaveError(error as {code?:string})) {row.state="needs_attention";row.failureKind="rejected";row.error=(error as Error).message;await assertOwner(ownerId);assertFieldGeneration(ownerId,generation);await putQueue(row);continue;}
-      row.error = ((error as Error).message || "Sync failed").slice(0, 1000);
+      if(definitiveSurveySaveError(error as {code?:string})) {row.state="needs_attention";row.failureKind="rejected";row.error=friendlyError(error);await assertOwner(ownerId);assertFieldGeneration(ownerId,generation);await putQueue(row);continue;}
+      row.error = (friendlyError(error) || "Sync failed").slice(0, 1000);
       row.attempts += 1;
       row.nextAttemptAt = Date.now() + retryDelay(row.attempts);
       row.updatedAt = Date.now();

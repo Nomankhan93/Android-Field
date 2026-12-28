@@ -4,6 +4,8 @@ import { activeNode, Geo, geographyPath, levels } from "./model";
 import { GeographyBoundaryManager } from "./GeographyBoundaryManager";
 import { Alert, Button, DataTable, Field, FieldGroup, FormActions, MobileRecordCard, Select, StatusBadge } from "../../components/ui/FieldLanceUI";
 import styles from "./GeographyManager.module.css";
+import {friendlyError} from "../../lib/observability";
+
 
 export function GeographyManager({ rows, refresh }: { rows: Geo[]; refresh: () => Promise<void> }) {
   const [editing, setEditing] = useState<Geo | null>(null), [kind, setKind] = useState("province"), [parent, setParent] = useState(""), [busy, setBusy] = useState(false), [error, setError] = useState(""), [filter, setFilter] = useState("");
@@ -16,7 +18,7 @@ export function GeographyManager({ rows, refresh }: { rows: Geo[]; refresh: () =
     try {
       await rpc("save_geography", { p_id: editing?.id || null, p_parent: parent || null, p_kind: kind, p_name: String(f.get("name")), p_code: String(f.get("code")), p_source: String(f.get("source")), p_active: f.get("active") === "on" });
       setEditing(null); el.reset(); setKind("province"); setParent(""); await refresh();
-    } catch (e) { setError((e as Error).message); } finally { setBusy(false); }
+    } catch (e) { setError(friendlyError(e)); } finally { setBusy(false); }
   }
 
   const startEdit = (g: Geo) => { setEditing(g); setKind(g.kind); setParent(g.parent_id || ""); };

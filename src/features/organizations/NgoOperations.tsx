@@ -4,6 +4,8 @@ import { useEffect, useState, type FormEvent } from "react";
 import { db, rpc } from "../../lib/supabase/client";
 import { geographyPath, type Geo } from "../geography/model";
 import styles from "./NgoOperations.module.css";
+import {friendlyError} from "../../lib/observability";
+
 export function OperationsForm({
   orgId,
   geographies,
@@ -52,7 +54,7 @@ export function OperationsForm({
         setLoaded(true);
       })
       .catch((e) => {
-        if (alive) setError(e.message);
+        if (alive) setError(friendlyError(e));
       })
       .finally(() => {
         if (alive) setBusy(false);
@@ -83,7 +85,7 @@ export function OperationsForm({
       setMessage("Operating areas and programs saved.");
       setReload((n) => n + 1);
     } catch (e) {
-      setError(wholeAreaSaveError((e as Error).message,areasToSave,geographies));
+      setError(friendlyError(new Error(wholeAreaSaveError((e as Error).message,areasToSave,geographies))));
       setBusy(false);
     }
   }

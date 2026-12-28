@@ -24,6 +24,8 @@ const BeneficiaryCasesWorkspace = lazy(() =>
 );
 
 import { protectProjectNavigation } from "./projectNavigation";
+import {friendlyError} from "../../lib/observability";
+
 
 type Org = { id: string; name: string; status: string; logo_path?: string | null; logo_updated_at?: string | null };
 export type ProjectWorkspaceTab = "reports" | "overview" | "team" | "recruitment" | "field-work" | "map" | "responses" | "cases" | "finance" | "governance" | "documents" | "activity";
@@ -110,7 +112,7 @@ export function ProjectWorkspace({
     setNavigating(true);
     setNavigationError("");
     try { await protectProjectNavigation(commit); }
-    catch (error) { setNavigationError("Could not protect device draft: " + (error as Error).message); }
+    catch (error) { setNavigationError("Could not protect device draft: " + friendlyError(error)); }
     finally { navigationBusy.current = false; setNavigating(false); }
   }
   function openTab(next: Tab) {

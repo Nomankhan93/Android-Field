@@ -13,7 +13,7 @@ import { db, rpc } from "../../lib/supabase/client";
 import type { Database } from "../../lib/supabase/database.types";
 import type { RouteTarget } from "../../app/routes";
 import { notificationActionTarget, notificationSourceVisible } from "./notificationAction";
-import { reportDiagnostic, userFacingError } from "../../lib/observability";
+import { reportDiagnostic, userFacingError, friendlyError } from "../../lib/observability";
 import styles from "./Notifications.module.css";
 
 type Row = Database["public"]["Tables"]["notifications"]["Row"];
@@ -118,14 +118,14 @@ export function Notifications({
       setItems((current) => append ? [...current, ...payload.items] : payload.items);
       setUnread(payload.unread);
       setOffset(nextOffset);
-    } catch (e) { setError((e as Error).message); }
+    } catch (e) { setError(friendlyError(e)); }
     finally { setBusy(false); }
   }
 
   async function loadPreferences() {
     if (!db) return;
     const response = await db.from("notification_preferences").select("*").maybeSingle();
-    if (response.error) { setError(response.error.message); return; }
+    if (response.error) { setError(friendlyError(response.error)); return; }
     if (response.data) {
       const { user_id: _user, updated_at: _updated, ...saved } = response.data;
       setPreferences(saved);
@@ -135,7 +135,7 @@ export function Notifications({
   async function loadBroadcasts() {
     if (!db || !canBroadcast) return;
     const response = await db.from("notification_broadcasts").select("*").order("created_at", { ascending: false }).limit(8);
-    if (response.error) { setError(response.error.message); return; }
+    if (response.error) { setError(friendlyError(response.error)); return; }
     setBroadcasts(response.data || []);
   }
 
@@ -151,7 +151,7 @@ export function Notifications({
     try {
       await rpc("mark_notification_read", { p_id: row.id });
       await Promise.all([load(filter, 0, false), refresh()]);
-    } catch (e) { setError((e as Error).message); }
+    } catch (e) { setError(friendlyError(e)); }
     finally { setBusy(false); }
   }
 
@@ -161,7 +161,7 @@ export function Notifications({
       const count = await rpc("mark_all_notifications_read", {});
       setNotice(`${count} notification${count === 1 ? "" : "s"} marked read.`);
       await Promise.all([load(filter, 0, false), refresh()]);
-    } catch (e) { setError((e as Error).message); }
+    } catch (e) { setError(friendlyError(e)); }
     finally { setBusy(false); }
   }
 
@@ -171,7 +171,7 @@ export function Notifications({
       await rpc("archive_notification", { p_id: row.id, p_archived: archived });
       setNotice(archived ? "Notification archived." : "Notification restored.");
       await Promise.all([load(filter, 0, false), refresh()]);
-    } catch (e) { setError((e as Error).message); }
+    } catch (e) { setError(friendlyError(e)); }
     finally { setBusy(false); }
   }
 
@@ -193,7 +193,7 @@ export function Notifications({
       setNotice("Notification preferences saved.");
       setPreferencesOpen(false);
       await loadPreferences();
-    } catch (e) { setError((e as Error).message); }
+    } catch (e) { setError(friendlyError(e)); }
     finally { setBusy(false); }
   }
 
@@ -212,7 +212,7 @@ export function Notifications({
       setBroadcastTitle(""); setBroadcastBody(""); setBroadcastAction(""); setBroadcastPriority("normal"); setBroadcastOpen(false);
       setNotice("Broadcast published to authorized recipients.");
       await loadBroadcasts();
-    } catch (e) { setError((e as Error).message); }
+    } catch (e) { setError(friendlyError(e)); }
     finally { setBusy(false); }
   }
 

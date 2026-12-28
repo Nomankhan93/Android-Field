@@ -8,6 +8,9 @@ import { Org, Project, Template, get } from "./model";
 import { Pager } from "../../components/ui/Pager";
 import { SurveyProjectDetail } from "./SurveyProjectDetail";
 import { SurveyProjectDrafts } from "./SurveyProjectDrafts";
+import {friendlyError} from "../../lib/observability";
+import {ConfirmDialog} from "../../components/ui/FieldLanceUI";
+
 export function SurveyProjects({
   userId,
   organization,
@@ -49,6 +52,7 @@ export function SurveyProjects({
     [rev, setRev] = useState(0),
     [create, setCreate] = useState(false),
     [moderationNotes, setModerationNotes] = useState<Record<string, string>>({});
+  const [pendingModeration,setPendingModeration]=useState<{project:Project;action:"block"|"remove"|"restore"}|null>(null);
   useEffect(() => { setChosen(null); setPage(0); }, [projectId]);
   useEffect(() => {
     let live = true;
@@ -85,7 +89,7 @@ export function SurveyProjects({
     }
     load()
       .catch((e) => {
-        if (live) setError(e.message);
+        if (live) setError(friendlyError(e));
       })
       .finally(() => {
         if (live) setBusy(false);
@@ -106,7 +110,7 @@ export function SurveyProjects({
       .order("created_at", { ascending: false })
       .limit(1000)
       .then((r) => {
-        if (r.error) setError(r.error.message);
+        if (r.error) setError(friendlyError(r.error));
         else setTemplates((r.data || []).filter((template) => template.moderation_status === "allowed"));
       });
   }, [create]);
@@ -134,7 +138,7 @@ export function SurveyProjects({
       setCollectionArea(null);
       setRev((n) => n + 1);
     } catch (e) {
-      setError((e as Error).message);
+      setError(friendlyError(e));
       setBusy(false);
     }
   }
@@ -152,7 +156,7 @@ export function SurveyProjects({
       setModerationNotes((current) => ({ ...current, [project.id]: "" }));
       setRev((n) => n + 1);
     } catch (e) {
-      setError((e as Error).message);
+      setError(friendlyError(e));
     } finally {
       setBusy(false);
     }
@@ -310,11 +314,11 @@ export function SurveyProjects({
               <div className="actions">
                 {p.moderation_status === "allowed" ? (
                   <>
-                    <button type="button" disabled={busy} onClick={() => void moderateProject(p, "block")}>Block</button>
-                    <button type="button" disabled={busy} onClick={() => void moderateProject(p, "remove")}>Remove from operation</button>
+                    <button type="button" disabled={busy} onClick={() => setPendingModeration({project:p,action:"block"})}>Block</button>
+                    <button type="button" disabled={busy} onClick={() => setPendingModeration({project:p,action:"remove"})}>Remove from operation</button>
                   </>
                 ) : (
-                  <button className="primary" type="button" disabled={busy} onClick={() => void moderateProject(p, "restore")}>Restore</button>
+                  <button className="primary" type="button" disabled={busy} onClick={() => setPendingModeration({project:p,action:"restore"})}>Restore</button>
                 )}
               </div>
             </div>
@@ -322,6 +326,7 @@ export function SurveyProjects({
         </article>
       ))}
       {!busy && !rows.length && <p>No projects available in this workspace.</p>}
+      <ConfirmDialog open={Boolean(pendingModeration)} title={pendingModeration?`${pendingModeration.action==="block"?"Block":pendingModeration.action==="remove"?"Remove from operation":"Restore"} “${pendingModeration.project.title}”?`:''} description={pendingModeration?`${pendingModeration.action==="restore"?"This project returns to normal operation.":pendingModeration.action==="block"?"New operational work on this project is paused until restored.":"This project is removed from operation; work must be reopened or reassigned deliberately."} Moderation reason: ${(moderationNotes[pendingModeration.project.id]||"").trim()||"(enter a reason of at least 3 characters first)"}`:undefined} confirmLabel={pendingModeration?.action==="block"?"Block project":pendingModeration?.action==="remove"?"Remove project":"Restore project"} danger={pendingModeration?.action!=="restore"} busy={busy} onCancel={()=>setPendingModeration(null)} onConfirm={async()=>{const pending=pendingModeration;if(!pending)return;setPendingModeration(null);await moderateProject(pending.project,pending.action);}}/>
       <Pager page={page} more={more} busy={busy} onChange={setPage} />
     </section>
   );

@@ -7,6 +7,8 @@ import { operatingAreaCaption, operatingAreaCovers, selectableArea } from "../ge
 import { type Geo } from "../geography/model";
 import type { Template } from "./model";
 import styles from "./SurveyProjectDrafts.module.css";
+import {friendlyError} from "../../lib/observability";
+
 
 type Draft = Database["public"]["Tables"]["survey_project_drafts"]["Row"];
 type ReviewEvent = Database["public"]["Tables"]["survey_project_review_events"]["Row"];
@@ -84,9 +86,9 @@ export function SurveyProjectDrafts({
         db!.from("organization_areas").select("geography_id").eq("organization_id", organization),
       ]);
       if (!live) return;
-      if (draftResult.error) setError(draftResult.error.message);
+      if (draftResult.error) setError(friendlyError(draftResult.error));
       else setDrafts(draftResult.data || []);
-      if (templateResult.error) setError(templateResult.error.message);
+      if (templateResult.error) setError(friendlyError(templateResult.error));
       else {
         setTemplates(
           (templateResult.data || []).filter(
@@ -96,7 +98,7 @@ export function SurveyProjectDrafts({
           ),
         );
       }
-      if (eventResult.error) setError(eventResult.error.message);
+      if (eventResult.error) setError(friendlyError(eventResult.error));
       else setEvents(eventResult.data || []);
       // Operating areas drive the coverage pre-check; a failed read leaves
       // the server check as the only gate instead of blocking drafting.
@@ -184,7 +186,7 @@ export function SurveyProjectDrafts({
       setMessage("Project draft saved. Publish it when the project is ready to become operational.");
       setRev((n) => n + 1);
     } catch (e) {
-      setError((e as Error).message);
+      setError(friendlyError(e));
     } finally {
       setBusy(false);
     }
@@ -208,7 +210,7 @@ export function SurveyProjectDrafts({
       setRev((n) => n + 1);
       onChanged();
     } catch (e) {
-      setError((e as Error).message);
+      setError(friendlyError(e));
     } finally {
       setBusy(false);
     }

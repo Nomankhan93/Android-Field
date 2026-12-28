@@ -3,10 +3,12 @@ import { rpc } from "../../../lib/supabase/client";
 import { CanonicalDetail } from "./CanonicalDetail";
 import { beneficiary,identityLabel,type Page,type SearchRow } from "./model";
 import "./canonical.css";
+import {friendlyError} from "../../../lib/observability";
+
 export function CanonicalWorkbench(){
  const [filter,setFilter]=useState({query:"",state:"active"}),[cursors,setCursors]=useState<number[]>([0]),[rows,setRows]=useState<SearchRow[]>([]),[more,setMore]=useState(false),[busy,setBusy]=useState(false),[error,setError]=useState(""),[selected,setSelected]=useState(""),[revision,setRevision]=useState(0);
  const after=cursors[cursors.length-1];
- useEffect(()=>{let live=true;setBusy(true);setError("");setRows([]);void rpc("search_canonical_registry",{p_query:filter.query,p_state:filter.state,p_after:after,p_limit:25}).then(r=>{if(!live)return;const data=r as unknown as Page<SearchRow>;setRows(data.rows);setMore(data.has_more)}).catch(e=>{if(live)setError(e.message)}).finally(()=>{if(live)setBusy(false)});return()=>{live=false}},[filter,after,revision]);
+ useEffect(()=>{let live=true;setBusy(true);setError("");setRows([]);void rpc("search_canonical_registry",{p_query:filter.query,p_state:filter.state,p_after:after,p_limit:25}).then(r=>{if(!live)return;const data=r as unknown as Page<SearchRow>;setRows(data.rows);setMore(data.has_more)}).catch(e=>{if(live)setError(friendlyError(e))}).finally(()=>{if(live)setBusy(false)});return()=>{live=false}},[filter,after,revision]);
  function search(e:FormEvent<HTMLFormElement>){e.preventDefault();const f=new FormData(e.currentTarget);setFilter({query:String(f.get("query")||"").trim(),state:String(f.get("state"))});setCursors([0]);setSelected("")}
  return <div className="canonical-workbench"><section className="panel detail"><h1>Canonical registry</h1><p>FieldLance operator workspace for master identities, project source records and reviewed matches. Access and review actions are audited.</p>
  <form className="canonical-search" onSubmit={search}><label className="field">Name, beneficiary number or canonical UUID<input name="query" maxLength={200} placeholder="FL-BEN-00000001 or name"/></label><label className="field">View<select name="state" defaultValue="active"><option value="active">Current identities</option><option value="review_required">Review required</option><option value="merged">Merged records</option><option value="all">All identities</option></select></label><button disabled={busy}>Search</button></form>

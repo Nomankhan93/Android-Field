@@ -2,6 +2,8 @@ import {useCallback,useEffect,useState} from 'react';
 import {Badge} from '../../shared/ui/FormFields';
 import {EmptyState} from '../../components/ui/WorkflowOverview';
 import {rpc} from '../../lib/supabase/client';
+import {friendlyError} from "../../lib/observability";
+
 
 type Call=(name:string,args?:Record<string,unknown>)=>Promise<unknown>;
 const call=rpc as unknown as Call;
@@ -32,7 +34,7 @@ export function AssistanceLedgerWorkspace({organization=null,projectId=null}:{or
     let live=true;setLoading(true);setError('');
     call('assistance_ledger',{p_organization:organization,p_project:projectId,p_status:status||null,p_category:category||null,p_from:from||null,p_to:to||null,p_limit:100})
       .then(result=>{if(live)setData(result as Ledger)})
-      .catch(e=>{if(live)setError((e as Error).message)})
+      .catch(e=>{if(live)setError(friendlyError(e))})
       .finally(()=>{if(live)setLoading(false)});
     return()=>{live=false};
   },[organization,projectId,status,category,from,to,revision]);

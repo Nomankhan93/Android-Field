@@ -1,3 +1,4 @@
+import {friendlyError} from "./observability.ts";
 // EXIF / metadata stripping for uploaded photos and document images.
 //
 // Camera EXIF can carry GPS coordinates that bypass every coordinate
@@ -402,7 +403,7 @@ export async function stripImageMetadata(file: File): Promise<File> {
     });
   } catch (error) {
     throw Error(
-      `Photo metadata (including any GPS location) could not be removed, so the file was not uploaded. ${(error as Error).message || ""}`.trim(),
+      `Photo metadata (including any GPS location) could not be removed, so the file was not uploaded. ${friendlyError(error) || ""}`.trim(),
     );
   }
 }

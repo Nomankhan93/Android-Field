@@ -4,7 +4,7 @@ import { rpc } from "../../lib/supabase/client";
 import type { FieldMapViewStore } from "./fieldMapViewState";
 import type { Geo } from "../geography/model";
 import { geographyPath } from "../geography/model";
-import { reportDiagnostic, userFacingError } from "../../lib/observability";
+import { reportDiagnostic, userFacingError, friendlyError } from "../../lib/observability";
 import { Alert, BottomSheet, Button, Card, Field, FilterBar, MetricCard, Select, StatusBadge } from "../../components/ui/FieldLanceUI";
 import styles from "./FieldOperationsMap.module.css";
 import "maplibre-gl/dist/maplibre-gl.css";
@@ -351,7 +351,7 @@ export function FieldOperationsMap({
       mapRef.current = map;
       map.addControl(new lib.NavigationControl({ visualizePitch: true }), "top-right");
       map.addControl(new lib.ScaleControl({ unit: "metric" }), "bottom-left");
-      map.on("error", (event: { error?: Error }) => { if (event.error) setMapError(event.error.message); });
+      map.on("error", (event: { error?: Error }) => { if (event.error) setMapError(friendlyError(event.error)); });
       map.on("load", () => {
         if (!active) return;
         map.addSource("fieldlance-boundaries", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
@@ -372,7 +372,7 @@ export function FieldOperationsMap({
           if (clusterId == null || !source?.getClusterExpansionZoom) return;
           try { const zoom = await source.getClusterExpansionZoom(clusterId); map.easeTo({ center: feature.geometry.coordinates, zoom }); } catch { /* evidence list remains authoritative */ }
         });
-        map.on("error", (event: any) => setMapError(event?.error?.message || "Map tiles or style are currently unavailable."));
+        map.on("error", (event: any) => setMapError(friendlyError(event?.error, "Map tiles or style are currently unavailable.")));
         map.on("mouseenter", "fieldlance-points", () => { map.getCanvas().style.cursor = "pointer"; });
         map.on("mouseleave", "fieldlance-points", () => { map.getCanvas().style.cursor = ""; });
         setMapReady(true);

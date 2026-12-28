@@ -4,6 +4,8 @@ import {EmptyState} from '../../components/ui/WorkflowOverview';
 import {Alert,Button,Card,DataTable,FilterBar,MetricCard,MobileRecordCard,SectionHeader,Select,StatusBadge,Tabs,type SemanticTone} from '../../components/ui/FieldLanceUI';
 import styles from './BeneficiaryCasesWorkspace.module.css';
 import {rpc} from '../../lib/supabase/client';
+import {friendlyError} from "../../lib/observability";
+
 
 type Call=(name:string,args?:Record<string,unknown>)=>Promise<unknown>;
 const call=rpc as unknown as Call;
@@ -125,7 +127,7 @@ export function BeneficiaryCasesWorkspace({organization=null,projectId=null,init
   useEffect(()=>{if(initialCaseId!==selectedCase)setSelectedCase(initialCaseId)},[initialCaseId]);
   async function run(task:()=>Promise<unknown>,message:string){
     setBusy(true);setError('');setNotice('');
-    try{const result=await task();setNotice(message);refresh();return result}catch(e){setError((e as Error).message);return null}finally{setBusy(false)}
+    try{const result=await task();setNotice(message);refresh();return result}catch(e){setError(friendlyError(e));return null}finally{setBusy(false)}
   }
 
   useEffect(()=>{
@@ -140,7 +142,7 @@ export function BeneficiaryCasesWorkspace({organization=null,projectId=null,init
       const next=i as Intake;setQueue(q as Queue);setPlanQueue(pq as DistributionQueue);setFollowupQueue(fq as FollowupQueue);setBaseIntake(next);
       if(projectId)setSelectedProject(projectId);
       else setSelectedProject(current=>current&&next.projects.some(p=>p.id===current)?current:(next.projects[0]?.id||''));
-    }).catch(e=>{if(live)setError((e as Error).message)}).finally(()=>{if(live)setLoading(false)});
+    }).catch(e=>{if(live)setError(friendlyError(e))}).finally(()=>{if(live)setLoading(false)});
     return()=>{live=false};
   },[organization,projectId,status,priority,planStatus,followupStatus,revision]);
 
@@ -150,14 +152,14 @@ export function BeneficiaryCasesWorkspace({organization=null,projectId=null,init
     call('beneficiary_case_intake_options',{p_organization:organization,p_project:selectedProject,p_person:null}).then(result=>{
       if(!live)return;const next=result as Intake;setBaseIntake(current=>({...current,projects:current.projects.length?current.projects:next.projects,people:next.people}));
       setSelectedPerson(current=>current&&next.people.some(p=>p.id===current)?current:'');
-    }).catch(e=>{if(live)setError((e as Error).message)});
+    }).catch(e=>{if(live)setError(friendlyError(e))});
     return()=>{live=false};
   },[organization,selectedProject,revision]);
 
   useEffect(()=>{
     if(!selectedProject||!selectedPerson){setPersonIntake({projects:[],people:[],responses:[],needs:[]});return}
     let live=true;
-    call('beneficiary_case_intake_options',{p_organization:organization,p_project:selectedProject,p_person:selectedPerson}).then(result=>{if(live)setPersonIntake(result as Intake)}).catch(e=>{if(live)setError((e as Error).message)});
+    call('beneficiary_case_intake_options',{p_organization:organization,p_project:selectedProject,p_person:selectedPerson}).then(result=>{if(live)setPersonIntake(result as Intake)}).catch(e=>{if(live)setError(friendlyError(e))});
     return()=>{live=false};
   },[organization,selectedProject,selectedPerson,revision]);
 
@@ -167,7 +169,7 @@ export function BeneficiaryCasesWorkspace({organization=null,projectId=null,init
     Promise.all([
       call('beneficiary_case_detail',{p_case:selectedCase}),
       call('beneficiary_case_ownership_detail',{p_case:selectedCase}),
-    ]).then(([caseResult,ownershipResult])=>{if(live){setDetail(caseResult as CaseDetail);setOwnership(ownershipResult as CaseOwnership)}}).catch(e=>{if(live){setError((e as Error).message);selectCase(null)}});
+    ]).then(([caseResult,ownershipResult])=>{if(live){setDetail(caseResult as CaseDetail);setOwnership(ownershipResult as CaseOwnership)}}).catch(e=>{if(live){setError(friendlyError(e));selectCase(null)}});
     return()=>{live=false};
   },[selectedCase,revision]);
 
@@ -482,7 +484,7 @@ function DeliveryRecorder({plan,busy,run}:{plan:DistributionPlan;busy:boolean;ru
   const [deliveryId,setDeliveryId]=useState(()=>crypto.randomUUID());
   async function check(){
     setChecking(true);setCheckError('');
-    try{setPreview(await call('assistance_duplicate_support_preview',{p_plan:plan.id,p_delivered:delivered}) as DuplicatePreview)}catch(e){setPreview(null);setCheckError((e as Error).message)}finally{setChecking(false)}
+    try{setPreview(await call('assistance_duplicate_support_preview',{p_plan:plan.id,p_delivered:delivered}) as DuplicatePreview)}catch(e){setPreview(null);setCheckError(friendlyError(e))}finally{setChecking(false)}
   }
   return <details className={styles.disclosure} open><summary>Record delivered assistance</summary>
     <p>2.19.2 first checks the canonical beneficiary for same-category support. Protected cross-NGO details are not disclosed; a protected blocker requires FieldLance review.</p>

@@ -1,5 +1,7 @@
 import {assertOwner,fieldGeneration,assertFieldGeneration} from "../surveys/offlineSurveyStore";
 import {rpc} from "../../lib/supabase/client";
+import {friendlyError} from "../../lib/observability";
+
 
 type JsonObject = Record<string, unknown>;
 type Cipher = {iv:string;data:string};
@@ -120,9 +122,9 @@ async function syncOnce(ownerId:string,force:boolean){
       if(payload.checkout){await assertOwner(ownerId);assertFieldGeneration(ownerId,generation);await (rpc as any)("checkout_assignment_work_session",{...payload.checkout,p_session:sessionId,p_version:version});}
       await assertOwner(ownerId);assertFieldGeneration(ownerId,generation);await remove(ownerId,row,sessionId);synced++;
     }catch(error){
-      errors.push(`${row.assignmentId}: ${(error as Error).message}`);
+      errors.push(`${row.assignmentId}: ${friendlyError(error)}`);
       // An erase/account switch may occur while an RPC is in flight. Never recreate local data.
-      try{assertFieldGeneration(ownerId,generation);await mark(row,"failed",(error as Error).message);}catch{break;}
+      try{assertFieldGeneration(ownerId,generation);await mark(row,"failed",friendlyError(error));}catch{break;}
     }
   }
   return{synced,failed:errors.length,errors};

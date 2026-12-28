@@ -2,6 +2,8 @@ import { useEffect, useState } from "react";
 import { db, rpc } from "../../lib/supabase/client";
 import { stripImageMetadata } from "../../lib/exifStrip";
 import styles from "./Profile.module.css";
+import {friendlyError} from "../../lib/observability";
+
 
 function photoType(file: File) {
   if (file.size < 1 || file.size > 2097152) throw Error("Choose a JPG or PNG image up to 2 MiB.");
@@ -77,7 +79,7 @@ export function ProfilePhoto({
       await rpc("set_profile_photo", { p_present: true });
       await onChanged?.();
     } catch (e) {
-      setError((e as Error).message);
+      setError(friendlyError(e));
     } finally {
       setBusy(false);
     }
@@ -93,7 +95,7 @@ export function ProfilePhoto({
       await rpc("set_profile_photo", { p_present: false });
       await onChanged?.();
     } catch (e) {
-      setError((e as Error).message);
+      setError(friendlyError(e));
     } finally {
       setBusy(false);
     }

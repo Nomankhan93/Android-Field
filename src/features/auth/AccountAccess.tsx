@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Row } from "../../shared/legacyTypes";
 import { Select } from "../../shared/ui/FormFields";
 import styles from "./Auth.module.css";
+import { ConfirmDialog } from "../../components/ui/FieldLanceUI";
 export function AccountAccess({
   account,
   busy,
@@ -12,13 +13,15 @@ export function AccountAccess({
   save: (r: string, s: string) => void;
 }) {
   const [role, setRole] = useState(account.platform_role),
-    [status, setStatus] = useState(account.status);
+    [status, setStatus] = useState(account.status),
+    [confirming, setConfirming] = useState(false);
+  const changed = role !== account.platform_role || status !== account.status;
   return (
     <form
       className={styles.accountRow}
       onSubmit={(e) => {
         e.preventDefault();
-        save(role, status);
+        if (changed) setConfirming(true);
       }}
     >
       <strong>{account.email}</strong>
@@ -42,9 +45,19 @@ export function AccountAccess({
         onChange={setStatus}
         values={["active", "suspended"]}
       />
-      <button className="secondary" disabled={busy}>
+      <button className="secondary" disabled={busy || !changed}>
         Update access
       </button>
+      <ConfirmDialog
+        open={confirming}
+        title="Update account access?"
+        description={`${account.email}: platform role ${account.platform_role} → ${role}, account status ${account.status} → ${status}.${status === "suspended" ? " A suspended account cannot use FieldLance until restored." : ""}`}
+        confirmLabel="Update access"
+        danger={status === "suspended" || role === "super_admin" || role === "admin"}
+        busy={busy}
+        onCancel={() => setConfirming(false)}
+        onConfirm={() => { setConfirming(false); save(role, status); }}
+      />
     </form>
   );
 }

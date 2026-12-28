@@ -51,9 +51,9 @@ ok('routing capability navigation and protected field contracts remain byte-iden
     'src/app/routes.ts': 'b54c0da60b4acb4f7f1b84cb8a9b2d090583e790435402632b6a9c5b34c87879',
     'src/app/capabilityContract.ts': '05ac924820b40484141eb6915f9e9f42de17e93175c279463e531a33e5ba2d62',
     'src/app/navigation.ts': '566ead8fab2b68f32430ff0fa78f7285709b696b42f3fd031c51fd52d42bf0c0', // + account-actions expanded preference helpers (2026-12-27 collapsible account area); routing/capability content unchanged
-    'src/features/surveys/SurveyForm.tsx': '051270064da2e14cef881f56771e3d71ad1fa9c5788831f76826b02062a0b08d',
-    'src/features/surveys/offlineSurveyStore.ts': '3e3cbe89250434b7be6ab831293bbe915895f2d09b09e875fbd59da7a2151204',
-    'src/features/cases/BeneficiaryCasesWorkspace.tsx': 'd3243e304afca3d8f01dd4f035fdb451663ff0d9757057a3b8f29fcc288d07c8',
+    'src/features/surveys/SurveyForm.tsx': 'e1a5c26e9e9cf8881f01e6c73552521987fa4357c01ee58167a165f80b06db90', // uiux quick wins: friendly-error routing (2026-12-27),
+    'src/features/surveys/offlineSurveyStore.ts': 'e79f41a5d8e497a15eead513111f4791eb97c1df43e598b1a1cafe3aa6f3a47b', // uiux quick wins: friendly-error routing (2026-12-27),
+    'src/features/cases/BeneficiaryCasesWorkspace.tsx': '28891b8289ff9231c4bd7904bc7439c1e13423c423e0781890fdd8c108743db2', // uiux quick wins: friendly-error routing (2026-12-27),
     'scripts/build-field-worker.mjs': '852cbc7846a38adf73f2bc18642fb9031aa96cf5b5cfa9b3741102aaa22021f9',
   };
   for (const [path, hash] of Object.entries(expected)) assert.equal(sha(path), hash, `${path} changed unexpectedly`);

@@ -121,7 +121,7 @@ import type { FieldMapViewStore } from "../features/maps/fieldMapViewState";
 const FieldOperationsMap = lazy(() => import("../features/maps/FieldOperationsMap").then(m => ({default:m.FieldOperationsMap})));
 const FieldWorkerDashboard = lazy(() => import("../features/workforce/FieldWorkerDashboard").then(m => ({default:m.FieldWorkerDashboard})));
 import { db, rpc } from "../lib/supabase/client";
-import { reportDiagnostic, userFacingError } from "../lib/observability";
+import { reportDiagnostic, userFacingError, friendlyError } from "../lib/observability";
 import { revokeOtherSessions, type SignOutScope } from "../lib/sessionRevocation";
 import { MfaSecurityPanel } from "../features/auth/MfaSecurityPanel";
 import { ConsentRetentionPanel } from "../features/privacy/ConsentRetentionPanel";
@@ -240,7 +240,7 @@ export function Workspace({ session, openField }: { session: Session; openField:
       if(navigation!==navigationEpoch.current || epoch!==authorityEpoch.current || currentScope!==scopeRef.current || !accessRef.current)return;
       // Directory reads are page-effect owned; do not let slow reads delay navigation.
       setPageState(next);after?.();
-    }).catch(e=>setError("Could not protect device draft: "+e.message));
+    }).catch(e=>setError("Could not protect device draft: "+friendlyError(e)));
   }
   const [revision, setRevision] = useState(0);
   const [access, setAccessState] = useState<WorkspaceAccess | null>(null);
@@ -351,7 +351,7 @@ export function Workspace({ session, openField }: { session: Session; openField:
       setGeographies(rows);
       geographiesLoaded.current = true;
     } catch (e) {
-      setError((e as Error).message);
+      setError(friendlyError(e));
     } finally {
       geographiesLoading.current = false;
     }
@@ -383,7 +383,7 @@ export function Workspace({ session, openField }: { session: Session; openField:
       setEvents(result.data || []);
       eventLimitLoaded.current = limit;
     } catch (e) {
-      setError((e as Error).message);
+      setError(friendlyError(e));
     } finally {
       eventsLoading.current = false;
     }
@@ -707,7 +707,7 @@ export function Workspace({ session, openField }: { session: Session; openField:
       return true;
     } catch (e) {
       reportDiagnostic("workspace", e, { operation: "workspace_action", online: navigator.onLine });
-      setError((e as Error).message);
+      setError(friendlyError(e));
       return false;
     } finally {
       setBusy(false);
@@ -716,17 +716,17 @@ export function Workspace({ session, openField }: { session: Session; openField:
   async function logout(scope: SignOutScope = 'local') {
     setMenu(false);
     if(!(await requestAuthoringNavigation()))return;
-    try{await flushActiveDraft()}catch(e){setError((e as Error).message);return;}
+    try{await flushActiveDraft()}catch(e){setError(friendlyError(e));return;}
     try{const copies=await deviceInventory(session.user.id);if((Object.values(copies.unsynced).some(n=>n>0))&&!window.confirm("Unsynchronized field copies remain on this device. Sign out and retain them encrypted for this account? Use Offline field → Erase my device data for explicit shared-device cleanup."))return;}catch{if(!window.confirm("Device inventory unavailable. Sign out without deleting any field copies?"))return;}
     requestId.current++;lifecycle.reset();bootstrapComplete.current=false;clearAccessContext(false);activeSession.current=false;
     lockFieldDevice();
     const { error } = await db!.auth.signOut({scope});
-    if (error) {activeSession.current=true;setError(error.message);}
+    if (error) {activeSession.current=true;setError(friendlyError(error));}
   }
   async function signOutOtherDevices() {
     if(!window.confirm("Sign out every other device and session for this account? This device stays signed in. Use this if a device was lost or a session may be compromised."))return;
     try{await revokeOtherSessions(db!);setNotice("All other sessions have been signed out. This device remains signed in.");}
-    catch(e){setError((e as Error).message);}
+    catch(e){setError(friendlyError(e));}
   }
   const my = profiles.find((p) => p.user_id === session.user.id),
     myOrgs = ownOrgs.filter(
@@ -847,7 +847,7 @@ export function Workspace({ session, openField }: { session: Session; openField:
     if(organizationWorkspace)query.eq('organization_id',scope);
     void query.maybeSingle().then(({data,error})=>{
       if(!live || epoch!==authorityEpoch.current || scope!==scopeRef.current || routeRef.current.projectId!==projectId || !accessRef.current)return;
-      if(error || !data){setFocusedProject(null);setError(error?.message || "This project is unavailable in your current workspace.");const home=workspaceHome(scope);setPageState(home);syncRoute({scope,page:home},true);return;}
+      if(error || !data){setFocusedProject(null);setError(friendlyError(error, "This project is unavailable in your current workspace."));const home=workspaceHome(scope);setPageState(home);syncRoute({scope,page:home},true);return;}
       setFocusedProject(data as Row);
     });
     return()=>{live=false};
@@ -876,7 +876,7 @@ export function Workspace({ session, openField }: { session: Session; openField:
       setMenu(false);
       setSelected(null);
       setOrgEdit(null);
-    }).catch((e) => setError("Could not protect device draft: " + (e as Error).message));
+    }).catch((e) => setError("Could not protect device draft: " + friendlyError(e)));
   };
   const currentWorkspaceLabel = onboardingWorkspace ? 'Organization onboarding' : accessWorkspace ? 'Account access' : poem
     ? workspaceLabels.staff

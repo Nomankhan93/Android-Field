@@ -24,6 +24,8 @@ import type { Database } from "../../lib/supabase/database.types";
 import { human } from "../../shared/ui/FormFields";
 import { Alert, MetricCard, StatusBadge, type SemanticTone } from "../../components/ui/FieldLanceUI";
 import styles from "./FieldLanceStaffDashboard.module.css";
+import {friendlyError} from "../../lib/observability";
+
 
 type Tables = Database["public"]["Tables"];
 type Organization = Tables["organizations"]["Row"];
@@ -164,7 +166,7 @@ export function FieldLanceStaffDashboard({
     };
 
     void run().catch((cause) => {
-      if (live) setError(cause instanceof Error ? cause.message : "FieldLance Staff Operations could not be loaded.");
+      if (live) setError(cause instanceof Error ? friendlyError(cause) : "FieldLance Staff Operations could not be loaded.");
     }).finally(() => {
       if (live) setLoading(false);
     });

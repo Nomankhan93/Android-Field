@@ -1,3 +1,4 @@
+import {friendlyError} from "../../lib/observability.ts";
 export type FundingPresentation = {
   label: string;
   title: string;
@@ -87,7 +88,7 @@ export function financialBlockerPresentation(code: string): { title: string; gui
 }
 
 export function financialActionError(error: unknown): string {
-  const raw = error instanceof Error ? error.message : String(error || '');
+  const raw = error instanceof Error ? error.message : String((error as {message?:string})?.message || '');
   if (raw.includes('STALE_CLOSURE_VERSION')) return 'Closure changed while you were reviewing it. Refresh the project closure status and submit the current version.';
   if (raw.includes('FINANCIAL_CONCURRENCY_RETRY')) return 'Project funding changed concurrently. Refresh the verified finance context before retrying.';
   if (raw.includes('INSUFFICIENT_CONTRACT_COVERAGE') || raw.includes('INSUFFICIENT_PAID_PUBLICATION_FUNDING') || raw.includes('INSUFFICIENT_FUNDING')) return 'The current protected funding is insufficient for this paid liability. Refresh funding, add authorized reserve, or reduce future exposure.';
@@ -95,5 +96,5 @@ export function financialActionError(error: unknown): string {
   if (raw.includes('FUNDING_REVIEW_REQUIRED')) return 'Funding protection requires review before this paid-work action can continue.';
   if (raw.includes('IDEMPOTENCY_PAYLOAD_MISMATCH')) return 'This request identity was already used with different financial terms. Refresh before retrying.';
   if (raw.includes('CLIENT_UPDATE_REQUIRED')) return 'This financial action requires the current FieldLance client. Refresh the application and retry.';
-  return raw || 'The financial action could not be completed. Refresh the authoritative record and try again.';
+  return friendlyError(error, 'The financial action could not be completed. Refresh the authoritative record and try again.');
 }

@@ -113,7 +113,10 @@ try {
   const code = ts.transpileModule(readFileSync('src/lib/exifStrip.ts', 'utf8'), {
     compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 },
   }).outputText;
-  writeFileSync(dir + '/exifStrip.mjs', code);
+  writeFileSync(dir + '/exifStrip.mjs', code.replace('./observability.ts', './observability.mjs'));
+  writeFileSync(dir + '/observability.mjs', ts.transpileModule(readFileSync('src/lib/observability.ts', 'utf8'), {
+    compilerOptions: { module: ts.ModuleKind.ES2022, target: ts.ScriptTarget.ES2022 },
+  }).outputText);
   const h = await import(pathToFileURL(dir + '/exifStrip.mjs'));
 
   const jpeg = syntheticJpeg();

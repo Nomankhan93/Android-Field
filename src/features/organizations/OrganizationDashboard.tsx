@@ -23,6 +23,8 @@ import { Badge, human } from "../../shared/ui/FormFields";
 import { Alert, MetricCard, StatusBadge, type SemanticTone } from "../../components/ui/FieldLanceUI";
 import styles from "./OrganizationDashboard.module.css";
 import { OrganizationLogoImage } from "./OrganizationLogo";
+import {friendlyError} from "../../lib/observability";
+
 
 type Tables = Database["public"]["Tables"];
 type Organization = Tables["organizations"]["Row"];
@@ -144,7 +146,7 @@ export function OrganizationDashboard({ organization, unread, onNavigate, onRepo
 
     void loadBase().catch((cause) => {
       if (!live) return;
-      setError(cause instanceof Error ? cause.message : "Organization dashboard could not be loaded.");
+      setError(cause instanceof Error ? friendlyError(cause) : "Organization dashboard could not be loaded.");
     }).finally(() => {
       if (live) setLoading(false);
     });
