@@ -10,6 +10,7 @@ async function ok(name, fn) {
 
 const auth = readFileSync('src/features/auth/Auth.tsx', 'utf8');
 const css = readFileSync('src/styles/design-system.css', 'utf8');
+const tokens = readFileSync('src/styles/tokens.css', 'utf8');
 
 await ok('auth keeps one login and two public signup choices', async () => {
   assert.match(auth, /Field Worker/);
@@ -39,9 +40,9 @@ await ok('authentication controls are concise and accessible', async () => {
 
 await ok('premium auth styling uses a 43 57 split enterprise primary and white fields', async () => {
   assert.match(css, /43%\) minmax\(0,57%\)/);
-  assert.match(css, /--fieldlance-blue:#0a78d8/i);
-    assert.match(css, /--fieldlance-emerald:#00b96f/i);
-    assert.match(css, /--fieldlance-navy:#071a32/i);
+  assert.match(tokens, /--fieldlance-blue: #0a78d8/i);
+    assert.match(tokens, /--fieldlance-emerald: #00b96f/i);
+    assert.match(tokens, /--fieldlance-navy: #071a32/i);
   assert.match(css, /\.auth-shell-premium input\{[^}]*background:#fff/);
   assert.match(css, /auth-account-note/);
   assert.match(css, /auth-primary-action/);

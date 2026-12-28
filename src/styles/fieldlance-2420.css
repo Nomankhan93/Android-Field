@@ -1,51 +1,52 @@
+@layer globals {
 /* FieldLance UI/UX 2.42.0 — Operational SaaS foundation.
    Presentation layer only. Legacy feature styles remain in place until migrated. */
 :root {
-  --fl-canvas:#f4f7fb;
-  --fl-surface:#ffffff;
-  --fl-surface-muted:#eef3f8;
-  --fl-text:#132238;
-  --fl-text-muted:#5b6b7f;
-  --fl-border:#d6dee8;
-  --fl-primary:#1d4ed8;
-  --fl-primary-hover:#1e40af;
-  --fl-primary-soft:#eff6ff;
-  --fl-operational:#0f766e;
-  --fl-operational-soft:#f0fdfa;
-  --fl-focus:#2563eb;
-  --fl-success:#15803d;
-  --fl-success-bg:#f0fdf4;
-  --fl-warning:#b45309;
-  --fl-warning-bg:#fffbeb;
-  --fl-danger:#b91c1c;
-  --fl-danger-bg:#fef2f2;
-  --fl-on-danger:#ffffff;
-  --fl-neutral:#475569;
-  --fl-neutral-bg:#f1f5f9;
-  --fl-space-1:4px;
-  --fl-space-2:8px;
-  --fl-space-3:12px;
-  --fl-space-4:16px;
-  --fl-space-5:20px;
-  --fl-space-6:24px;
-  --fl-space-8:32px;
-  --fl-space-12:48px;
-  --fl-space-16:64px;
-  --fl-radius-sm:6px;
-  --fl-radius-md:10px;
-  --fl-radius-lg:14px;
-  --fl-radius-pill:999px;
-  --fl-shadow-sm:0 1px 2px rgba(15,23,42,.06);
-  --fl-shadow-md:0 8px 24px rgba(15,23,42,.08);
-  --fl-shadow-lg:0 18px 48px rgba(15,23,42,.12);
-  --fl-breakpoint-mobile:640px;
-  --fl-breakpoint-tablet:1024px;
-  --fl-breakpoint-wide:1440px;
-  --fieldlance-canvas:var(--fl-canvas);
-  --fieldlance-surface:var(--fl-surface);
-  --fieldlance-ink:var(--fl-text);
-  --fieldlance-muted:var(--fl-text-muted);
-  --fieldlance-line:var(--fl-border);
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
 }
 
 .sr-only{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;white-space:nowrap!important;border:0!important}
@@ -195,4 +196,5 @@ body{background:var(--fl-canvas);color:var(--fl-text)}
 }
 @media(pointer:coarse){
  .sidebar .account-toggle{min-height:56px}
+}
 }

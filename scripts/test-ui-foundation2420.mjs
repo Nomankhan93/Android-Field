@@ -113,12 +113,13 @@ await ok('Project workspace uses grouped desktop navigation and a mobile Project
 
 await ok('2.42.0 design-system primitives and token layer exist', async () => {
   const ui = read('src/components/ui/FieldLanceUI.tsx');
-  const css = read('src/styles/fieldlance-2420.css');
+  const css = read('src/styles/tokens.css');
   const main = read('src/main.tsx');
   for (const component of ['PageHeader','SectionHeader','Button','IconButton','ActionMenu','Field','Select','Textarea','FieldGroup','FormSection','FormActions','Card','MetricCard','EntityCard','StatusBadge','Alert','SyncStatus','DataTable','MobileRecordCard','FilterBar','Tabs','SectionNav','MobileSectionPicker','Dialog','ConfirmDialog','ReasonDialog','Drawer','BottomSheet','StickyActionBar']) {
     assert.match(ui, new RegExp(`export function ${component}\\b`), component);
   }
   for (const token of ['--fl-canvas','--fl-surface','--fl-text','--fl-primary','--fl-operational','--fl-space-4','--fl-radius-md','--fl-shadow-md','--fl-breakpoint-tablet']) assert.match(css, new RegExp(token));
+  assert.match(main, /tokens\.css/);
   assert.match(main, /fieldlance-2420\.css/);
 });
 

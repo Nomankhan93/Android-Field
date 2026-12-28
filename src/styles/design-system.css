@@ -1,5 +1,6 @@
+@layer globals {
 /* FieldLance shared visual foundations. Existing domain styles remain supported. */
-:root{--poem-navy:#071a32;--poem-teal:#0a78d8;--poem-teal-dark:#075db0;--poem-ink:#13243a;--poem-muted:#5b6b7d;--poem-line:#d9e2ec;--poem-canvas:#f4f7fb;--poem-surface:#fff;--poem-radius:12px;color:var(--poem-ink);background:var(--poem-canvas);font-family:Inter,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;line-height:1.5}
+:root{color:var(--poem-ink);background:var(--poem-canvas);font-family:Inter,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;line-height:1.5}
 *{box-sizing:border-box}button,a,input,select,textarea,summary{touch-action:manipulation}button:focus-visible,a:focus-visible,summary:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible,[tabindex]:focus-visible{outline:3px solid #0a78d8;outline-offset:3px}button:disabled{cursor:not-allowed;opacity:.55}button{min-height:40px}input,select,textarea{border-color:var(--poem-line);border-radius:8px;min-height:44px}input[type=checkbox],input[type=radio]{min-height:20px;accent-color:var(--poem-teal)}.primary{background:var(--poem-teal);min-height:44px}.primary:hover:not(:disabled){background:var(--poem-teal-dark)}.secondary{min-height:44px;border-color:var(--poem-line);color:var(--poem-ink)}.secondary:hover:not(:disabled){background:#eef5f5}.link{color:var(--poem-teal-dark)}.eyebrow{color:var(--poem-muted);letter-spacing:.1em;font-size:11px;font-weight:700}.panel{border-color:var(--poem-line);border-radius:var(--poem-radius);box-shadow:0 2px 6px #132b3a03}.heading h1{font-size:clamp(26px,3vw,34px);letter-spacing:-.035em}.heading p,p{line-height:1.6}.content{max-width:1550px;margin:auto}.notice{border:1px solid var(--poem-line);align-items:flex-start}.notice.error{border-color:#e8bcb5}.notice.success{border-color:#b7dace}.skip-link{position:fixed;left:16px;top:-100px;z-index:100;background:white;padding:12px;color:var(--poem-ink)}.skip-link:focus{top:12px}
 .app>.sidebar{width:256px;background:var(--poem-navy);border:0;color:#f1f6f8;padding:26px 16px 20px}.sidebar .logo{color:#fff;padding-bottom:20px}.sidebar .logo svg{color:#67d4c6}.sidebar .workspace-select label{color:#b6cad3}.sidebar .workspace-select select{background:#203d4c;color:#fff;border-color:#46606d}.sidebar nav{gap:18px}.sidebar .nav-section{display:flex;flex-direction:column;gap:3px}.sidebar nav button{color:#d7e4ea;font-size:13px;padding:10px 12px;min-height:44px}.sidebar nav button:hover{background:#244554}.sidebar nav button.active{background:#245457;color:#fff;box-shadow:inset 3px 0 #68d5c6}.sidebar nav button:focus-visible{outline-color:#80e1d6}.sidebar .trust{background:#1d3948;border-color:#365160;color:#d2e1e6;margin-top:26px}.sidebar .trust p,.sidebar .identity small,.sidebar .logout{color:#b6cad3}.sidebar .identity{border-color:#365160}.sidebar .identity strong{color:white}.sidebar .avatar{background:#245457;color:white}.app>main>header{background:#ffffffed;border-color:var(--poem-line);gap:12px}.header-tools{gap:10px}.release{white-space:nowrap}.nav-backdrop{display:none}.workspace-summary{display:flex;gap:28px;align-items:center;justify-content:space-between;padding:28px;background:#eef5fd;border:1px solid #cbdff4;border-radius:var(--poem-radius);margin-bottom:24px}.workspace-summary h2{font-size:25px;margin:8px 0}.workspace-summary p{max-width:650px;margin:8px 0;color:var(--poem-muted)}.summary-metrics{display:flex;gap:24px;flex-shrink:0}.summary-metrics>div{display:flex;flex-direction:column;gap:6px}.summary-metrics span{font-size:12px}.summary-metrics strong{font-size:30px}.workflow-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin-bottom:28px}.workflow-card{display:flex;flex-direction:column;align-items:flex-start;padding:24px;border:1px solid var(--poem-line);border-radius:var(--poem-radius);background:white}.workflow-card h3{margin:0 0 8px;font-size:17px}.workflow-card p{font-size:14px;color:var(--poem-muted);margin:0 0 20px}.workflow-card button{margin-top:auto}.field-card{background:#eef7f3}.field-card .eyebrow{margin-bottom:8px}.status-pill{display:inline-flex;align-items:center;width:fit-content;padding:4px 10px;border-radius:20px;font-size:12px;font-weight:650;background:#eaf0f3;color:#344e5c}.status-success{background:#e0f3e9;color:#17643f}.status-warning{background:#fff0cf;color:#795000}.empty-state{padding:24px;background:#f7f9fa;border:1px dashed var(--poem-line);border-radius:10px;color:var(--poem-muted)}
 .survey-question{border-color:var(--poem-line);padding:24px}.survey-question fieldset{min-width:0}.survey-question details{border:1px solid var(--poem-line);border-radius:8px;padding:14px;margin:20px 0}.survey-question details pre{white-space:pre-wrap;overflow-wrap:anywhere}.survey-question .consent-notice{background:#f0f5fa;border-left-color:#35687e}th{text-align:left}td,th{vertical-align:top}tbody tr:hover{background:#f5f9fa}
@@ -11,7 +12,7 @@
 .drawer-close{display:none}@media(max-width:800px){.sidebar.open .drawer-close{display:block;text-align:right;color:#e2eeee;margin-bottom:12px}}
 
 /* Logo-derived FieldLance palette. Originals are displayed intact on white. */
-:root{--fieldlance-navy:#071a32;--fieldlance-blue:#0a78d8;--fieldlance-cyan:#11c9d7;--fieldlance-green:#00b96f;--fieldlance-green-dark:#008f58;--poem-brand-teal:var(--fieldlance-blue);--poem-brand-blue:var(--fieldlance-cyan);--poem-brand-orange:var(--fieldlance-green);--poem-brand-red:#d64d4d;--poem-brand-deep:var(--fieldlance-navy)}
+
 .fieldlance-brand{display:flex;align-items:center;justify-content:center;background:#fff;border-radius:10px;padding:10px;width:100%;max-width:350px;flex-shrink:0}.fieldlance-brand img{display:block;width:100%;height:auto;object-fit:contain}.sidebar>.fieldlance-brand{margin-bottom:18px;padding:10px 6px}.auth-story>.fieldlance-brand{margin-bottom:48px;max-width:380px;padding:16px}.fieldlance-brand-compact{justify-content:flex-start;gap:12px;width:fit-content;padding:0;background:transparent}.fieldlance-brand-compact img{width:60px;height:60px;border-radius:50%}.fieldlance-brand-compact strong{font-size:25px;letter-spacing:.03em;color:var(--poem-brand-deep)}
 .sidebar .workspace-select select{background:#0c2a4b;border-color:#31577b}.sidebar nav button:hover{background:#0b3158}.sidebar nav button.active{background:#0c3761;box-shadow:inset 3px 0 var(--fieldlance-green)}.sidebar .trust{background:#0b2948;border-color:#31577b}.sidebar .identity{border-color:#31577b}.sidebar .avatar{background:#0a4f8d}.sidebar .nav-count{background:#d8f9e7;color:#075c39}.workspace-summary{border-top:4px solid var(--fieldlance-blue)}.workflow-card{border-top:3px solid #b8dfe7}.field-card{border-top-color:var(--fieldlance-green)}.auth-story{background:linear-gradient(145deg,#071a32,#063c80 58%,#007d62);border-top:5px solid var(--fieldlance-green)}.auth-story .eyebrow,.auth-points svg{color:#a5e2e8}.auth-story p,.auth-story>small{color:#c6e2e3}.auth-card .eyebrow{color:var(--poem-teal-dark)}.mobile-auth-brand{display:none}.auth-form{background:#fbfdfd}.auth-story .primary{background:var(--poem-teal)}
 @media(max-width:800px){.mobile-auth-brand{display:block;margin-bottom:28px}.mobile-auth-brand .fieldlance-brand{max-width:320px;margin:auto}.sidebar.open>.fieldlance-brand{display:flex}.fieldlance-brand-compact img{width:48px;height:48px}}
@@ -90,40 +91,7 @@
 @media (max-width:640px){.ewallet-workspace .form-grid{grid-template-columns:1fr}.ewallet-workspace .actions{align-items:stretch}.ewallet-workspace .actions button{width:100%}}
 
 /* FieldLance 2.19.6 — canonical visual system and navigation shell. */
-:root{
-  --fieldlance-deep-navy:#041426;
-  --fieldlance-navy:#071a32;
-  --fieldlance-blue:#0a78d8;
-  --fieldlance-blue-bright:#1595f5;
-  --fieldlance-emerald:#00b96f;
-  --fieldlance-emerald-dark:#008f58;
-  --fieldlance-canvas:#f6f8fc;
-  --fieldlance-surface:#ffffff;
-  --fieldlance-ink:#14243a;
-  --fieldlance-muted:#66758a;
-  --fieldlance-line:#dbe3ec;
-  --fieldlance-info-bg:#eaf4ff;
-  --fieldlance-success-bg:#e7f7ef;
-  --fieldlance-warning-bg:#fff4d9;
-  --fieldlance-danger-bg:#fff0ee;
-  --fieldlance-radius-sm:8px;
-  --fieldlance-radius:12px;
-  --fieldlance-radius-lg:16px;
-  --fieldlance-shadow:0 10px 30px #071a320a;
-  --poem-navy:var(--fieldlance-navy);
-  --poem-teal:var(--fieldlance-blue);
-  --poem-teal-dark:#075db0;
-  --poem-ink:var(--fieldlance-ink);
-  --poem-muted:var(--fieldlance-muted);
-  --poem-line:var(--fieldlance-line);
-  --poem-canvas:var(--fieldlance-canvas);
-  --poem-surface:var(--fieldlance-surface);
-  --poem-radius:var(--fieldlance-radius);
-  --poem-brand-teal:var(--fieldlance-blue);
-  --poem-brand-blue:var(--fieldlance-blue-bright);
-  --poem-brand-orange:var(--fieldlance-emerald);
-  --poem-brand-deep:var(--fieldlance-navy);
-}
+
 body{background:var(--fieldlance-canvas);color:var(--fieldlance-ink)}
 .primary,.secondary{border-radius:var(--fieldlance-radius-sm);transition:background-color .16s ease,border-color .16s ease,box-shadow .16s ease,transform .16s ease}
 .primary{background:var(--fieldlance-blue);box-shadow:0 5px 14px #0a78d817}.primary:hover:not(:disabled){background:#075db0}.secondary{border-color:var(--fieldlance-line);color:var(--fieldlance-ink)}.secondary:hover:not(:disabled){background:#f2f6fa;border-color:#cbd7e4}
@@ -369,3 +337,4 @@ body{background:var(--fieldlance-canvas);color:var(--fieldlance-ink)}
 [dir="rtl"] .skip-link{left:auto;right:16px}
 [dir="rtl"] .sidebar nav button.active{box-shadow:inset -3px 0 var(--fieldlance-emerald)}
 @media(max-width:800px){[dir="rtl"] .header-tools{margin-left:0;margin-right:auto}}
+}

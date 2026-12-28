@@ -13,6 +13,7 @@ docs/ARCHITECTURE.md
 docs/AUTH-SESSION-2.41.12.md
 docs/COMMANDS-2.41.5.md
 docs/CORRECTIVE-2.41.1.md
+docs/CSS-ARCHITECTURE.md
 docs/CSS-VISUAL-CHECK.md
 docs/DOMAIN-ROUTING-2.41.11.md
 docs/FAILURE-MATRIX-2.43.1-A.md
@@ -885,6 +886,7 @@ src/shared/useNarrowScreen.ts
 src/style.css
 src/styles/design-system.css
 src/styles/fieldlance-2420.css
+src/styles/tokens.css
 supabase/config.toml
 supabase/migrations/20260911000100_poem_foundation.sql
 supabase/migrations/20260912000100_phase12_geography_documents.sql

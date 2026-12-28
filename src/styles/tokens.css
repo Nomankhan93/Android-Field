@@ -1,0 +1,91 @@
+/* FieldLance design tokens — single definition source (CSS Phase 2, 2026-12-27).
+   Layer order for the whole app is declared here, first stylesheet loaded:
+   tokens < globals < unlayered (CSS Modules, canonical.css, MapLibre),
+   matching the pre-layer load order (globals first, modules later).
+   Values are the exact final values previously defined across
+   design-system.css and fieldlance-2420.css; duplicates deduped. */
+@layer tokens, globals;
+
+@layer tokens {
+  :root {
+    /* Canonical tokens (--fl-*). New CSS must use these. */
+    --fl-canvas: #f4f7fb;
+    --fl-surface: #ffffff;
+    --fl-surface-muted: #eef3f8;
+    --fl-text: #132238;
+    --fl-text-muted: #5b6b7f;
+    --fl-border: #d6dee8;
+    --fl-primary: #1d4ed8;
+    --fl-primary-hover: #1e40af;
+    --fl-primary-soft: #eff6ff;
+    --fl-operational: #0f766e;
+    --fl-operational-soft: #f0fdfa;
+    --fl-focus: #2563eb;
+    --fl-success: #15803d;
+    --fl-success-bg: #f0fdf4;
+    --fl-warning: #b45309;
+    --fl-warning-bg: #fffbeb;
+    --fl-danger: #b91c1c;
+    --fl-danger-bg: #fef2f2;
+    --fl-on-danger: #ffffff;
+    --fl-neutral: #475569;
+    --fl-neutral-bg: #f1f5f9;
+    --fl-space-1: 4px;
+    --fl-space-2: 8px;
+    --fl-space-3: 12px;
+    --fl-space-4: 16px;
+    --fl-space-5: 20px;
+    --fl-space-6: 24px;
+    --fl-space-8: 32px;
+    --fl-space-12: 48px;
+    --fl-space-16: 64px;
+    --fl-radius-sm: 6px;
+    --fl-radius-md: 10px;
+    --fl-radius-lg: 14px;
+    --fl-radius-pill: 999px;
+    --fl-shadow-sm: 0 1px 2px rgba(15,23,42,.06);
+    --fl-shadow-md: 0 8px 24px rgba(15,23,42,.08);
+    --fl-shadow-lg: 0 18px 48px rgba(15,23,42,.12);
+    --fl-breakpoint-mobile: 640px;
+    --fl-breakpoint-tablet: 1024px;
+    --fl-breakpoint-wide: 1440px;
+    /* Legacy aliases (--fieldlance-*). Kept for existing references; do not add new uses. */
+    --fieldlance-navy: #071a32;
+    --fieldlance-blue: #0a78d8;
+    --fieldlance-cyan: #11c9d7;
+    --fieldlance-green: #00b96f;
+    --fieldlance-green-dark: #008f58;
+    --fieldlance-deep-navy: #041426;
+    --fieldlance-blue-bright: #1595f5;
+    --fieldlance-emerald: #00b96f;
+    --fieldlance-emerald-dark: #008f58;
+    --fieldlance-canvas: var(--fl-canvas);
+    --fieldlance-surface: var(--fl-surface);
+    --fieldlance-ink: var(--fl-text);
+    --fieldlance-muted: var(--fl-text-muted);
+    --fieldlance-line: var(--fl-border);
+    --fieldlance-info-bg: #eaf4ff;
+    --fieldlance-success-bg: #e7f7ef;
+    --fieldlance-warning-bg: #fff4d9;
+    --fieldlance-danger-bg: #fff0ee;
+    --fieldlance-radius-sm: 8px;
+    --fieldlance-radius: 12px;
+    --fieldlance-radius-lg: 16px;
+    --fieldlance-shadow: 0 10px 30px #071a320a;
+    /* Legacy aliases (--poem-*). Kept for existing references; do not add new uses. */
+    --poem-navy: var(--fieldlance-navy);
+    --poem-teal: var(--fieldlance-blue);
+    --poem-teal-dark: #075db0;
+    --poem-ink: var(--fieldlance-ink);
+    --poem-muted: var(--fieldlance-muted);
+    --poem-line: var(--fieldlance-line);
+    --poem-canvas: var(--fieldlance-canvas);
+    --poem-surface: var(--fieldlance-surface);
+    --poem-radius: var(--fieldlance-radius);
+    --poem-brand-teal: var(--fieldlance-blue);
+    --poem-brand-blue: var(--fieldlance-blue-bright);
+    --poem-brand-orange: var(--fieldlance-emerald);
+    --poem-brand-red: #d64d4d;
+    --poem-brand-deep: var(--fieldlance-navy);
+  }
+}
