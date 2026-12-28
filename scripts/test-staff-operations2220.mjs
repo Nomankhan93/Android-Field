@@ -105,7 +105,7 @@ await ok('Staff public labels improve terminology without renaming stable intern
     ['Workforce marketplace', 'Recruitment oversight'],
     ['Withdrawal operations', 'Payout operations'],
     ['Activity', 'Audit trail'],
-  ]) assert.match(navigation, new RegExp(`"?${pair[0]}"?: "${pair[1]}"`));
+  ]) assert.match(navigation, new RegExp(`['"]?${pair[0]}['"]?: ['"]${pair[1]}['"]`));
   assert.match(shell, /poem \? staffPageLabel\(name\)/);
   assert.match(shell, /const displayPage = poem \? staffPageLabel\(page\)/);
 });

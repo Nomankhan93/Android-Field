@@ -50,7 +50,7 @@ ok('routing capability navigation and protected field contracts remain byte-iden
   const expected = {
     'src/app/routes.ts': 'b54c0da60b4acb4f7f1b84cb8a9b2d090583e790435402632b6a9c5b34c87879',
     'src/app/capabilityContract.ts': '05ac924820b40484141eb6915f9e9f42de17e93175c279463e531a33e5ba2d62',
-    'src/app/navigation.ts': '566ead8fab2b68f32430ff0fa78f7285709b696b42f3fd031c51fd52d42bf0c0', // + account-actions expanded preference helpers (2026-12-27 collapsible account area); routing/capability content unchanged
+    'src/app/navigation.ts': '7f6730d5dc52be0478e0743d8c4b8c0d1c9f67288185e4ee17e402af519b8e6c', // typed Page union refactor (2026-12-28); labels/groups/mobile/preference behavior equivalence-tested, routing/capability content unchanged
     'src/features/surveys/SurveyForm.tsx': 'e1a5c26e9e9cf8881f01e6c73552521987fa4357c01ee58167a165f80b06db90', // uiux quick wins: friendly-error routing (2026-12-27),
     'src/features/surveys/offlineSurveyStore.ts': '1a7a7bb54dade9addd596809f2dd35d90010bc67f099a7152e67019808e12969', // landing bundle split: device-owner marker extracted to fieldOwner.ts, re-exported (2026-12-28); store behavior unchanged
     'src/features/cases/BeneficiaryCasesWorkspace.tsx': '28891b8289ff9231c4bd7904bc7439c1e13423c423e0781890fdd8c108743db2', // uiux quick wins: friendly-error routing (2026-12-27),

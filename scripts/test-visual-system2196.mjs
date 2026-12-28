@@ -49,7 +49,7 @@ ok('navigation groups are centralized per workspace and include worker earnings 
   // presentation grouping now lives in workspaceGroups via getNavigationGroups.
   assert.equal(existsSync('src/app/navigation.ts'),true);
   assert.doesNotMatch(nav,/export const navigationGroups/);
-  for(const label of ['Overview','Find work','Field operations','Career','Organizations & people','Governance','System']) assert.match(nav,new RegExp(`label:'${label.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')}'`));
+  for(const label of ['Overview','Find work','Field operations','Career','Organizations & people','Governance','System']) assert.match(nav,new RegExp(`label: ?'${label.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')}'`));
   for(const page of ['Available Opportunities','My Applications','My Assigned Surveys','Recruitment','E-Wallets & withdrawals','Withdrawal operations','Beneficiary cases','Assistance ledger']) assert.match(nav,new RegExp(`'${page.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')}'`));
   assert.match(shell,/from "\.\/navigation"/);
 });

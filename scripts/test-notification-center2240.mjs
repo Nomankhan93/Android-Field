@@ -81,9 +81,9 @@ await ok('Communication Center adapts broadcast audiences by workspace authority
   assert.match(center, /All active Field Workers/);
   assert.match(center, /Organization members/);
   assert.match(center, /Project team/);
-  assert.match(nav, /Notifications: "Updates"/);
-  assert.match(nav, /Notifications: "Updates & communication"/);
-  assert.match(nav, /Notifications: "Communication center"/);
+  assert.match(nav, /Notifications: 'Updates'/);
+  assert.match(nav, /Notifications: 'Updates & communication'/);
+  assert.match(nav, /Notifications: 'Communication center'/);
 });
 
 await ok('Communication Center uses dedicated responsive FieldLance styling', async () => {

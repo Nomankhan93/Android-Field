@@ -93,7 +93,7 @@ await ok('Organization navigation is curated and public labels do not rename int
     ['Workforce payables', 'Field Worker payables'],
     ['Project funding', 'Project finance'],
   ]) {
-    assert.match(navigation, new RegExp(`"?${pair[0]}"?: "${pair[1]}"`));
+    assert.match(navigation, new RegExp(`['"]?${pair[0]}['"]?: ['"]${pair[1]}['"]`));
   }
   assert.match(shell, /poem \? staffPageLabel\(name\) : organizationWorkspace \? organizationPageLabel\(name\) : workspacePageLabel\(name, personalWorkspace\)/);
 });
