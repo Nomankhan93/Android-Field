@@ -61,8 +61,8 @@ pass('field worker bottom navigation remains touch-sized and accessible',()=>{
   assert.match(shell,/workspace-mobile-nav/);
   assert.match(shell,/field-worker-bottom-nav/);
   assert.match(shell,/aria-current=\{active \? "page" : undefined\}/);
-  assert.match(navigation,/target:'Overview',label:'Home'/);
-  assert.match(navigation,/target:'My Assigned Surveys',label:'Field'/);
+  assert.match(navigation,/target: 'Overview', label: 'Home'/);
+  assert.match(navigation,/target: 'My Assigned Surveys', label: 'Field'/);
 });
 
 pass('attendance location capture remains explicit, bounded and offline-safe',()=>{

@@ -21,8 +21,8 @@ await ok('2.25.0 earnings and payout UX regression contract is active',async()=>
 });
 
 await ok('Field Worker finance navigation presents Earnings and Wallet without renaming internal routes',async()=>{
-  assert(nav.includes('"Workforce payables": "Earnings"'));
-  assert(nav.includes('"E-Wallets & withdrawals": "Wallet & withdrawals"'));
+  assert(nav.includes("'Workforce payables': 'Earnings'"));
+  assert(nav.includes("'E-Wallets & withdrawals': 'Wallet & withdrawals'"));
   assert(app.includes('page === "Workforce payables"'));
   assert(app.includes('page === "E-Wallets & withdrawals"'));
 });

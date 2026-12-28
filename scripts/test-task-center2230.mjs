@@ -89,9 +89,9 @@ await ok('Task Center is available in Field Worker, Organization, Staff and Proj
   assert.ok((capabilityContract.match(/'Task Center'/g) || []).length >= 4);
   assert.match(shell, /<TaskCenter/);
   assert.match(shell, /mode=\{projectScope \? "project" : organizationWorkspace \? "organization" : poem \? "staff" : "personal"\}/);
-  assert.match(nav, /"Task Center": "Tasks"/);
-  assert.match(nav, /"Task Center": "Tasks & SLA"/);
-  assert.match(nav, /"Task Center": "Tasks & escalations"/);
+  assert.match(nav, /'Task Center': 'Tasks'/);
+  assert.match(nav, /'Task Center': 'Tasks & SLA'/);
+  assert.match(nav, /'Task Center': 'Tasks & escalations'/);
 });
 
 await ok('workspace dashboards link into Task Center without replacing their existing home UX', async () => {
