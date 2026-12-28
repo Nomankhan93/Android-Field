@@ -176,6 +176,7 @@
 ./docs/STABILIZATION-2.3.1.md
 ./docs/STABILIZATION-SCOPE-CHECK.sql
 ./docs/SURVEY-QUARANTINE-CONSENT.md
+./docs/SURVEY-REDACTION-QUARANTINE.md
 ./docs/UPGRADE-1.2.md
 ./docs/UPGRADE-1.3.md
 ./docs/UPGRADE-1.4.md
@@ -701,6 +702,7 @@
 ./scripts/test-staff-operations2220.mjs
 ./scripts/test-survey-collection-responses2423.mjs
 ./scripts/test-survey-h1h2.mjs
+./scripts/test-survey-high.mjs
 ./scripts/test-survey-save276.mjs
 ./scripts/test-survey-template-builder2422.mjs
 ./scripts/test-sweep-concurrency2431g.mjs
@@ -1069,6 +1071,7 @@
 ./supabase/migrations/20261013000810_whole_country_province_division_operating_areas.sql
 ./supabase/migrations/20261013000820_survey_capture_quarantine_consent_ledger.sql
 ./supabase/migrations/20261013000830_gps_governance_d10a_consent_retention.sql
+./supabase/migrations/20261013000840_survey_response_redaction_content_quarantine.sql
 ./supabase/snippets
 ./supabase/snippets/.gitkeep
 ./tsconfig.json

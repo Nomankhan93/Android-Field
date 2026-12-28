@@ -23,6 +23,7 @@ export type ScanStatus =
 
 export interface QuarantineFields {
   state: string;
+  content_state?: string | null;
   // Absent while hosted migration 00780 is pending: rows then behave as
   // legacy (pre-quarantine) and are labelled that way.
   scan_status?: string | null;
@@ -135,7 +136,7 @@ export async function verifyDownloadedHash(
 /** Survey capture files (00820) have scan_status but no state column;
  *  released = pass/manual_release/legacy, never on hash mismatch. */
 export function isCaptureReleased(doc: Omit<QuarantineFields, "state">): boolean {
-  if (doc.hash_mismatch) return false;
+  if (doc.hash_mismatch || doc.content_state === "reserved") return false;
   const st = scanStatusOf({ ...doc, state: "ready" });
   return st === "pass" || st === "manual_release" || st === "legacy_unscanned";
 }
@@ -151,6 +152,19 @@ export function isSurveyQuarantineUnavailable(error: unknown): boolean {
   const e = error as { message?: string; code?: string };
   if (e.code === "PGRST202" || e.code === "42883" || e.code === "42703") return true;
   const m = (e.message || "").toLowerCase();
-  return (m.includes("reserve_offline_capture_file") || m.includes("release_survey_capture") || m.includes("withdraw_survey_consent"))
+  return (m.includes("reserve_offline_capture_file") || m.includes("release_survey_capture") || m.includes("withdraw_survey_consent") || m.includes("finalize_survey_capture"))
     && (m.includes("does not exist") || m.includes("could not find") || m.includes("schema cache"));
+}
+
+export const SURVEY_REDACTION_UNAVAILABLE_MESSAGE =
+  "Survey response redaction is not active on the server yet " +
+  "(migration 20261013000840 pending — owner: supabase db push). " +
+  "Response metadata is shown; answers stay hidden in this view until it is applied.";
+export function isSurveyRedactionUnavailable(error: unknown): boolean {
+  if (!error || typeof error !== "object") return false;
+  const e = error as { message?: string; code?: string };
+  if (e.code === "PGRST202" || e.code === "42883") return true;
+  const m = (e.message || "").toLowerCase();
+  return m.includes("survey_response") &&
+    (m.includes("does not exist") || m.includes("could not find") || m.includes("schema cache"));
 }

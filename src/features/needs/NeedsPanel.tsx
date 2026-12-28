@@ -94,7 +94,7 @@ export function NeedsPanel({
     let live = true;
     db!
       .from("survey_responses")
-      .select("*")
+      .select("id,project_id,person_id,collector_id,status,version,review_note,reviewed_by,reviewed_at,created_at,updated_at,governance_version,collection_geography_id")
       .eq("person_id", personId)
       .eq("status", "approved")
       .order("reviewed_at", { ascending: false })
@@ -102,7 +102,7 @@ export function NeedsPanel({
       .then((r) => {
         if (!live) return;
         if (r.error) setError(r.error.message);
-        else setResponses(r.data || []);
+        else setResponses((r.data || []) as never);
       });
     return () => {
       live = false;

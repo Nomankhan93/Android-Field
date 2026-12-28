@@ -20,6 +20,7 @@ import {
 import { Pager } from "../../components/ui/Pager";
 import { SurveyForm } from "./SurveyForm";
 import { ActionDialog } from "../../components/ui/ActionDialog";
+import { isSurveyRedactionUnavailable, SURVEY_REDACTION_UNAVAILABLE_MESSAGE } from "../../lib/documentQuarantine";
 import { Alert, Button, Field, StatusBadge } from "../../components/ui/FieldLanceUI";
 import styles from "./SurveyResponses.module.css";
 
@@ -42,6 +43,7 @@ function ResponseAnswer({ question, value }: { question: Question; value: Json |
   if (question.type === "gps") {
     const record = asRecord(value);
     if (record) {
+      if (record.redacted) return <p className={styles.answerValue}>Exact location hidden — redacted for your access level.</p>;
       if (record.unavailable_reason) return <p className={styles.answerValue}>{String(record.unavailable_reason)}</p>;
       return <div className={styles.answerDataGrid}>
         {[
@@ -144,22 +146,36 @@ export function SurveyProjectDetail({
     [revisions, setRevisions] = useState<
       Tables["survey_response_revisions"]["Row"][]
     >([]);
+  const [redactionNotice, setRedactionNotice] = useState("");
   useEffect(() => {
     if (!initialResponseId) return;
     setSelected(null);
     setError("");
     let live = true;
-    let q = db!.from("survey_responses").select("*").eq("id", initialResponseId).eq("project_id", project.id);
-    if (!review) q = q.eq("collector_id", userId);
-    void q.maybeSingle().then(({ data, error: loadError }) => {
+    void (async () => {
+      try {
+        const data = await rpc("survey_response_detail", { p_id: initialResponseId }) as unknown as Response;
+        if (!live) return;
+        if (!data || data.project_id !== project.id) { setError("This survey response is unavailable in your current scope."); return; }
+        setSelected(data);
+      } catch (e) {
+        if (!live) return;
+        if (!isSurveyRedactionUnavailable(e)) { setError((e as Error).message); return; }
+        setRedactionNotice(SURVEY_REDACTION_UNAVAILABLE_MESSAGE);
+        let q = db!.from("survey_responses").select("id,project_id,person_id,collector_id,status,version,review_note,reviewed_by,reviewed_at,created_at,updated_at,governance_version,collection_geography_id")
+          .eq("id", initialResponseId).eq("project_id", project.id);
+        if (!review) q = q.eq("collector_id", userId);
+        const { data, error: loadError } = await q.maybeSingle();
+        if (!live) return;
+        if (loadError) { setError(loadError.message); return; }
+        if (!data) { setError("This survey response is unavailable in your current scope."); return; }
+        setSelected({ ...data, answers: {}, consent: {}, identity_snapshot: null, sensitive_redacted: true } as unknown as Response);
+      }
       if (!live) return;
-      if (loadError) { setError(loadError.message); return; }
-      if (!data) { setError("This survey response is unavailable in your current scope."); return; }
-      setSelected(data as Response);
       setCollect(false);
       setEditing(null);
       setRevisions([]);
-    });
+    })();
     return () => { live = false; };
   }, [initialResponseId, project.id, review, userId]);
   useEffect(() => {
@@ -177,22 +193,39 @@ export function SurveyProjectDetail({
     async function load() {
       setCollectionAllowed(false);
       setContracts([]);
-      let r = db!
-        .from("survey_responses")
-        .select("*")
-        .eq("project_id", project.id)
-        .order("created_at", { ascending: false })
-        .order("id")
-        .range(page * 50, page * 50 + 50);
-      if (!review) r = r.eq("collector_id", userId);
-      if (responseStatus !== "all") r = r.eq("status", responseStatus);
+      const loadResponses = async (): Promise<{ rows: Response[]; hasMore: boolean }> => {
+        try {
+          const data = await rpc("survey_responses_page", {
+            p_project: project.id,
+            p_status: responseStatus === "all" ? null : responseStatus,
+            p_page: page,
+            p_page_size: 50,
+          }) as unknown as { rows: Response[]; has_more: boolean };
+          if (live) setRedactionNotice("");
+          return { rows: data.rows || [], hasMore: Boolean(data.has_more) };
+        } catch (e) {
+          if (!isSurveyRedactionUnavailable(e)) throw e;
+          if (live) setRedactionNotice(SURVEY_REDACTION_UNAVAILABLE_MESSAGE);
+          let q = db!.from("survey_responses").select("id,project_id,person_id,collector_id,status,version,review_note,reviewed_by,reviewed_at,created_at,updated_at,governance_version,collection_geography_id")
+            .eq("project_id", project.id)
+            .order("created_at", { ascending: false })
+            .order("id")
+            .range(page * 50, page * 50 + 50);
+          if (!review) q = q.eq("collector_id", userId);
+          if (responseStatus !== "all") q = q.eq("status", responseStatus);
+          const { data, error: loadError } = await q;
+          if (loadError) throw loadError;
+          const rows = (data || []).map((row) => ({ ...row, answers: {}, consent: {}, identity_snapshot: null, sensitive_redacted: true })) as unknown as Response[];
+          return { rows: rows.slice(0, 50), hasMore: rows.length > 50 };
+        }
+      };
       const result = await Promise.all([
         db!
           .from("survey_templates")
           .select("*")
           .eq("id", project.template_id)
           .single(),
-        r,
+        loadResponses(),
         db!
           .from("registry_persons")
           .select("*")
@@ -212,7 +245,7 @@ export function SurveyProjectDetail({
         db!.from("work_assignments").select("*").eq("survey_project_id", project.id).eq("status", "active").not("responded_at", "is", null),
         db!.rpc("can_collect_project", { p_project: project.id }),
       ]);
-      for (const x of result) if (x.error) throw x.error;
+      for (const x of result) if ("error" in x && x.error) throw x.error;
       const persons = (result[2].data || []).slice(0, 50);
       const householdIds = [...new Set(persons.map((p) => p.household_id))];
       let households: Household[] = [];
@@ -236,8 +269,8 @@ export function SurveyProjectDetail({
       for (const x of c) if (x.error) throw x.error;
       if (live) {
         setTemplate(result[0].data);
-        setResponses((result[1].data || []).slice(0, 50));
-        setMore((result[1].data || []).length > 50);
+        setResponses(result[1].rows);
+        setMore(result[1].hasMore);
         setPeople(persons);
         setRegistryMore((result[2].data || []).length > 50);
         setHouses(households);
@@ -482,6 +515,7 @@ export function SurveyProjectDetail({
             </Field>
           </div>
 
+          {redactionNotice && <Alert title="Response redaction pending" tone="warning">{redactionNotice}</Alert>}
           <div
             className={workspaceMode === "responses" ? styles.responseWorkspace : styles.responseFlow}
             data-selected={Boolean(selected)}
@@ -512,7 +546,7 @@ export function SurveyProjectDetail({
                           >
                             View answers / review
                           </Button>
-                          {responseRow.collector_id === userId && ["draft", "correction_required"].includes(responseRow.status) && (
+                          {responseRow.collector_id === userId && !responseRow.sensitive_redacted && ["draft", "correction_required"].includes(responseRow.status) && (
                             <Button
                               type="button"
                               variant="tertiary"
@@ -549,6 +583,8 @@ export function SurveyProjectDetail({
                     <StatusBadge tone={responseTone(selected.status)}>{title(selected.status)}</StatusBadge>
                   </header>
                   {selected.review_note && <Alert title="Review note" tone={selected.status === "correction_required" ? "warning" : "info"}>{selected.review_note}</Alert>}
+                  {selected.consent_withdrawn && <Alert title="Consent withdrawn" tone="danger">Consent for this response has been withdrawn. {selected.collector_id === userId ? "Your own record is retained for correction or re-consent handling." : "Answer content is redacted for reviewers and approval is blocked."}</Alert>}
+                  {selected.sensitive_redacted && !selected.consent_withdrawn && <Alert title="Sensitive answers redacted" tone="info">Exact GPS, identity and phone answers are hidden for your access level. Project managers, in-area focal persons, capability-granted org admins and break-glass platform reviewers see exact values, audit-logged.</Alert>}
 
                   <section className={styles.answerList} aria-label="Survey answers">
                     {((template?.questions as unknown as Question[]) || []).map((question) => (
@@ -629,14 +665,13 @@ export function SurveyProjectDetail({
                         type="button"
                         variant="secondary"
                         onClick={async () => {
-                          const result = await db!
-                            .from("survey_response_revisions")
-                            .select("*")
-                            .eq("response_id", selected.id)
-                            .order("version", { ascending: false })
-                            .limit(50);
-                          if (result.error) setError(result.error.message);
-                          else setRevisions(result.data || []);
+                          try {
+                            const data = await rpc("survey_response_revisions_page", { p_response: selected.id, p_limit: 50 }) as unknown as { rows: Tables["survey_response_revisions"]["Row"][] };
+                            setRevisions(data.rows || []);
+                          } catch (e) {
+                            if (isSurveyRedactionUnavailable(e)) setRedactionNotice(SURVEY_REDACTION_UNAVAILABLE_MESSAGE);
+                            else setError((e as Error).message);
+                          }
                         }}
                       >
                         Show latest 50 revisions

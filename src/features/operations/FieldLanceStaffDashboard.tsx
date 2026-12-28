@@ -123,7 +123,7 @@ export function FieldLanceStaffDashboard({
           ? db!.from("work_assignments").select("*").order("created_at", { ascending: false }).limit(8)
           : Promise.resolve({ data: [] as WorkAssignment[], error: null }),
         canManageSurveys
-          ? db!.from("survey_responses").select("*").order("created_at", { ascending: false }).limit(8)
+          ? db!.from("survey_responses").select("id,project_id,person_id,collector_id,status,version,review_note,reviewed_by,reviewed_at,created_at,updated_at,governance_version,collection_geography_id").order("created_at", { ascending: false }).limit(8)
           : Promise.resolve({ data: [] as SurveyResponse[], error: null }),
         canManageSurveys
           ? db!.from("beneficiary_cases").select("*").order("updated_at", { ascending: false }).limit(8)

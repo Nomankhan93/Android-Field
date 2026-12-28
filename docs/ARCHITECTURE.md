@@ -2,7 +2,7 @@
 
 [Phase](PHASE-2.45.0.md) · [Upgrade](UPGRADE-2.45.0.md) · [Validation](VALIDATION-2.45.0.md) · [Exit checklist](RELEASE-2.45.0-EXIT.md)
 
-Migration head 00830 (112 migrations). GPS governance D10a capability gate + break-glass + read audit, consent wiring, survey/case coordinate retention mechanism (00830, docs/GPS-GOVERNANCE.md); migration 00830 must be applied on the hosted database by the owner (supabase db push) before exact-GPS enforcement activates there. 365-day GPS retention still awaits explicit owner confirmation; no retention scheduling. 2.45.0 code-side complete (WP-1..WP-8); hosted migrations 00760-00800, hosted Auth MFA/rate limits, PKCE coordination and job scheduling remain owner exit items (docs/RELEASE-2.45.0-EXIT.md). Real-ID intake, real GPS and real money stay OFF.
+Migration head 00840 (113 migrations). GPS governance D10a capability gate + break-glass + read audit, consent wiring, survey/case coordinate retention mechanism (00830, docs/GPS-GOVERNANCE.md); survey response-read redaction + content-bound quarantine (00840, docs/SURVEY-REDACTION-QUARANTINE.md); migration 00840 must be applied on the hosted database by the owner (supabase db push) before redaction/content-bound enforcement activates there. 365-day GPS retention still awaits explicit owner confirmation; no retention scheduling. 2.45.0 code-side complete (WP-1..WP-8); hosted migrations 00760-00800, hosted Auth MFA/rate limits, PKCE coordination and job scheduling remain owner exit items (docs/RELEASE-2.45.0-EXIT.md). Real-ID intake, real GPS and real money stay OFF.
 
 ## Previous release H-r1
 

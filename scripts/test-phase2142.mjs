@@ -33,7 +33,7 @@ await ok('project-scoped survey navigation opens the authorized project directly
 });
 await ok('response queue supports server-side status filtering without widening scope',async()=>{
  assert.match(detail,/responseStatus !== "all"/);
- assert.match(detail,/r = r\.eq\("status", responseStatus\)/);
+ assert.match(detail,/survey_responses_page/);assert.match(detail,/p_status: responseStatus === "all" \? null : responseStatus/);
  assert.match(detail,/Pending review/);
  assert.match(detail,/No responses match this filter in your current scope/);
 });

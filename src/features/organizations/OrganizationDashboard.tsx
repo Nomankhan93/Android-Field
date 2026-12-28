@@ -126,7 +126,7 @@ export function OrganizationDashboard({ organization, unread, onNavigate, onRepo
       const assignmentIds = nextAssignments.map((item) => item.id);
       const detailResults = await Promise.allSettled([
         projectIds.length
-          ? db!.from("survey_responses").select("*").in("project_id", projectIds).order("created_at", { ascending: false }).limit(8)
+          ? db!.from("survey_responses").select("id,project_id,person_id,collector_id,status,version,review_note,reviewed_by,reviewed_at,created_at,updated_at,governance_version,collection_geography_id").in("project_id", projectIds).order("created_at", { ascending: false }).limit(8)
           : Promise.resolve({ data: [] as Response[], error: null }),
         projectIds.length
           ? db!.from("assistance_entries").select("*").in("project_id", projectIds).order("created_at", { ascending: false }).limit(8)

@@ -15,6 +15,7 @@ export function AttachmentView({ id }: { id: string }) {
     [meta, setMeta] = useState<Omit<QuarantineFields, "state"> | null>(null),
     [metaUnavailable, setMetaUnavailable] = useState(false),
     [reason, setReason] = useState("");
+  const [ackLegacy, setAckLegacy] = useState(false);
   useEffect(() => {
     if (!link) return;
     const timer = window.setTimeout(() => setLink(""), 55000);
@@ -23,7 +24,7 @@ export function AttachmentView({ id }: { id: string }) {
   useEffect(() => {
     let live = true;
     void db!.from("survey_capture_files")
-      .select("scan_status,sha256_hash,hash_mismatch,scanner,scanned_at,quarantine_released_at,quarantine_release_reason")
+      .select("scan_status,sha256_hash,hash_mismatch,scanner,scanned_at,quarantine_released_at,quarantine_release_reason,content_state")
       .eq("id", id).maybeSingle()
       .then((r) => {
         if (!live) return;
@@ -51,7 +52,7 @@ export function AttachmentView({ id }: { id: string }) {
     setBusy(true);
     setError("");
     try {
-      const result = await rpc("release_survey_capture_from_quarantine", { p_id: id, p_reason: reason }) as { released?: boolean; hash_mismatch?: boolean };
+      const result = await rpc("release_survey_capture_from_quarantine", { p_id: id, p_reason: reason, p_acknowledge_legacy: meta?.scan_status === "legacy_unscanned" && ackLegacy }) as { released?: boolean; hash_mismatch?: boolean };
       if (!result?.released) throw Error(result?.hash_mismatch ? "Hash mismatch flagged — release refused" : "Release refused");
       setMeta((m) => m ? { ...m, scan_status: "manual_release", hash_mismatch: false, quarantine_release_reason: reason } : m);
       setReason("");
@@ -66,12 +67,29 @@ export function AttachmentView({ id }: { id: string }) {
       {meta && <span>{captureQuarantineLabel(meta)}{meta.sha256_hash ? ` · sha256 ${meta.sha256_hash.slice(0, 12)}…` : ""}</span>}
       {metaUnavailable && <span>{SURVEY_QUARANTINE_UNAVAILABLE_MESSAGE}</span>}
       {released ? (
-        <Button type="button" variant="secondary" disabled={busy} onClick={() => void view()}>
-          Prepare private attachment link
-        </Button>
+        <>
+          <Button type="button" variant="secondary" disabled={busy} onClick={() => void view()}>
+            Prepare private attachment link
+          </Button>
+          {meta?.scan_status === "legacy_unscanned" && (
+            <span>
+              <span>Legacy unscanned evidence: approval is blocked until a reviewer explicitly acknowledges and releases it. Manual release is the scanner — there is no automated scan.</span>
+              <label>
+                <input type="checkbox" checked={ackLegacy} onChange={(e) => setAckLegacy(e.target.checked)} />
+                I acknowledge this attachment was never scanned
+              </label>
+              <Field label="Acknowledgement / release reason (reviewer only)">
+                <input value={reason} onChange={(e) => setReason(e.target.value)} minLength={5} maxLength={1000} placeholder="Why is this legacy attachment acceptable?" />
+              </Field>
+              <Button type="button" variant="secondary" disabled={busy || !ackLegacy || reason.trim().length < 5} onClick={() => void release()}>
+                Acknowledge and release legacy attachment
+              </Button>
+            </span>
+          )}
+        </>
       ) : (
         <span>
-          <span>Download blocked until scan pass or reviewer manual release.</span>
+          <span>Download blocked until scan pass or reviewer manual release.{meta?.content_state === "reserved" ? " Content is not finalized yet — release requires the uploaded, finalized file." : ""}</span>
           <Field label="Manual release reason (reviewer only)">
             <input value={reason} onChange={(e) => setReason(e.target.value)} minLength={5} maxLength={1000} placeholder="Why is this attachment safe to release?" />
           </Field>

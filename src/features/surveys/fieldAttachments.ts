@@ -32,8 +32,19 @@ export async function uploadAttachment(owner:string,id:string) {
  await assertOwner(owner);
  const save=()=>{assertFieldGeneration(owner,generation);return putFieldRecord(owner,'attachment',id,file)};
  try{
+   const finalize=async()=>{
+     if(!file.sha256){const storedBytes=await getFieldRecord<string>(owner,'attachment-bytes',id);if(storedBytes)file.sha256=await sha256Hex(from64(storedBytes))}
+     if(!file.sha256)return;
+     try{
+       const result=await rpc('finalize_survey_capture_file',{p_id:id,p_sha256:file.sha256,p_magic_mime:file.mime}) as {finalized?:boolean;hash_mismatch?:boolean};
+       if(result?.hash_mismatch)throw Error('Attachment hash mismatch flagged; evidence is quarantined for reviewer decision');
+     }catch(e){
+       // Hosted migration 00840 pending: previous flow until owner pushes.
+       if(!isSurveyQuarantineUnavailable(e))throw e;
+     }
+   };
    // Confirm acknowledged objects before trying another TUS URL.
-   if(await rpc('offline_capture_upload_complete',{p_id:id})){file.state='uploaded';file.offset=file.size;file.error='';await save();return id}
+   if(await rpc('offline_capture_upload_complete',{p_id:id})){await finalize();file.state='uploaded';file.offset=file.size;file.error='';await save();return id}
    const stored=await getFieldRecord<string>(owner,'attachment-bytes',id);if(!stored)throw Error('Encrypted attachment bytes are missing; retain the survey and recover the original file');
    if(!file.sha256){file.sha256=await sha256Hex(from64(stored));await save()}
    try{
@@ -48,6 +59,7 @@ export async function uploadAttachment(owner:string,id:string) {
      token:async()=>{await assertOwner(owner);const {data,error}=await db!.auth.getSession();if(error||!data.session||data.session.user.id!==owner)throw Error('Sign in as the attachment owner');return data.session.access_token},
      saveUrl:async url=>{file.url=url;await save()},progress:async offset=>{file.offset=offset;await save()}});
    if(!await rpc('offline_capture_upload_complete',{p_id:id}))throw Error('Waiting for server attachment confirmation; retry original upload');
+   await finalize();
    file.state='uploaded';file.error='';await save();return id;
  }catch(e){file.state='failed';file.error=(e as Error).message||'Attachment upload failed';await save();throw e}
 }

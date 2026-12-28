@@ -29,7 +29,7 @@ try{
  await as('otherngo');await ok('other NGO cannot see retry receipts or registry',async()=>{assert.equal((await rows('select * from public.survey_save_receipts')).length,0);assert.equal((await rows('select * from public.registry_persons where project_id=$1',[project])).length,0)});
  await as('manager');await call('close_survey_project',[project]);await as('collector');await ok('closed project committed replay succeeds but new save fails',async()=>{assert.equal(await call('save_survey_response',args),saved);const fresh=[...args];fresh[11]=crypto.randomUUID();await deny(()=>call('save_survey_response',fresh))});
  await as('ngo');await ok('closed project assignment revokes successfully',async()=>{await call('set_survey_assignment',[project,ids.collector,false]);await deny(()=>call('set_survey_assignment',[project,ids.collector,true]),/Active project/)});
- await as('collector');await ok('revoked actor loses reads and receipt replay',async()=>{assert.equal((await rows('select * from public.survey_responses')).length,0);assert.equal((await rows('select * from public.survey_save_receipts')).length,0);await deny(()=>call('save_survey_response',args))});
+ await as('collector');await ok('revoked actor loses reads and receipt replay',async()=>{assert.equal((await rows('select id from public.survey_responses')).length,0);assert.equal((await rows('select * from public.survey_save_receipts')).length,0);await deny(()=>call('save_survey_response',args))});
  await as(null);await ok('anonymous cannot invoke save',async()=>deny(()=>call('save_survey_response',args)));
  console.log(`${passed} stabilization regression tests passed.`);
 }finally{await db.close()}
