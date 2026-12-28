@@ -17,6 +17,11 @@ export function OrgForm({
   return (
     <section className="panel detail">
       <h2>{value.id ? "Edit organization" : "Add partner NGO"}</h2>
+      <p>
+        {value.id
+          ? "Name/registration changes and status changes are platform-admin actions and are duplicate-checked and audit-logged. NGO managers can edit contact details here; organizations request identity changes from Organization Settings for re-verification."
+          : "Direct creation is a platform-admin action. New organizations normally apply through the Partner NGO application so identity and documents are reviewed before approval; duplicate names/registration numbers are refused."}
+      </p>
       <form
         onSubmit={(e) => {
           e.preventDefault();

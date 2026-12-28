@@ -22,6 +22,7 @@ import {
 import { db, rpc } from "../../lib/supabase/client";
 import { validateFile } from "../../lib/files/validateFile";
 import { stripImageMetadata } from "../../lib/exifStrip";
+import { identityConflictMessage, organizationIdentityConflicts } from "../../lib/organizationIdentity";
 import { AreaSelector } from "../geography/AreaSelector";
 import {
   addOperatingArea,
@@ -854,6 +855,15 @@ export function PartnerNgoApplication({
     setBusy(true);
     setError("");
     try {
+      // Duplicate-identity pre-check (migration 00860); null pre-migration,
+      // in which case the server check decides on submit/approval.
+      const conflict = identityConflictMessage(
+        await organizationIdentityConflicts(draft.organization_name, draft.registration_number, null),
+      );
+      if (conflict) {
+        setError(conflict);
+        return;
+      }
       await rpc("submit_partner_ngo_application", { p_id: application.id, p_version: application.version });
       await load(false);
       await onChanged();
