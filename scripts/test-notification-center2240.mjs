@@ -8,7 +8,7 @@ const center = read('src/features/notifications/Notifications.tsx');
 const action = read('src/features/notifications/notificationAction.ts');
 const shell = read('src/app/AppShell.tsx');
 const nav = read('src/app/navigation.ts');
-const styles = read('src/styles/design-system.css');
+const styles = read('src/features/notifications/Notifications.module.css'); // CSS Phase 3: notification rules moved to lazy module
 const types = read('src/lib/supabase/database.types.ts');
 
 let passed = 0;
@@ -87,10 +87,10 @@ await ok('Communication Center adapts broadcast audiences by workspace authority
 });
 
 await ok('Communication Center uses dedicated responsive FieldLance styling', async () => {
-  for (const className of ['notification-center','notification-center-hero','notification-center-metrics','notification-center-tabs','notification-card','notification-preferences','notification-broadcast']) assert.match(styles, new RegExp(`\\.${className}`));
-  assert.match(styles, /@media\(max-width:900px\).*notification-center-hero/s);
-  assert.match(styles, /@media\(max-width:620px\).*notification-card/s);
-  assert.match(styles, /@media\(max-width:420px\).*notification-card-actions/s);
+  for (const className of ['notificationCenter','notificationCenterHero','notificationCenterMetrics','notificationCenterTabs','notificationCard','notificationPreferences','notificationBroadcast']) assert.match(styles, new RegExp(`\\.${className}`));
+  assert.match(styles, /@media\(max-width:900px\).*notificationCenterHero/s);
+  assert.match(styles, /@media\(max-width:620px\).*notificationCard/s);
+  assert.match(styles, /@media\(max-width:420px\).*notificationCardActions/s);
 });
 
 await ok('2.24.0 adds exactly one forward migration after Task Center', async () => {

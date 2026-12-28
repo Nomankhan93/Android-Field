@@ -57,14 +57,14 @@ try{
   await page.getByRole('heading',{name:'Community opportunity 0'}).waitFor();
   await page.waitForFunction(()=>window.rpcCalls.filter(c=>c.name==='available_work_opportunities').at(-1).args.p_payment===null);
   assert.equal(await page.locator('#workspace-content>footer').isVisible(),false);
-  const sync=page.locator('.survey-sync>summary');await sync.waitFor();
+  const sync=page.locator('[class*="surveySync"]>summary');await sync.waitFor();
   assert.ok((await sync.boundingBox()).width<120);assert.ok(await sync.getAttribute('aria-label'));
   await page.evaluate(()=>{Object.defineProperty(navigator,'onLine',{configurable:true,value:false});window.dispatchEvent(new Event('offline'))});
-  await page.locator('.sync-compact').getByText('Offline',{exact:true}).waitFor();await noOverflow();
+  await page.locator('[class*="syncCompact"]').getByText('Offline',{exact:true}).waitFor();await noOverflow();
   await go('/app/notifications');
-  await page.locator('.notification-card').waitFor();
-  assert.ok((await page.locator('.notification-card').boundingBox()).y<430);
-  assert.ok((await page.locator('.notification-center-actions').boundingBox()).y>(await page.locator('.notification-card').boundingBox()).y);
+  await page.locator('[class*="notificationCard"]').waitFor();
+  assert.ok((await page.locator('[class*="notificationCard"]').boundingBox()).y<430);
+  assert.ok((await page.locator('[class*="notificationCenterActions"]').boundingBox()).y>(await page.locator('[class*="notificationCard"]').boundingBox()).y);
   await noOverflow();
   await page.getByRole('button',{name:'Mark all read',exact:true}).click();
   await page.getByText('0 unread',{exact:true}).waitFor();
@@ -82,9 +82,9 @@ try{
   await page.waitForURL('**/app/work/applications/'+id(10));
  }
  stage='home priority';await go('/app/home');
- const priority=page.locator('.field-worker-next-action');
+ const priority=page.locator('[class*="fieldWorkerNextAction"]');
  await priority.getByRole('button',{name:'Open field work',exact:true}).waitFor();
- assert.ok((await priority.boundingBox()).y<(await page.locator('.field-worker-hero').boundingBox()).y);
+ assert.ok((await priority.boundingBox()).y<(await page.locator('[class*="fieldWorkerHero"]').boundingBox()).y);
  await priority.getByRole('button',{name:'Open field work',exact:true}).click();
  await page.waitForURL('**/app/field/projects/'+project+'/work');
  await page.getByRole('button',{name:'Start survey',exact:true}).waitFor();

@@ -43,8 +43,8 @@ export function SurveySyncStatus({userId}:{userId:string}){
   const tone=!online?'warning':summary.attention?'danger':summary.pending?'warning':'success';
 
   return <>
-    <details className={`survey-sync ${styles.syncPanel}`}>
-      <summary aria-label={syncing?'Syncing surveys…':label}><span className="sync-full">{syncing?'Syncing surveys…':label}</span><span className="sync-compact" aria-hidden="true">{!online?'Offline'+(summary.total?' · '+summary.total:''):summary.attention?'Attention · '+summary.attention:syncing?'Syncing…':summary.pending?'Pending · '+summary.pending:'Synced'}</span></summary>
+    <details className={`${styles.surveySync} ${styles.syncPanel}`}>
+      <summary aria-label={syncing?'Syncing surveys…':label}><span className={styles.syncFull}>{syncing?'Syncing surveys…':label}</span><span className={styles.syncCompact} aria-hidden="true">{!online?'Offline'+(summary.total?' · '+summary.total:''):summary.attention?'Attention · '+summary.attention:syncing?'Syncing…':summary.pending?'Pending · '+summary.pending:'Synced'}</span></summary>
       <div className={styles.syncBody}>
         <div className={styles.syncHeading}><div><strong>{online?'Field sync':'Working offline'}</strong><p>{summary.pending} queued · {summary.attention} need attention. Survey payloads in the device queue are encrypted.</p></div><div className={styles.syncActions}><StatusBadge tone={tone}>{!online?'Offline':summary.attention?'Attention':summary.pending?'Pending':'Synced'}</StatusBadge><Button type="button" disabled={!online||syncing||!summary.pending} onClick={()=>void sync(true)}>{syncing?'Syncing…':'Sync now'}</Button></div></div>
         {error&&<Alert tone="danger" title="Survey sync needs attention">{error}</Alert>}

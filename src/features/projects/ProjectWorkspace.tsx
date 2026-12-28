@@ -8,6 +8,7 @@ import { ProjectDocuments } from "./ProjectDocuments";
 import { ProjectActivity } from "./ProjectActivity";
 import { MobileSectionPicker, SectionNav } from "../../components/ui/FieldLanceUI";
 import { ProjectWorkspaceHeader, deriveProjectLifecycleStage, type ProjectWorkspaceIdentity } from "./ProjectWorkspaceHeader";
+import styles from "./ProjectWorkspace.module.css";
 const WorkforceMarketplace = lazy(() => import("../workforce/WorkforceMarketplace").then(m => ({default: m.WorkforceMarketplace})));
 const ProjectFundingWorkspace = lazy(() => import("../finance/ProjectFundingWorkspace").then(m => ({default: m.ProjectFundingWorkspace})));
 const SurveyProjects = lazy(() => import("../surveys/SurveyProjects").then(m => ({default: m.SurveyProjects})));
@@ -155,7 +156,7 @@ export function ProjectWorkspace({
   const organizationName = orgs.find((item) => item.id === (project.organizationId || projectOrg))?.name || null;
   const lifecycleStage = deriveProjectLifecycleStage(project);
 
-  return <section className="panel detail project-workspace" aria-label="Project workspace">
+  return <section className={`panel detail ${styles.projectWorkspace}`} aria-label="Project workspace">
     <ProjectWorkspaceHeader
       project={{...project, title: projectTitle}}
       organizationName={organizationName}
@@ -165,13 +166,13 @@ export function ProjectWorkspace({
       onBack={() => void navigate(() => onNavigate("Survey projects"))}
     />
 
-    <div className="project-workspace-navigation">
-      <SectionNav groups={groupedTabs} activeId={tab} onChange={openTab} label="Project workspace sections" className="project-workspace-grouped-nav" />
+    <div className={styles.projectWorkspaceNavigation}>
+      <SectionNav groups={groupedTabs} activeId={tab} onChange={openTab} label="Project workspace sections" className={styles.projectWorkspaceGroupedNav} />
     </div>
-    <div className="project-workspace-mobile-navigation">
+    <div className={styles.projectWorkspaceMobileNavigation}>
       <MobileSectionPicker groups={groupedTabs.map(group => ({label:group.label,items:group.items.map(item => ({id:item.id,label:String(item.label),disabled:item.disabled}))}))} activeId={tab} onChange={openTab} label="Project section" disabled={navigating} presentation="sheet" />
     </div>
-    <p className="project-workspace-tab-hint">{current?.hint}</p>
+    <p className={styles.projectWorkspaceTabHint}>{current?.hint}</p>
 
     {navigationError && <p className="notice error" role="alert">{navigationError}</p>}
     <Suspense fallback={<p role="status">Loading project section…</p>}>
@@ -195,15 +196,15 @@ export function ProjectWorkspace({
       openNotifications={() => void navigate(() => onNavigate("Notifications"))}
     />}
 
-    {tab === "recruitment" && canManageRecruitment && <section className="project-workspace-section">
-      <div className="project-workspace-subnav">
+    {tab === "recruitment" && canManageRecruitment && <section className={styles.projectWorkspaceSection}>
+      <div className={styles.projectWorkspaceSubnav}>
         <strong>Recruitment pipeline</strong>
         <span>Opportunities · Applications · Shortlisted · Offers · Direct Invitations · Assignments</span>
       </div>
       <WorkforceMarketplace userId={userId} organization={projectOrg} mode="project" projectScopeId={projectId} personalView="all" geographies={geographies} orgs={orgs} focusKind={routeEntityKind === "application" || routeEntityKind === "assignment" ? routeEntityKind : null} focusId={routeEntityKind==="opportunity"?null:routeEntityId} initialOpportunityId={routeEntityKind==="opportunity"?routeEntityId:null} onOpportunityChange={id=>onRouteChange?.("recruitment",id?"opportunity":null,id)} onFocusChange={(kind,id)=>onRouteChange?.("recruitment",kind,id)} />
     </section>}
 
-    {tab === "field-work" && <section className="project-workspace-section">
+    {tab === "field-work" && <section className={styles.projectWorkspaceSection}>
       <AttendanceWorkspace userId={userId} projectId={projectId} canManage={canManageProject} view="attendance" initialAssignmentId={routeEntityKind === "assignment" ? routeEntityId : null} />
       <SurveyProjects
         userId={userId}

@@ -1,6 +1,7 @@
 import { type Geo } from "../geography/model";
 import { human } from "../../shared/ui/FormFields";
 import { parseCommaList, parseReferences, preferredAreaLabels } from "./profileStructure";
+import styles from "./Profile.module.css";
 
 function label(key: string) {
   if (key === "preferred_areas") return "Preferred work areas";
@@ -32,7 +33,7 @@ export function ProfileDetailsView({
         if (key === "references") {
           const refs = parseReferences(value);
           return (
-            <div key={key} className="detail-span">
+            <div key={key} className={styles.detailSpan}>
               <small>{label(key)}</small>
               {refs.length ? refs.map((ref) => (
                 <p key={ref.id}>

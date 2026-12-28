@@ -288,7 +288,7 @@ export function FieldWorkerDashboard({ userId, profile, unread, onNavigate, onFi
     { label: "Earn", active: Number(summary?.approved || 0) > 0 || Number(summary?.paid || 0) > 0 },
   ];
 
-  const priority=(<section className="field-worker-next-action">
+  const priority=(<section className={styles.fieldWorkerNextAction}>
         <div>
           <span className="eyebrow">{nextAction.eyebrow}</span>
           <h3>{nextAction.title}</h3>
@@ -302,12 +302,12 @@ export function FieldWorkerDashboard({ userId, profile, unread, onNavigate, onFi
   return (
     <section className={`${styles.root} field-worker-dashboard`} aria-label="Field Worker daily workspace">
       {narrow&&priority}
-      <section className="field-worker-hero">
-        <div className="field-worker-hero-copy">
+      <section className={styles.fieldWorkerHero}>
+        <div className={styles.fieldWorkerHeroCopy}>
           <span className="eyebrow">FIELD WORKER HOME</span>
           <h2>{firstName}, manage your work from one place.</h2>
           <p>Discover opportunities, track applications, respond to offers, complete assigned surveys and follow your verified earnings.</p>
-          <div className="field-worker-hero-actions">
+          <div className={styles.fieldWorkerHeroActions}>
             <button className="primary" onClick={() => onNavigate("Available Opportunities")}>
               <BriefcaseBusiness size={16} /> Find work
             </button>
@@ -336,7 +336,7 @@ export function FieldWorkerDashboard({ userId, profile, unread, onNavigate, onFi
 
       {error && <Alert tone="danger" title="Dashboard refresh incomplete">{error}</Alert>}
 
-      <div className="field-worker-metric-grid" aria-label="Field Worker workspace metrics">
+      <div className={styles.fieldWorkerMetricGrid} aria-label="Field Worker workspace metrics">
         <Metric icon={<BriefcaseBusiness size={18} />} label="Open opportunities" value={openOpportunities} detail="Published work you can explore" />
         <Metric icon={<FileCheck2 size={18} />} label="Applications in review" value={counts?.review??"—"} detail={counts?`${counts.applications} total applications`:"Work totals unavailable"} />
         <Metric icon={<Send size={18} />} label="Offers waiting" value={counts?.offered??"—"} detail="Accept before survey access activates" />
@@ -347,7 +347,7 @@ export function FieldWorkerDashboard({ userId, profile, unread, onNavigate, onFi
 
       {!narrow&&priority}
 
-      <section className="field-worker-journey" aria-label="FieldLance work lifecycle">
+      <section className={styles.fieldWorkerJourney} aria-label="FieldLance work lifecycle">
         {journeySteps.map((step, index) => (
           <div key={step.label} className={step.active ? "active" : ""}>
             <span>{step.active ? <CheckCircle2 size={14} /> : index + 1}</span>

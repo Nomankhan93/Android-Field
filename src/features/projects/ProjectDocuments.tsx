@@ -4,6 +4,7 @@ import { db, rpc } from "../../lib/supabase/client";
 import { ActionDialog } from "../../components/ui/ActionDialog";
 import { human } from "../../shared/ui/FormFields";
 import { stripImageMetadata } from "../../lib/exifStrip";
+import styles from "./ProjectWorkspace.module.css";
 
 type ProjectDocument = {
   id: string;
@@ -120,11 +121,11 @@ export function ProjectDocuments({ projectId, canManage }: { projectId: string; 
     setPendingDelete(null);
   }
 
-  return <section className="project-documents">
-    <section className="project-section-header"><div><span className="eyebrow">PROJECT FILES</span><h2>Documents</h2><p>Project-scoped working files and evidence. Survey response attachments remain in their existing response evidence store.</p></div></section>
+  return <section className={styles.projectDocuments}>
+    <section className={styles.projectSectionHeader}><div><span className="eyebrow">PROJECT FILES</span><h2>Documents</h2><p>Project-scoped working files and evidence. Survey response attachments remain in their existing response evidence store.</p></div></section>
     {error && <p className="notice error" role="alert">{error}</p>}
     {message && <p className="notice success" role="status">{message}</p>}
-    {canManage && <form className="project-document-upload" onSubmit={upload}>
+    {canManage && <form className={styles.projectDocumentUpload} onSubmit={upload}>
       <div className="form-grid">
         <label className="field">Category<select name="category" defaultValue="project_brief"><option value="project_brief">Project brief / TOR</option><option value="questionnaire">Questionnaire support</option><option value="training">Training material</option><option value="consent">Consent material</option><option value="field_instruction">Field instructions</option><option value="finance">Finance support</option><option value="evidence">Project evidence</option><option value="report">Completion / project report</option><option value="other">Other</option></select></label>
         <label className="field">Choose file<input type="file" name="file" accept=".pdf,.jpg,.jpeg,.png,.docx,.xlsx,.csv" required /></label>
@@ -134,11 +135,11 @@ export function ProjectDocuments({ projectId, canManage }: { projectId: string; 
       <p className="fine">PDF, JPG, PNG, DOCX, XLSX or CSV · maximum 10 MiB · up to 100 current files per project.</p>
     </form>}
     {loading && <p role="status">Loading project documents…</p>}
-    <div className="project-document-list">
-      {rows.map((row) => <article key={row.id} className="project-document-card">
-        <div className="project-document-icon"><FileText size={20}/></div>
-        <div className="project-document-copy"><strong>{row.file_name}</strong><p>{human(row.category)} · {(row.byte_size / 1024).toFixed(0)} KiB · {new Date(row.created_at).toLocaleString()}</p>{row.note && <small>{row.note}</small>}{row.state !== "ready" && <span className="badge pending">{human(row.state)}</span>}</div>
-        <div className="project-document-actions">{row.state === "ready" && <button type="button" className="secondary" disabled={busy} onClick={() => void download(row)}><Download size={15}/>Download</button>}{canManage && row.state === "uploading" && <button type="button" className="secondary" disabled={busy} onClick={() => void action(() => rpc("finish_project_document", { p_id: row.id }), "Upload finalized.")}>Finalize</button>}{canManage && <button type="button" className="secondary danger-link" disabled={busy} onClick={() => setPendingDelete(row)}><Trash2 size={15}/>Remove</button>}</div>
+    <div className={styles.projectDocumentList}>
+      {rows.map((row) => <article key={row.id} className={styles.projectDocumentCard}>
+        <div className={styles.projectDocumentIcon}><FileText size={20}/></div>
+        <div className={styles.projectDocumentCopy}><strong>{row.file_name}</strong><p>{human(row.category)} · {(row.byte_size / 1024).toFixed(0)} KiB · {new Date(row.created_at).toLocaleString()}</p>{row.note && <small>{row.note}</small>}{row.state !== "ready" && <span className="badge pending">{human(row.state)}</span>}</div>
+        <div className={styles.projectDocumentActions}>{row.state === "ready" && <button type="button" className="secondary" disabled={busy} onClick={() => void download(row)}><Download size={15}/>Download</button>}{canManage && row.state === "uploading" && <button type="button" className="secondary" disabled={busy} onClick={() => void action(() => rpc("finish_project_document", { p_id: row.id }), "Upload finalized.")}>Finalize</button>}{canManage && <button type="button" className="secondary danger-link" disabled={busy} onClick={() => setPendingDelete(row)}><Trash2 size={15}/>Remove</button>}</div>
       </article>)}
     </div>
     {!loading && !rows.length && <div className="empty"><FileText/><h3>No project documents yet</h3><p>{canManage ? "Upload the project brief, field instructions, consent support or completion evidence here." : "Project managers have not shared project documents yet."}</p></div>}

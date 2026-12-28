@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { ImagePlus, Trash2 } from "lucide-react";
 import { db, rpc } from "../../lib/supabase/client";
 import { stripImageMetadata } from "../../lib/exifStrip";
+import styles from "./OrganizationLogo.module.css";
 
 async function organizationLogoType(file: File) {
   if (file.size < 1 || file.size > 2097152) {
@@ -57,7 +58,7 @@ export function OrganizationLogoImage({
     .join("") || "NGO";
 
   return (
-    <div className={`organization-logo organization-logo-${size}`} aria-label={`${name || "Organization"} logo`}>
+    <div className={`${styles.organizationLogo} ${size==="application"?styles.organizationLogoApplication:size==="review"?styles.organizationLogoReview:styles.organizationLogoCard}`} aria-label={`${name || "Organization"} logo`}>
       {url ? <img src={url} alt={`${name || "Organization"} logo`} /> : <span>{initials}</span>}
     </div>
   );
@@ -120,15 +121,15 @@ export function PartnerNgoLogoEditor({
   }
 
   return (
-    <div className="organization-logo-editor">
+    <div className={styles.organizationLogoEditor}>
       <OrganizationLogoImage name={name} path={path} updatedAt={updatedAt} size="application" />
-      <div className="organization-logo-copy">
+      <div className={styles.organizationLogoCopy}>
         <strong>Organization logo</strong>
         <p>Upload your organization&apos;s official logo. It will represent the organization after approval.</p>
         <small>JPG, PNG or WebP · maximum 2 MiB · square or near-square works best.</small>
         {editable && (
-          <div className="organization-logo-actions">
-            <label className="secondary organization-logo-upload">
+          <div className={styles.organizationLogoActions}>
+            <label className={`secondary ${styles.organizationLogoUpload}`}>
               <ImagePlus size={16} />
               {busy ? "Please wait…" : path ? "Replace logo" : "Upload logo"}
               <input
@@ -149,7 +150,7 @@ export function PartnerNgoLogoEditor({
             )}
           </div>
         )}
-        {error && <small className="organization-logo-error" role="alert">{error}</small>}
+        {error && <small className={styles.organizationLogoError} role="alert">{error}</small>}
       </div>
     </div>
   );

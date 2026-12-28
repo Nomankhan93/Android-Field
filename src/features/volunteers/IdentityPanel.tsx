@@ -10,6 +10,7 @@ import {
   type IdentityRecordView,
 } from "../../lib/identityLifecycle";
 import { isDocumentReleased } from "../../lib/documentQuarantine";
+import styles from "./Profile.module.css";
 
 // Identity lifecycle panel (2.45.0 WP-6). Real-ID intake stays OFF: no
 // national ID / CNIC field exists here and no fingerprint is ever sent from
@@ -293,7 +294,7 @@ export function IdentityPanel({
               <h3>Identity review queue</h3>
               {queue.map((q) => (
                 <article className="document-row" key={q.id}>
-                  <div className="document-heading">
+                  <div className={styles.documentHeading}>
                     <div>
                       <strong>
                         {q.subject_type} {q.subject_id.slice(0, 8)}…

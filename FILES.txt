@@ -738,6 +738,7 @@ src/features/assistance/AssistanceLedgerWorkspace.tsx
 src/features/assistance/AssistancePanel.tsx
 src/features/audit/EventList.tsx
 src/features/auth/AccountAccess.tsx
+src/features/auth/Auth.module.css
 src/features/auth/Auth.tsx
 src/features/auth/entryIntent.ts
 src/features/auth/MfaSecurityPanel.tsx
@@ -751,7 +752,9 @@ src/features/finance/fundingRequest.ts
 src/features/finance/ProjectFundingWorkspace.module.css
 src/features/finance/ProjectFundingWorkspace.tsx
 src/features/geography/areaSelection.ts
+src/features/geography/AreaSelector.module.css
 src/features/geography/AreaSelector.tsx
+src/features/geography/GeographyBoundaryManager.module.css
 src/features/geography/GeographyBoundaryManager.tsx
 src/features/geography/GeographyManager.module.css
 src/features/geography/GeographyManager.tsx
@@ -763,21 +766,27 @@ src/features/maps/FieldOperationsMap.module.css
 src/features/maps/FieldOperationsMap.tsx
 src/features/needs/model.tsx
 src/features/needs/NeedDetail.tsx
+src/features/needs/NeedsPanel.module.css
 src/features/needs/NeedsPanel.tsx
 src/features/notifications/notificationAction.ts
+src/features/notifications/Notifications.module.css
 src/features/notifications/Notifications.tsx
 src/features/operations/FieldLanceStaffDashboard.module.css
 src/features/operations/FieldLanceStaffDashboard.tsx
+src/features/operations/TaskCenter.module.css
 src/features/operations/TaskCenter.tsx
 src/features/organizations/MembershipActions.tsx
 src/features/organizations/MembershipForm.tsx
 src/features/organizations/MembershipWorkspace.module.css
+src/features/organizations/NgoOperations.module.css
 src/features/organizations/NgoOperations.tsx
 src/features/organizations/OrganizationDashboard.module.css
 src/features/organizations/OrganizationDashboard.tsx
+src/features/organizations/OrganizationLogo.module.css
 src/features/organizations/OrganizationLogo.tsx
 src/features/organizations/OrganizationSettings.tsx
 src/features/organizations/OrgForm.tsx
+src/features/organizations/PartnerNgoApplication.module.css
 src/features/organizations/PartnerNgoApplication.tsx
 src/features/organizations/PartnerNgoApplicationsReview.module.css
 src/features/organizations/PartnerNgoApplicationsReview.tsx
@@ -787,6 +796,7 @@ src/features/payments/EarningsWorkspace.tsx
 src/features/payments/EWalletWithdrawalWorkspace.tsx
 src/features/payments/FinanceJourney.tsx
 src/features/payments/MockEWalletSandbox.tsx
+src/features/payments/Payments.module.css
 src/features/payments/walletCapabilities.ts
 src/features/payments/WithdrawalOperationsWorkspace.tsx
 src/features/privacy/ConsentRetentionPanel.tsx
@@ -796,6 +806,7 @@ src/features/projects/projectNavigation.ts
 src/features/projects/ProjectOverview.tsx
 src/features/projects/ProjectTeamWorkspace.module.css
 src/features/projects/ProjectTeamWorkspace.tsx
+src/features/projects/ProjectWorkspace.module.css
 src/features/projects/ProjectWorkspace.tsx
 src/features/projects/ProjectWorkspaceHeader.tsx
 src/features/projects/workspacePermissions.ts
@@ -823,6 +834,7 @@ src/features/surveys/SurveyForm.module.css
 src/features/surveys/SurveyForm.tsx
 src/features/surveys/surveyPresentation.ts
 src/features/surveys/SurveyProjectDetail.tsx
+src/features/surveys/SurveyProjectDrafts.module.css
 src/features/surveys/SurveyProjectDrafts.tsx
 src/features/surveys/SurveyProjects.tsx
 src/features/surveys/SurveyResponses.module.css
@@ -842,6 +854,7 @@ src/features/volunteers/Directory.tsx
 src/features/volunteers/Documents.tsx
 src/features/volunteers/ExperiencePanel.tsx
 src/features/volunteers/IdentityPanel.tsx
+src/features/volunteers/Profile.module.css
 src/features/volunteers/ProfileDetailsView.tsx
 src/features/volunteers/ProfileForm.tsx
 src/features/volunteers/ProfilePhoto.tsx
@@ -863,6 +876,7 @@ src/features/workforce/offerRequestIdentity.ts
 src/features/workforce/recruitmentQueries.ts
 src/features/workforce/recruitmentState.ts
 src/features/workforce/ReputationCertificates.tsx
+src/features/workforce/WorkAvailabilitySchedule.module.css
 src/features/workforce/WorkAvailabilitySchedule.tsx
 src/features/workforce/WorkforceMarketplace.module.css
 src/features/workforce/WorkforceMarketplace.tsx

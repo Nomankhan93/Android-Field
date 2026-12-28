@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { db, rpc } from "../../lib/supabase/client";
 import { Experience, Org, text } from "../workforce/model";
+import styles from "./Profile.module.css";
 
 type PlatformExperience = {
   id: string;
@@ -168,7 +169,7 @@ export function ExperiencePanel({
             : "FieldLance survey work updates automatically from your project assignments and reviewed survey responses. Add previous or external work separately below."}
       </p>
       {!organization && (
-        <div className="experience-platform">
+        <div className={styles.experiencePlatform}>
           <div className="panel-title">
             <div>
               <h3>FieldLance verified work</h3>
@@ -188,7 +189,7 @@ export function ExperiencePanel({
                     : "FieldLance recorded";
             return (
               <article className="document-row" key={`poem-${e.id}`}>
-                <div className="document-heading">
+                <div className={styles.documentHeading}>
                   <h3>{e.role_title || "Field Surveyor"}</h3>
                   <span className={"badge " + (e.verified ? "verified" : "pending")}>{statusLabel}</span>
                 </div>
@@ -198,7 +199,7 @@ export function ExperiencePanel({
                   <p>Recorded field areas: {e.field_areas.join(" · ")}</p>
                 )}
                 <p>{e.start_date} – {e.end_date || (e.workflow_status === "in_progress" ? "Present" : e.last_activity_on || "Recorded")}</p>
-                <div className="stats compact-stats">
+                <div className={`stats ${styles.compactStats}`}>
                   <div><small>Submitted</small><strong>{e.submitted_surveys}</strong></div>
                   <div><small>Accepted</small><strong>{e.approved_surveys}</strong></div>
                   <div><small>Correction</small><strong>{e.correction_required_surveys}</strong></div>
@@ -320,7 +321,7 @@ export function ExperiencePanel({
       {busy && <p role="status">Loading…</p>}
       {rows.map((e) => (
         <article className="document-row" key={e.id}>
-          <div className="document-heading">
+          <div className={styles.documentHeading}>
             <h3>{e.role_title}</h3>
             <span
               className={

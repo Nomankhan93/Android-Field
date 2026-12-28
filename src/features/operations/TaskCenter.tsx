@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { AlertTriangle, ArrowRight, CalendarClock, CheckCircle2, CircleDot, ClipboardList, Clock3, Plus, RefreshCw, UserCheck } from "lucide-react";
 import { rpc } from "../../lib/supabase/client";
 import { human } from "../../shared/ui/FormFields";
+import styles from "./TaskCenter.module.css";
 
 type Call = (name: string, args?: Record<string, unknown>) => Promise<unknown>;
 const call = rpc as unknown as Call;
@@ -167,12 +168,12 @@ export function TaskCenter({ mode, organizationId = null, projectId = null, onNa
     ? [["mine", "My Tasks"], ["due_today", "Due Today"], ["overdue", "Overdue"], ["escalated", "Escalated"], ["completed", "Completed"]]
     : [["team", "Team Tasks"], ["mine", "My Tasks"], ["due_today", "Due Today"], ["overdue", "Overdue"], ["escalated", "Escalated"], ["completed", "Completed"]];
 
-  return <section className="task-center" data-personal={mode==="personal"} aria-label="Tasks, SLA and Escalation Center">
-    <section className="task-center-hero">
+  return <section className={styles.taskCenter} data-personal={mode==="personal"} aria-label="Tasks, SLA and Escalation Center">
+    <section className={styles.taskCenterHero}>
       <div>{mode==="personal"?<><h2>Your tasks</h2><p>Open a task to see what needs your attention.</p></>:<><span className="eyebrow">TASKS · SLA · ESCALATIONS</span><h2>Turn operational queues into accountable action.</h2><p>Tasks point back to the authoritative workflow. Completing a task never approves a survey, organization, application, case or withdrawal by itself.</p></>}</div>
-      <div className="task-center-hero-actions">
+      <div className={styles.taskCenterHeroActions}>
         {canCreate && <button className="primary" onClick={() => setCreateOpen((value) => !value)}><Plus size={15} /> {createOpen ? "Close" : "Create task"}</button>}
-        <button className="secondary" disabled={loading} onClick={() => setRevision((value) => value + 1)}><RefreshCw size={15} className={loading ? "task-center-spin" : ""} /> Refresh</button>
+        <button className="secondary" disabled={loading} onClick={() => setRevision((value) => value + 1)}><RefreshCw size={15} className={loading ? styles.taskCenterSpin : ""} /> Refresh</button>
       </div>
     </section>
 
@@ -181,44 +182,44 @@ export function TaskCenter({ mode, organizationId = null, projectId = null, onNa
     {linkedLoading && <p role="status">Loading linked task…</p>}
     {linkedError && <p role="alert" className="notice error">{linkedError}</p>}
 
-    <section className="task-center-metrics">
+    <section className={styles.taskCenterMetrics}>
       <Metric icon={<ClipboardList size={18} />} label="Active tasks" value={metrics.active} />
       <Metric icon={<Clock3 size={18} />} label="Overdue" value={metrics.overdue} />
       <Metric icon={<AlertTriangle size={18} />} label="Escalated" value={metrics.escalated} />
       <Metric icon={<CircleDot size={18} />} label="Urgent" value={metrics.urgent} />
     </section>
 
-    {createOpen && canCreate && <form className="task-center-create" onSubmit={(event) => { event.preventDefault(); void createTask(event.currentTarget); }}>
-      <div className="task-center-section-heading"><div><span className="eyebrow">MANUAL TASK</span><h3>Create operational follow-up</h3><p>Use manual tasks for coordination only. Source workflow decisions stay in their original module.</p></div></div>
-      <div className="task-center-form-grid">
+    {createOpen && canCreate && <form className={styles.taskCenterCreate} onSubmit={(event) => { event.preventDefault(); void createTask(event.currentTarget); }}>
+      <div className={styles.taskCenterSectionHeading}><div><span className="eyebrow">MANUAL TASK</span><h3>Create operational follow-up</h3><p>Use manual tasks for coordination only. Source workflow decisions stay in their original module.</p></div></div>
+      <div className={styles.taskCenterFormGrid}>
         <label className="field">Title<input name="title" minLength={3} maxLength={180} required /></label>
         <label className="field">Priority<select name="priority" defaultValue="normal"><option value="low">Low</option><option value="normal">Normal</option><option value="high">High</option><option value="urgent">Urgent</option></select></label>
         <label className="field">Due date & time<input name="due_at" type="datetime-local" /></label>
-        <label className="field task-center-checkbox"><span>Assignment</span><span><input name="assign_to_me" type="checkbox" /> Assign to me</span></label>
+        <label className={`field ${styles.taskCenterCheckbox}`}><span>Assignment</span><span><input name="assign_to_me" type="checkbox" /> Assign to me</span></label>
       </div>
       <label className="field">Description<textarea name="description" maxLength={4000} /></label>
       <button className="primary" disabled={busy === "create"}>{busy === "create" ? "Creating…" : "Create task"}</button>
     </form>}
 
-    <nav className="task-center-tabs" aria-label="Task queue views">
+    <nav className={styles.taskCenterTabs} aria-label="Task queue views">
       {tabs.map(([key, label]) => <button key={key} className={view === key ? "active" : ""} onClick={() => setView(key)}>{label}</button>)}
     </nav>
 
-    <section className="task-center-list">
-      {loading && <p className="task-center-loading">Loading authorized tasks…</p>}
-      {!loading && displayRows.map((task) => <article id={`task-${task.id}`} className={`task-center-card ${task.overdue ? "overdue" : ""} ${initialTaskId===task.id ? "route-focus" : ""}`} key={task.id}>
+    <section className={styles.taskCenterList}>
+      {loading && <p className={styles.taskCenterLoading}>Loading authorized tasks…</p>}
+      {!loading && displayRows.map((task) => <article id={`task-${task.id}`} className={`${styles.taskCenterCard} ${task.overdue ? "overdue" : ""} ${initialTaskId===task.id ? styles.routeFocus : ""}`} key={task.id}>
         {initialTaskId===task.id && <p className="notice">Linked task · shown independently of queue filters</p>}
-        <div className="task-center-card-top">
+        <div className={styles.taskCenterCardTop}>
           <div><span className="eyebrow">{task.sla_label || human(task.task_type)}</span><h3>{task.title}</h3><p>{task.description || "Operational follow-up"}</p></div>
-          <div className="task-center-badges"><span className={`task-priority ${task.priority}`}>{human(task.priority)}</span><span className={`task-status ${task.status}`}>{human(task.status)}</span>{task.escalation_level > 0 && <span className="task-escalation">Escalation L{task.escalation_level}</span>}</div>
+          <div className={styles.taskCenterBadges}><span className={`${styles.taskPriority} ${task.priority}`}>{human(task.priority)}</span><span className={`${styles.taskStatus} ${task.status}`}>{human(task.status)}</span>{task.escalation_level > 0 && <span className={styles.taskEscalation}>Escalation L{task.escalation_level}</span>}</div>
         </div>
-        <div className="task-center-meta-grid">
+        <div className={styles.taskCenterMetaGrid}>
           <Meta icon={<CalendarClock size={14} />} label={task.overdue ? "Overdue since" : "Due"} value={dateTime(task.due_at)} />
           <Meta icon={<UserCheck size={14} />} label="Assigned" value={task.assignee_name || task.assigned_role || "Unassigned team queue"} />
           <Meta icon={<CircleDot size={14} />} label="Organization" value={task.organization_name || "FieldLance"} />
           <Meta icon={<ClipboardList size={14} />} label="Project" value={task.project_title || "—"} />
         </div>
-        <div className="task-center-card-actions">
+        <div className={styles.taskCenterCardActions}>
           {task.source_page !== "Task Center" && <button className="secondary" onClick={() => onNavigate(task.source_page)}>Open source <ArrowRight size={13} /></button>}
           {!task.assigned_to && ["open", "in_progress"].includes(task.status) && <button className="secondary" disabled={Boolean(busy)} onClick={() => void act(task, "assign_to_me")}>Assign to me</button>}
           {task.status === "open" && <button className="secondary" disabled={Boolean(busy)} onClick={() => void act(task, "start")}>Start</button>}
@@ -226,15 +227,15 @@ export function TaskCenter({ mode, organizationId = null, projectId = null, onNa
           {task.status === "completed" && mode !== "personal" && <button className="secondary" disabled={Boolean(busy)} onClick={() => void act(task, "reopen")}>Reopen</button>}
         </div>
       </article>)}
-      {!loading && !error && !displayRows.length && <div className="task-center-empty"><CheckCircle2 size={24} /><h3>{mode==="personal"&&view==="mine"?"No active tasks":"No tasks in this view"}</h3><p>{mode==="personal"?(view==="mine"?"You’re all caught up. New tasks will appear here when you need to act.":"No tasks match this view."):"When an authorized workflow needs action, FieldLance will surface it here with its SLA and source link."}</p></div>}
+      {!loading && !error && !displayRows.length && <div className={styles.taskCenterEmpty}><CheckCircle2 size={24} /><h3>{mode==="personal"&&view==="mine"?"No active tasks":"No tasks in this view"}</h3><p>{mode==="personal"?(view==="mine"?"You’re all caught up. New tasks will appear here when you need to act.":"No tasks match this view."):"When an authorized workflow needs action, FieldLance will surface it here with its SLA and source link."}</p></div>}
     </section>
   </section>;
 }
 
 function Metric({ icon, label, value }: { icon: ReactNode; label: string; value: number }) {
-  return <article className="task-center-metric"><span>{icon}</span><div><strong>{value}</strong><small>{label}</small></div></article>;
+  return <article className={styles.taskCenterMetric}><span>{icon}</span><div><strong>{value}</strong><small>{label}</small></div></article>;
 }
 
 function Meta({ icon, label, value }: { icon: ReactNode; label: string; value: string }) {
-  return <div className="task-center-meta"><span>{icon}</span><div><small>{label}</small><strong>{value}</strong></div></div>;
+  return <div className={styles.taskCenterMeta}><span>{icon}</span><div><small>{label}</small><strong>{value}</strong></div></div>;
 }

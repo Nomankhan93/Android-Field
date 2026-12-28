@@ -85,7 +85,7 @@ await ok('Task Center supports exact entity routes and focus', async () => {
   assert.match(routes, /page === "Task Center" && entityKind === "task"/);
   assert.match(tasks, /initialTaskId/);
   assert.match(tasks, /id=\{`task-\$\{task\.id\}`\}/);
-  assert.match(tasks, /route-focus/);
+  assert.match(tasks, /routeFocus/); // CSS Phase 3 module class
   assert.match(shell, /browserRoute\.entityKind === "task"/);
 });
 

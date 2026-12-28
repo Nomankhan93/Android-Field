@@ -1,0 +1,13 @@
+/* Moved from global CSS in Phase 3 (2026-12-27): single-feature rules,
+   declarations unchanged, shared classes referenced via :global. */
+.projectSelfService{margin:20px 0 28px;padding:20px;border:1px solid var(--poem-line);border-radius:var(--poem-radius);background:#fbfcfd}
+.projectSelfService>:global(.panel-title){align-items:flex-start}
+.projectDraftList{display:grid;gap:10px;margin:16px 0}
+.projectDraftEditor{margin:20px 0 4px;padding:20px;border:1px solid var(--poem-line);border-radius:var(--poem-radius);background:#fff}
+.projectDraftEditor>legend{padding:0 8px;font-weight:700;color:var(--poem-navy)}
+@media(max-width:640px){.projectSelfService{padding:16px}}
+@media(max-width:640px){.projectSelfService>:global(.panel-title){align-items:stretch;flex-direction:column}}
+@media(max-width:640px){.projectSelfService>:global(.panel-title) button{width:100%}}
+@media(max-width:640px){.projectDraftEditor{padding:16px}}
+@media(max-width:640px){.projectDraftEditor :global(.actions){flex-direction:column}}
+@media(max-width:640px){.projectDraftEditor :global(.actions) button{width:100%}}

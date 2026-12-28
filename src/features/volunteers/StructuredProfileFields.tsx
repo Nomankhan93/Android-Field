@@ -16,6 +16,7 @@ import {
   splitEducation,
   type ReferenceEntry,
 } from "./profileStructure";
+import styles from "./Profile.module.css";
 
 type Update = (key: string, value: string) => void;
 
@@ -50,33 +51,33 @@ function SearchableMultiSelect({
     setOther("");
   }
   return (
-    <fieldset className="structured-field multi-select-field">
+    <fieldset className={`${styles.structuredField} multi-select-field`}>
       <legend>{label}</legend>
       <input
-        className="multi-select-search"
+        className={styles.multiSelectSearch}
         value={query}
         onChange={(e) => setQuery(e.target.value)}
         placeholder={`Search ${label.toLowerCase()}`}
         maxLength={80}
       />
-      <div className="choice-grid" role="group" aria-label={label}>
+      <div className={styles.choiceGrid} role="group" aria-label={label}>
         {filtered.map((option) => (
-          <label className="choice-item" key={option}>
+          <label className={styles.choiceItem} key={option}>
             <input type="checkbox" checked={selected.includes(option)} onChange={() => toggle(option)} />
             <span>{option}</span>
           </label>
         ))}
       </div>
       {selected.length > 0 && (
-        <div className="selected-chips" aria-label={`Selected ${label.toLowerCase()}`}>
+        <div className={styles.selectedChips} aria-label={`Selected ${label.toLowerCase()}`}>
           {selected.map((item) => (
-            <button type="button" className="chip" key={item} onClick={() => toggle(item)} aria-label={`Remove ${item}`}>
+            <button type="button" className={styles.chip} key={item} onClick={() => toggle(item)} aria-label={`Remove ${item}`}>
               {item} ×
             </button>
           ))}
         </div>
       )}
-      <div className="other-inline">
+      <div className={styles.otherInline}>
         <input value={other} onChange={(e) => setOther(e.target.value)} placeholder="Other" maxLength={100} />
         <button type="button" className="secondary" onClick={addOther}>Add other</button>
       </div>
@@ -92,12 +93,12 @@ function PreferredAreas({ rows, value, onChange }: { rows: Geo[]; value: string;
   const pendingRow = pending ? rows.find((g) => g.id === pending) : null;
   const canAdd = pendingRow?.kind === "district" || pendingRow?.kind === "taluka";
   return (
-    <fieldset className="structured-field preferred-areas">
+    <fieldset className={`${styles.structuredField} ${styles.preferredAreas}`}>
       <legend>Preferred work areas</legend>
       <p>Select one or more Districts or Taluka / Tehsil / Subdivisions where you are willing to work.</p>
       {legacy && <div className="notice">Legacy preferred-area note preserved: {legacy}. Add structured areas below to replace it.</div>}
       <GeographyPicker rows={rows} value={pending} onChange={setPending} />
-      <div className="actions compact-actions">
+      <div className={`actions ${styles.compactActions}`}>
         <button
           type="button"
           className="secondary"
@@ -108,9 +109,9 @@ function PreferredAreas({ rows, value, onChange }: { rows: Geo[]; value: string;
         </button>
       </div>
       {selectedRows.length > 0 && (
-        <div className="selected-area-list">
+        <div className={styles.selectedAreaList}>
           {selectedRows.map((geo) => (
-            <div className="selected-area" key={geo.id}>
+            <div className={styles.selectedArea} key={geo.id}>
               <span>{geographyPath(geo.id, rows).map((g) => g.name).join(" / ")}</span>
               <button type="button" className="link" onClick={() => onChange(encodePreferredAreaIds(ids.filter((id) => id !== geo.id)))}>Remove</button>
             </div>
@@ -130,11 +131,11 @@ function ReferencesEditor({ value, onChange }: { value: string; onChange: (value
     save(rows.map((row) => row.id === id ? { ...row, [key]: nextValue } : row));
   }
   return (
-    <fieldset className="structured-field references-editor">
+    <fieldset className={`${styles.structuredField} references-editor`}>
       <legend>References</legend>
       <p>Add up to three professional or community references. Provide only contacts who agreed to be listed.</p>
       {rows.map((row, index) => (
-        <article className="reference-card" key={row.id}>
+        <article className={styles.referenceCard} key={row.id}>
           <div className="panel-title">
             <h3>Reference {index + 1}</h3>
             <button type="button" className="link" onClick={() => save(rows.filter((item) => item.id !== row.id))}>Remove</button>
@@ -167,7 +168,7 @@ export function StructuredProfileFields({
   const education = splitEducation(details.education);
   return (
     <>
-      <fieldset className="structured-field">
+      <fieldset className={styles.structuredField}>
         <legend>Education</legend>
         <div className="form-grid">
           <label className="field">

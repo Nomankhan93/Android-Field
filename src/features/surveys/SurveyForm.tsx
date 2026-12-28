@@ -381,7 +381,7 @@ export function SurveyForm({
         <div className={styles.content}>
           <fieldset className={styles.fieldset} disabled={busy || request.saving || request.uncertain || !hydrated}>
             <div className={styles.section} data-survey-section="consent" hidden={currentStep !== "consent"}>
-              <section className="consent-notice">
+              <section className={styles.consentNotice}>
                 <h4 tabIndex={-1}>Consent before collection</h4>
                 <p className="preserve-lines">{project.consent_notice}</p>
                 <p>Purpose: {project.purpose} · Version: {project.consent_version}</p>
@@ -402,9 +402,9 @@ export function SurveyForm({
                   </select>
                 </label>
                 {showRepresentative ? (
-                  <div className="representative-fields">{representativeFields}</div>
+                  <div className={styles.representativeFields}>{representativeFields}</div>
                 ) : (
-                  <details className="representative-fields">
+                  <details className={styles.representativeFields}>
                     <summary>Add a guardian / representative if applicable</summary>
                     {representativeFields}
                   </details>

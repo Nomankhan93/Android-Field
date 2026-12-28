@@ -41,3 +41,16 @@ The script captures the unauthenticated landing/auth screen at desktop
   identical (the token is only consumed by authenticated workspace
   modules, and the deleted classes were unused), while the computed
   `--fl-space-5` reports `20px`.
+
+## Phase 3 record (2026-12-27)
+
+- Baseline captured at remote main `92027d2` (PR #25) with a dummy
+  Supabase env; after Phase 3 the landing/auth screenshots are
+  byte-identical at desktop and mobile widths, `--fl-space-5` still
+  computes to `20px`.
+- Computed-style spot checks (padding/background/display/etc.) on
+  moved lazy classes (notification-card, project-workspace,
+  ngo-review-card, finance-card, task-center-card, auth-card,
+  worker-schedule-list, profile-photo-frame) identical before/after.
+- Initial CSS 144,608 B → 95,947 B raw, 26,378 → 18,549 B gzip.
+- Logged-in workspaces remain not screenshot-covered (see Limits).

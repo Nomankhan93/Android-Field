@@ -1,5 +1,6 @@
 import { Building2, CalendarDays, ChevronLeft, UserRound } from "lucide-react";
 import { Button, StatusBadge, type SemanticTone } from "../../components/ui/FieldLanceUI";
+import styles from "./ProjectWorkspace.module.css";
 
 export type ProjectLifecycleStage = "setup" | "recruitment" | "field-delivery" | "review" | "completion";
 
@@ -56,12 +57,12 @@ export function deriveProjectLifecycleStage(project: ProjectWorkspaceIdentity | 
 
 export function ProjectLifecycleStrip({ stage }: { stage: ProjectLifecycleStage }) {
   const activeIndex = lifecycle.findIndex((item) => item.id === stage);
-  return <div className="project-lifecycle" aria-label={`Project lifecycle: ${lifecycle[activeIndex]?.label || "current stage"}`}>
+  return <div className={styles.projectLifecycle} aria-label={`Project lifecycle: ${lifecycle[activeIndex]?.label || "current stage"}`}>
     <ol>
       {lifecycle.map((item, index) => {
         const state = index < activeIndex ? "complete" : index === activeIndex ? "current" : "upcoming";
         return <li key={item.id} className={state} aria-current={state === "current" ? "step" : undefined}>
-          <span className="project-lifecycle-marker" aria-hidden="true">{index + 1}</span>
+          <span className={styles.projectLifecycleMarker} aria-hidden="true">{index + 1}</span>
           <span>{item.label}</span>
         </li>;
       })}
@@ -85,19 +86,19 @@ export function ProjectWorkspaceHeader({
   onBack: () => void;
 }) {
   return <>
-    <header className="project-identity-header">
-      <div className="project-identity-main">
-        <div className="project-identity-title-row">
+    <header className={styles.projectIdentityHeader}>
+      <div className={styles.projectIdentityMain}>
+        <div className={styles.projectIdentityTitleRow}>
           <h2 title={project.title}>{project.title}</h2>
           {project.status && <StatusBadge tone={projectStatusTone(project.status)}>{displayValue(project.status)}</StatusBadge>}
         </div>
-        <div className="project-identity-meta" aria-label="Project details">
+        <div className={styles.projectIdentityMeta} aria-label="Project details">
           {organizationName && <span><Building2 size={15} aria-hidden="true" />{organizationName}</span>}
           {(project.startDate || project.endDate) && <span><CalendarDays size={15} aria-hidden="true" />{project.startDate || "—"} → {project.endDate || "—"}</span>}
           {projectRole && <span><UserRound size={15} aria-hidden="true" />{displayValue(projectRole)}</span>}
         </div>
       </div>
-      <Button variant="secondary" disabled={navigating} onClick={onBack} className="project-identity-back">
+      <Button variant="secondary" disabled={navigating} onClick={onBack} className={styles.projectIdentityBack}>
         <ChevronLeft size={17} aria-hidden="true" />
         Back to projects
       </Button>

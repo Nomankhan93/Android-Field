@@ -30,6 +30,7 @@ import {
   waitMs,
   type AuthAttemptScope,
 } from "../../lib/authAbuseControls";
+import styles from "./Auth.module.css";
 type WorkspaceEntryIntent = "volunteer" | "ngo";
 
 type EntryCopy = {
@@ -75,9 +76,9 @@ function PasswordInput({
   helper?: string;
 }) {
   return (
-    <div className="field auth-password-field">
+    <div className={`field ${styles.authPasswordField}`}>
       <label htmlFor={id}>{label}</label>
-      <div className="password-input">
+      <div className={styles.passwordInput}>
         <input
           id={id}
           name={name}
@@ -88,7 +89,7 @@ function PasswordInput({
         />
         <button
           type="button"
-          className="password-toggle"
+          className={styles.passwordToggle}
           onClick={onToggle}
           aria-label={visible ? `Hide ${label.toLowerCase()}` : `Show ${label.toLowerCase()}`}
           aria-pressed={visible}
@@ -283,29 +284,29 @@ export function Auth({
         ] as const;
 
   return (
-    <div className="auth-shell auth-shell-premium">
-      <section className="auth-story" aria-label="FieldLance account benefits">
+    <div className={`${styles.authShell} ${styles.authShellPremium}`}>
+      <section className={styles.authStory} aria-label="FieldLance account benefits">
         <FieldLanceBrand variant="wordmark" />
-        <div className="auth-story-main">
+        <div className={styles.authStoryMain}>
           <span className="eyebrow">FIELD OPPORTUNITIES • REAL EARNINGS • REAL IMPACT</span>
           <h1>{entryCopy[entry].storyHeading}</h1>
           <p>{entryCopy[entry].storyBody}</p>
-          <div className="auth-points">
+          <div className={styles.authPoints}>
             {storyPoints.map(([Icon, text]) => (
               <span key={text}><Icon />{text}</span>
             ))}
           </div>
         </div>
-        <small className="auth-story-footer">© {new Date().getFullYear()} FieldLance</small>
+        <small className={styles.authStoryFooter}>© {new Date().getFullYear()} FieldLance</small>
       </section>
 
-      <section className="auth-form">
-        <div className="auth-card">
-          <div className="mobile-auth-brand"><FieldLanceBrand variant="compact" /></div>
+      <section className={styles.authForm}>
+        <div className={styles.authCard}>
+          <div className={styles.mobileAuthBrand}><FieldLanceBrand variant="compact" /></div>
           <span className="eyebrow">WELCOME TO FieldLance</span>
 
           {!recovery && mode === "signup" && (
-            <div className="auth-entry-tabs" role="tablist" aria-label="Choose FieldLance workspace">
+            <div className={styles.authEntryTabs} role="tablist" aria-label="Choose FieldLance workspace">
               {(Object.keys(entryCopy) as WorkspaceEntryIntent[]).map((value) => (
                 <button
                   type="button"
@@ -322,7 +323,7 @@ export function Auth({
           )}
 
           <h2>{heading}</h2>
-          <p className="auth-description">{description}</p>
+          <p className={styles.authDescription}>{description}</p>
 
           {error && <div role="alert" className="notice error">{error}</div>}
           {message && <div role="status" className="notice success">{message}</div>}
@@ -366,7 +367,7 @@ export function Auth({
             )}
 
             {mode === "login" && (
-              <div className="auth-inline-action">
+              <div className={styles.authInlineAction}>
                 <button type="button" className="link" onClick={() => switchMode("forgot")}>
                   Forgot password?
                 </button>
@@ -382,7 +383,7 @@ export function Auth({
               </label>
             </div>
 
-            <button className="primary wide auth-primary-action" disabled={busy}>
+            <button className={`primary ${styles.wide} ${styles.authPrimaryAction}`} disabled={busy}>
               {busy
                 ? "Please wait…"
                 : mode === "signup"
@@ -398,7 +399,7 @@ export function Auth({
 
           {mode === "login" ? (
             (
-              <div className="auth-bottom">
+              <div className={styles.authBottom}>
                 <span>{entry === "ngo" ? "Representing an organization?" : "New to FieldLance?"}</span>{" "}
                 <button type="button" onClick={() => switchMode("signup")}>
                   Create an account
@@ -408,7 +409,7 @@ export function Auth({
           ) : (
             <button
               type="button"
-              className="link auth-back-link"
+              className={`link ${styles.authBackLink}`}
               onClick={() => {
                 switchMode("login");
                 if (recoveryRequested) done();
@@ -418,7 +419,7 @@ export function Auth({
             </button>
           )}
 
-          <div className="auth-account-note">
+          <div className={styles.authAccountNote}>
             <Info size={16} aria-hidden="true" />
             <span>One FieldLance account can access multiple authorized workspaces.</span>
           </div>

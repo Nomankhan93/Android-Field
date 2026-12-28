@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Row } from "../../shared/legacyTypes";
 import { Select } from "../../shared/ui/FormFields";
+import styles from "./Auth.module.css";
 export function AccountAccess({
   account,
   busy,
@@ -14,7 +15,7 @@ export function AccountAccess({
     [status, setStatus] = useState(account.status);
   return (
     <form
-      className="account-row"
+      className={styles.accountRow}
       onSubmit={(e) => {
         e.preventDefault();
         save(role, status);

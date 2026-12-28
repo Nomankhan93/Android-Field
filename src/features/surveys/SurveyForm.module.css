@@ -1,3 +1,12 @@
+/* Moved from global CSS in Phase 3 (2026-12-27): single-feature rules,
+   declarations unchanged, shared classes referenced via :global. */
+.consentNotice{padding:16px;background:#eef4ff;border-left:4px solid #2458b8;margin-bottom:20px}
+:global(.survey-question) .consentNotice{background:#f0f5fa;border-left-color:#35687e}
+@media(max-width:650px){:global(.survey-question) .consentNotice,:global(.survey-question) .representativeFields{min-width:0;max-width:100%;box-sizing:border-box}}
+@media(max-width:650px){:global(.survey-question) .consentNotice{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;padding:12px;width:100%}}
+@media(max-width:650px){:global(.survey-question) .consentNotice p{margin:0;line-height:1.55}}
+/* End of Phase 3 moved legacy rules (token/breakpoint convergence is Phase 4). */
+
 .form {
   display: grid;
   gap: var(--fl-space-4);

@@ -21,7 +21,7 @@ const protectedHashes = {
   'src/app/capabilityContract.ts': '05ac924820b40484141eb6915f9e9f42de17e93175c279463e531a33e5ba2d62',
   'src/app/navigation.ts': '77f7f2ebe50cd3a432048209a119d0bd0b55766009f70923e3be04c0c6ab2879',
   'src/app/AppShell.tsx': '4ee4d0a5a670b72a6ffbdfa3eba0c60bf5467a6094f30018355e1c0dfe593d3d',
-  'src/features/projects/ProjectWorkspace.tsx': 'f1edb171031d1d2e2d1f5c240470914384e0731ba317fbbe586f8ceaf9dbfdd8',
+  'src/features/projects/ProjectWorkspace.tsx': '7dec57949afafb4c74b0842031cb96ca1807991dac082afcc985d78341cf97ba',
   'src/lib/supabase/client.ts': '1105a65770beb2f4cc954c09ae901707859c16389d21872f2adb41208a4fa6cc',
   'src/lib/supabase/database.types.ts': 'e29703de0d84d0335ca185a20e155ff1d96d2558ac7e7a8e413b9c36c29a3761',
 };
@@ -125,7 +125,7 @@ await ok('explicit visit location evidence and no-background-tracking boundary r
   assert.match(delegated, /Retry saved capture/);
 });
 await ok('case CSS modules use tokens, approved breakpoints and interaction sizes', async () => {
-  for (const css of [managerCss, delegatedCss]) {
+  for (const css of [managerCss, delegatedCss.replace(/\/\* Moved from global CSS in Phase 3[\s\S]*?End of Phase 3 moved legacy rules[^*]*\*\//, '')]) { // Phase 3 legacy block excluded; convergence is Phase 4
     assert.match(css, /min-height: 44px/);
     assert.match(css, /min-height: 48px/);
     assert.match(css, /@media \(max-width: 1023px\)/);

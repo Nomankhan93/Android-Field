@@ -1,0 +1,63 @@
+/* Moved from global CSS in Phase 3 (2026-12-27): single-feature rules,
+   declarations unchanged, shared classes referenced via :global. */
+.taskCenter{display:grid;gap:18px}
+.taskCenterHero{display:flex;align-items:flex-start;justify-content:space-between;gap:20px;padding:24px 26px;border:1px solid var(--fieldlance-line);border-radius:var(--fieldlance-radius-lg);background:#fff;box-shadow:var(--fieldlance-shadow)}
+.taskCenterHero h2{margin:5px 0 5px;font-size:22px;letter-spacing:-.025em}
+.taskCenterHero p{max-width:780px;margin:0;color:var(--fieldlance-muted);font-size:13px;line-height:1.5}
+.taskCenterHeroActions{display:flex;flex-wrap:wrap;gap:8px}
+.taskCenterHeroActions button{display:inline-flex;align-items:center;gap:7px}
+.taskCenterMetrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.taskCenterMetric{display:grid;grid-template-columns:auto 1fr;gap:10px;align-items:center;padding:15px 16px;border:1px solid var(--fieldlance-line);border-radius:12px;background:#fff;box-shadow:0 4px 18px #071a3208}
+.taskCenterMetric>span{display:grid;place-items:center;width:36px;height:36px;border-radius:10px;background:#eef6ff;color:var(--fieldlance-blue)}
+.taskCenterMetric strong{display:block;color:var(--fieldlance-ink);font-size:21px;line-height:1}
+.taskCenterMetric small{display:block;margin-top:4px;color:var(--fieldlance-muted);font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.04em}
+.taskCenterTabs{display:flex;gap:5px;overflow:auto;padding:5px;border:1px solid var(--fieldlance-line);border-radius:12px;background:#eef3f8}
+.taskCenterTabs button{min-width:max-content;flex:1;padding:9px 12px;border:0;border-radius:8px;background:transparent;color:#607287;font-size:12px;font-weight:650}
+.taskCenterTabs button:global(.active){background:#fff;color:var(--fieldlance-blue);box-shadow:0 3px 10px #071a3210}
+.taskCenterList{display:grid;gap:12px}
+.taskCenterCard{display:grid;gap:14px;padding:18px;border:1px solid var(--fieldlance-line);border-radius:13px;background:#fff;box-shadow:0 5px 22px #071a3208}
+.taskCenterCard:global(.overdue){border-left:4px solid #d97706}
+.taskCenterCardTop{display:flex;align-items:flex-start;justify-content:space-between;gap:18px}
+.taskCenterCardTop h3{margin:4px 0 4px;color:var(--fieldlance-ink);font-size:17px}
+.taskCenterCardTop p{max-width:760px;margin:0;color:var(--fieldlance-muted);font-size:12px;line-height:1.5}
+.taskCenterBadges{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:6px}
+.taskPriority,.taskStatus,.taskEscalation{display:inline-flex;align-items:center;min-height:26px;padding:4px 8px;border-radius:999px;font-size:10px;font-weight:750}
+.taskPriority:global(.low){background:#f1f5f9;color:#64748b}
+.taskPriority:global(.normal){background:#eaf3fb;color:#28638e}
+.taskPriority:global(.high){background:#fff3d6;color:#9a6200}
+.taskPriority:global(.urgent){background:#fdeaea;color:#b42318}
+.taskStatus{background:#f1f5f9;color:#5c6d7d}
+.taskStatus:global(.in_progress){background:#eaf3fb;color:#1e6b9f}
+.taskStatus:global(.completed){background:#e9f7ef;color:#13734b}
+.taskEscalation{background:#fff0e5;color:#b45309}
+.taskCenterMetaGrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;padding:12px;border:1px solid #e6edf3;border-radius:10px;background:#f9fbfd}
+.taskCenterMeta{display:grid;grid-template-columns:auto minmax(0,1fr);gap:7px;align-items:start}
+.taskCenterMeta>span{display:grid;place-items:center;width:27px;height:27px;border-radius:8px;background:#fff;color:#607d97}
+.taskCenterMeta small{display:block;color:#8794a4;font-size:9px;text-transform:uppercase;letter-spacing:.04em}
+.taskCenterMeta strong{display:block;margin-top:2px;overflow-wrap:anywhere;color:#41576c;font-size:11px;line-height:1.35}
+.taskCenterCardActions{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px}
+.taskCenterCardActions button{display:inline-flex;align-items:center;gap:6px}
+.taskCenterCreate{display:grid;gap:14px;padding:20px;border:1px solid var(--fieldlance-line);border-radius:13px;background:#fff;box-shadow:0 5px 22px #071a3208}
+.taskCenterSectionHeading h3{margin:4px 0 3px;font-size:18px}
+.taskCenterSectionHeading p{margin:0;color:var(--fieldlance-muted);font-size:12px}
+.taskCenterFormGrid{display:grid;grid-template-columns:2fr 1fr 1.2fr 1fr;gap:12px}
+.taskCenterCheckbox>span:last-child{display:flex;align-items:center;gap:7px;min-height:42px;padding:0 12px;border:1px solid var(--fieldlance-line);border-radius:8px;background:#fff;color:#4d6073;font-size:12px}
+.taskCenterCheckbox input{width:auto}
+.taskCenterEmpty{display:grid;place-items:center;gap:7px;padding:34px;border:1px dashed #cfdae4;border-radius:13px;background:#f9fbfd;text-align:center;color:#617386}
+.taskCenterEmpty h3{margin:0;color:var(--fieldlance-ink);font-size:16px}
+.taskCenterEmpty p{max-width:620px;margin:0;font-size:12px}
+.taskCenterLoading{margin:0;padding:14px;border:1px solid var(--fieldlance-line);border-radius:10px;background:#fff;color:var(--fieldlance-muted);font-size:12px}
+.taskCenterSpin{animation:fieldlance-spin .8s linear infinite}
+@media(max-width:900px){.taskCenterMetrics{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:900px){.taskCenterMetaGrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:900px){.taskCenterFormGrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:620px){.taskCenterHero,.taskCenterCardTop{flex-direction:column}}
+@media(max-width:620px){.taskCenterHeroActions{width:100%}}
+@media(max-width:620px){.taskCenterHeroActions button{flex:1;justify-content:center}}
+@media(max-width:620px){.taskCenterCardActions{justify-content:stretch}}
+@media(max-width:620px){.taskCenterCardActions button{flex:1;justify-content:center}}
+@media(max-width:620px){.taskCenterFormGrid{grid-template-columns:1fr}}
+@media(max-width:420px){.taskCenterMetrics,.taskCenterMetaGrid{grid-template-columns:1fr}}
+.routeFocus{scroll-margin-block:110px;outline:3px solid #2e7d73;outline-offset:3px;box-shadow:0 12px 30px #173d3a1f}
+@media(max-width:650px){.taskCenter[data-personal="true"] .taskCenterHero{padding:14px}}
+@media(max-width:650px){.taskCenter[data-personal="true"] .taskCenterMetrics{order:10;grid-template-columns:repeat(2,minmax(0,1fr))}}

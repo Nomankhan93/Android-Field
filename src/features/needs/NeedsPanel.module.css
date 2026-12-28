@@ -1,0 +1,6 @@
+/* Moved from global CSS in Phase 3 (2026-12-27): single-feature rules,
+   declarations unchanged, shared classes referenced via :global. */
+.needsPanel{border-top:1px solid #cbd5e1;margin:1.5rem 0;padding-top:1rem}
+.needsPanel fieldset{border:0;padding:0;min-width:0}
+.needsPanel summary{cursor:pointer;padding:.65rem 0;font-weight:600}
+.needsPanel p{overflow-wrap:anywhere}

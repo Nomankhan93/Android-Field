@@ -355,7 +355,7 @@ export function SurveyProjectDetail({
           <p>Application required, then application review, formal offer and worker acceptance. A selected application or invitation does not activate collection.</p>
           {openRecruitment && <Button type="button" variant="secondary" onClick={openRecruitment}>Open recruitment and offers</Button>}
           {assignments.map((assignment) => (
-            <div className="share-row" key={assignment.user_id}>
+            <div className={styles.shareRow} key={assignment.user_id}>
               <span>
                 {assignment.user_id} · {contracts.some((contract) => contract.user_id === assignment.user_id)
                   ? assignment.active

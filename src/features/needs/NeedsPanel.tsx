@@ -3,6 +3,7 @@ import { db, rpc } from "../../lib/supabase/client";
 import { categories, Need, pending, states, T, title, val } from "./model";
 import { NeedDetail } from "./NeedDetail";
 import { Pager } from "../../components/ui/Pager";
+import styles from "./NeedsPanel.module.css";
 export function NeedsPanel({
   projectId,
   personId,
@@ -139,7 +140,7 @@ export function NeedsPanel({
   }
   return (
     <section
-      className="needs-panel"
+      className={styles.needsPanel}
       aria-label={personId ? "Person needs" : "Project needs overview"}
     >
       <h3>{personId ? "Needs and follow-up" : "Project needs overview"}</h3>

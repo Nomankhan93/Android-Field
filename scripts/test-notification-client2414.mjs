@@ -5,7 +5,7 @@ import ts from 'typescript';
 import React from 'react';
 import {create,act} from 'react-test-renderer';
 const require=createRequire(import.meta.url);
-function load(file,mocks={}){const module={exports:{}};const code=ts.transpileModule(readFileSync(file,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,jsx:ts.JsxEmit.ReactJSX,esModuleInterop:true}}).outputText;new Function('require','module','exports',code)(name=>name in mocks?mocks[name]:require(name),module,module.exports);return module.exports;}
+function load(file,mocks={}){const module={exports:{}};const code=ts.transpileModule(readFileSync(file,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,jsx:ts.JsxEmit.ReactJSX,esModuleInterop:true}}).outputText;new Function('require','module','exports',code)(name=>name in mocks?mocks[name]:name.endsWith('.module.css')?new Proxy({},{get:(_,k)=>String(k)}):require(name) /* CSS Phase 3: stub feature CSS modules */,module,module.exports);return module.exports;}
 globalThis.IS_REACT_ACT_ENVIRONMENT=true;
 globalThis.window=new EventTarget();Object.assign(window,{setTimeout,clearTimeout,setInterval,clearInterval});
 Object.defineProperty(globalThis,'navigator',{value:{onLine:true},configurable:true});

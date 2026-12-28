@@ -5,6 +5,7 @@ import { GeographyPicker } from "../geography/GeographyPicker";
 import { type Geo } from "../geography/model";
 import { StructuredProfileFields } from "./StructuredProfileFields";
 import { ProfilePhoto } from "./ProfilePhoto";
+import styles from "./Profile.module.css";
 
 export const fields = [
   ["full_name", "Full name"],
@@ -45,7 +46,7 @@ export function ProfileForm({
   const update = (key: string, value: string) => setD((current: Row) => ({ ...current, [key]: value }));
   return (
     <section className="panel detail">
-      <div className="profile-editor-header">
+      <div className={styles.profileEditorHeader}>
         <ProfilePhoto
           userId={profile.user_id}
           name={d.full_name || "Volunteer"}
@@ -54,7 +55,7 @@ export function ProfileForm({
           owner
           onChanged={onPhotoChanged}
         />
-        <div className="profile-editor-heading">
+        <div className={styles.profileEditorHeading}>
           <div className="panel-title">
             <h2>My volunteer profile</h2>
             <span className={"badge " + profile.status}>

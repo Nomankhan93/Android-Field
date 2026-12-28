@@ -22,7 +22,7 @@ const protectedHashes = {
   'src/app/capabilityContract.ts': '05ac924820b40484141eb6915f9e9f42de17e93175c279463e531a33e5ba2d62',
   'src/features/projects/workspacePermissions.ts': 'ab5ec24668bb14a01561610f16a008e1a819ff02fd1879ba268e49f207d99fd7',
   'src/features/projects/projectNavigation.ts': '4108763147b73ad7ddd969711d6b270270941cabfffca7c83c9da512b51104b7',
-  'src/features/workforce/WorkAvailabilitySchedule.tsx': '1f54c9458fef27c46d7df7245fae9e82c986da9227aa27ae4d86d820e52675be',
+  'src/features/workforce/WorkAvailabilitySchedule.tsx': '0e743c3f39d890f123f5be38ce10cd6403931ab75806c045af672a4ad9e2ad2e',
   'src/features/workforce/recruitmentQueries.ts': '8592b68b8cb7a1937bb3864475434888583b73ef7bb9a8df1d2d8a82aefb0aea',
   'src/features/workforce/recruitmentState.ts': 'd684d63a14ed3dac5c376106d303b0b00833b931debd909a113c45e46db677ac',
   'src/features/workforce/WorkforceMarketplace.tsx': '9790c58b813fa587253c81bcb7b2f7c89cd2358bcd5b8e597c5f09899f1dd30e',

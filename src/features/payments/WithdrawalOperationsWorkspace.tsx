@@ -2,6 +2,7 @@ import {useCallback,useEffect,useMemo,useState,type FormEvent} from 'react';
 import {Badge} from '../../shared/ui/FormFields';
 import {EmptyState} from '../../components/ui/WorkflowOverview';
 import {rpc} from '../../lib/supabase/client';
+import styles from "./Payments.module.css";
 
 type Provider='jazzcash'|'easypaisa';
 type Status='requested'|'approved'|'processing'|'succeeded'|'failed'|'reversed'|'cancelled';
@@ -52,13 +53,13 @@ export function WithdrawalOperationsWorkspace(){
   const countBy=(value:Status)=>queueRows.filter(row=>row.status===value).length;
   const amountBy=(values:Status[])=>money(queueRows.filter(row=>values.includes(row.status)).reduce((sum,row)=>sum+Number(row.amount||0),0));
   const attentionCount=countBy('requested')+countBy('approved')+countBy('processing')+countBy('failed')+(reconciliation?.needs_review||0);
-  return <section className="ewallet-workspace finance-operations-workspace">
-    <header className="finance-hero"><div><span className="eyebrow">FIELDLANCE FINANCE</span><h2>Payout operations</h2><p>Review withdrawal requests, enforce payout controls, record provider settlement and reconcile every payout back to its reserved payable allocations.</p></div><div className="actions"><Badge value="manual + mock"/><button className="secondary" disabled={busy||loading} onClick={refresh}>Refresh queue</button></div></header>
-    <div className="finance-metric-grid">
-      <article className="finance-metric"><span>1</span><div><small>Requested</small><strong>{countBy('requested')}</strong><p>PKR {amountBy(['requested'])} awaiting review</p></div></article>
-      <article className="finance-metric"><span>2</span><div><small>Approved / processing</small><strong>{countBy('approved')+countBy('processing')}</strong><p>PKR {amountBy(['approved','processing'])} in payout flow</p></div></article>
-      <article className="finance-metric"><span>3</span><div><small>Failed</small><strong>{countBy('failed')}</strong><p>Released earnings need operator review</p></div></article>
-      <article className="finance-metric"><span>!</span><div><small>Finance attention</small><strong>{attentionCount}</strong><p>{reconciliation?.needs_review||0} reconciliation issue{reconciliation?.needs_review===1?'':'s'}</p></div></article>
+  return <section className={`${styles.ewalletWorkspace} ${styles.financeOperationsWorkspace}`}>
+    <header className={styles.financeHero}><div><span className="eyebrow">FIELDLANCE FINANCE</span><h2>Payout operations</h2><p>Review withdrawal requests, enforce payout controls, record provider settlement and reconcile every payout back to its reserved payable allocations.</p></div><div className="actions"><Badge value="manual + mock"/><button className="secondary" disabled={busy||loading} onClick={refresh}>Refresh queue</button></div></header>
+    <div className={styles.financeMetricGrid}>
+      <article className={styles.financeMetric}><span>1</span><div><small>Requested</small><strong>{countBy('requested')}</strong><p>PKR {amountBy(['requested'])} awaiting review</p></div></article>
+      <article className={styles.financeMetric}><span>2</span><div><small>Approved / processing</small><strong>{countBy('approved')+countBy('processing')}</strong><p>PKR {amountBy(['approved','processing'])} in payout flow</p></div></article>
+      <article className={styles.financeMetric}><span>3</span><div><small>Failed</small><strong>{countBy('failed')}</strong><p>Released earnings need operator review</p></div></article>
+      <article className={styles.financeMetric}><span>!</span><div><small>Finance attention</small><strong>{attentionCount}</strong><p>{reconciliation?.needs_review||0} reconciliation issue{reconciliation?.needs_review===1?'':'s'}</p></div></article>
     </div>
     <div className="notice"><strong>Manual settlement:</strong> FieldLance can pay a verified JazzCash/Easypaisa wallet through the provider app/portal, then record the real external transaction reference here. The system posts the existing payable allocations and finance bridge automatically; balances are never edited manually.</div>
     {error&&<p className="notice error" role="alert">{error}</p>}{notice&&<p className="notice success" role="status">{notice}</p>}
@@ -74,12 +75,12 @@ export function WithdrawalOperationsWorkspace(){
     </section>}
 
     <section className="panel detail"><div className="panel-title"><div><span className="eyebrow">RECONCILIATION</span><h3>Provider ↔ payable ↔ finance</h3></div><Badge value={`${reconciliation?.needs_review||0} need review`}/></div>
-      <div className="stats ewallet-stats"><article className="stat"><div>Matched</div><b>{reconciliation?.matched||0}</b></article><article className="stat"><div>Needs review</div><b>{reconciliation?.needs_review||0}</b></article></div>
+      <div className={`stats ${styles.ewalletStats}`}><article className="stat"><div>Matched</div><b>{reconciliation?.matched||0}</b></article><article className="stat"><div>Needs review</div><b>{reconciliation?.needs_review||0}</b></article></div>
       <p>A matched settlement has the same withdrawal allocation total, payment/reversal events and payable-to-finance bridge links.</p>
     </section>
 
     <section className="panel detail"><div className="panel-title"><div><span className="eyebrow">OPERATIONS QUEUE</span><h3>JazzCash & Easypaisa withdrawals</h3></div><div className="actions"><button className="secondary" disabled={busy||loading} onClick={refresh}>Refresh</button></div></div>
-      <div className="finance-filter-pills" aria-label="Withdrawal status quick filters">{['','requested','approved','processing','failed','succeeded'].map(value=><button type="button" key={value||'all'} className={status===value?'active':''} onClick={()=>setStatus(value)}>{value?humanStatus(value):'All'}<span>{value?queueRows.filter(row=>row.status===value).length:queue?.count||0}</span></button>)}</div>
+      <div className={styles.financeFilterPills} aria-label="Withdrawal status quick filters">{['','requested','approved','processing','failed','succeeded'].map(value=><button type="button" key={value||'all'} className={status===value?'active':''} onClick={()=>setStatus(value)}>{value?humanStatus(value):'All'}<span>{value?queueRows.filter(row=>row.status===value).length:queue?.count||0}</span></button>)}</div>
       <div className="form-grid">
         <label className="field">Status<select value={status} onChange={e=>setStatus(e.target.value)}><option value="">All statuses</option>{['requested','approved','processing','succeeded','failed','reversed','cancelled'].map(v=><option key={v}>{v}</option>)}</select></label>
         <label className="field">Provider<select value={provider} onChange={e=>setProvider(e.target.value)}><option value="">All providers</option><option value="jazzcash">JazzCash</option><option value="easypaisa">Easypaisa</option></select></label>

@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { db, rpc } from "../../lib/supabase/client";
 import { stripImageMetadata } from "../../lib/exifStrip";
+import styles from "./Profile.module.css";
 
 function photoType(file: File) {
   if (file.size < 1 || file.size > 2097152) throw Error("Choose a JPG or PNG image up to 2 MiB.");
@@ -106,13 +107,13 @@ export function ProfilePhoto({
     .join("") || "V";
 
   return (
-    <div className="profile-photo-block">
-      <div className="profile-photo-frame" aria-label={`${name || "Volunteer"} profile photo`}>
+    <div className={styles.profilePhotoBlock}>
+      <div className={styles.profilePhotoFrame} aria-label={`${name || "Volunteer"} profile photo`}>
         {url ? <img src={url} alt={`${name || "Volunteer"} profile`} /> : <span>{initials}</span>}
       </div>
       {owner && (
-        <div className="profile-photo-actions">
-          <label className="secondary photo-upload-button">
+        <div className={styles.profilePhotoActions}>
+          <label className={`secondary ${styles.photoUploadButton}`}>
             {busy ? "Please wait…" : photoPath ? "Change photo" : "Upload photo"}
             <input
               type="file"
@@ -132,7 +133,7 @@ export function ProfilePhoto({
           )}
         </div>
       )}
-      {error && <small className="photo-error">{error}</small>}
+      {error && <small className={styles.photoError}>{error}</small>}
     </div>
   );
 }

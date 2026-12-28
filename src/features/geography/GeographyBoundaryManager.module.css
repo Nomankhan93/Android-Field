@@ -1,0 +1,11 @@
+/* Moved from global CSS in Phase 3 (2026-12-27): single-feature rules,
+   declarations unchanged, shared classes referenced via :global. */
+.geographyBoundaryManager{margin:18px 0;padding:14px 16px;border:1px solid #d9e5eb;border-radius:12px;background:#f8fbfd}
+.geographyBoundaryManager>summary{display:flex;align-items:center;gap:7px;cursor:pointer;color:#29485f;font-size:12px;font-weight:750}
+.geographyBoundaryManager>p{color:#687b8c;font-size:10px;line-height:1.55}
+.geographyBoundaryManager form{margin-top:12px}
+.geographyBoundaryJson{min-height:220px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:10px!important;white-space:pre}
+.geographyBoundaryRemove{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:10px;padding-top:12px;border-top:1px solid #e1e9ee}
+.geographyBoundaryRemove button{display:inline-flex;align-items:center;gap:6px}
+@media(max-width:650px){.geographyBoundaryRemove{grid-template-columns:1fr}}
+@media(max-width:650px){.geographyBoundaryRemove button{width:100%;justify-content:center}}

@@ -75,21 +75,21 @@ await ok('grouped desktop navigation preserves the approved section map', async 
   assert.match(source, /label: "Impact", ids: \["cases"\]/);
   assert.match(source, /label: "Administration", ids: \["finance", "governance", "documents", "activity"\]/);
   assert.match(source, /<SectionNav groups=\{groupedTabs\}/);
-  assert.match(read('src/styles/fieldlance-2420.css'), /\.project-workspace-grouped-nav\{display:grid/);
+  assert.match(read('src/features/projects/ProjectWorkspace.module.css'), /\.projectWorkspaceGroupedNav\{display:grid/); // CSS Phase 3 lazy module
 });
 
 await ok('mobile Project Section uses the 2.42.0 section and bottom-sheet primitives', async () => {
   const workspace = read('src/features/projects/ProjectWorkspace.tsx');
   const ui = read('src/components/ui/FieldLanceUI.tsx');
-  const css = read('src/styles/fieldlance-2420.css');
+  const css = read('src/features/projects/ProjectWorkspace.module.css'); // CSS Phase 3 lazy module
   assert.match(workspace, /<MobileSectionPicker/);
   assert.match(workspace, /label="Project section" disabled=\{navigating\} presentation="sheet"/);
   assert.doesNotMatch(workspace, /project-workspace-tabs/);
   assert.match(ui, /presentation\?: "select" \| "sheet"/);
   assert.match(ui, /<BottomSheet open=\{open\} title=\{label\}/);
   assert.match(ui, /<h3>\{group\.label\}<\/h3>/);
-  assert.match(css, /\.project-workspace-navigation\{display:none\}\.project-workspace-mobile-navigation\{display:block/);
-  assert.match(css, /\.fl-mobile-section-trigger\{[^}]*min-height:48px/);
+  assert.match(css, /\.projectWorkspaceNavigation\{display:none\}[\s\S]*?\.projectWorkspaceMobileNavigation\{display:block/);
+  assert.match(read('src/styles/fieldlance-2420.css'), /\.fl-mobile-section-trigger\{[^}]*min-height:48px/);
   assert.doesNotMatch(css.match(/@media\(max-width:700px\)\{[\s\S]*?\n\}/)?.[0] || '', /project-workspace-tabs/);
 });
 
@@ -119,13 +119,9 @@ await ok('lifecycle context is display-only and declines to fabricate an unknown
 });
 
 await ok('2.42.1-r1 enforces lifecycle typography floor and token-only Project Workspace colors', async () => {
-  const css = read('src/styles/fieldlance-2420.css');
-  const shellStart = css.indexOf('/* Project workspace shell:');
-  assert.ok(shellStart >= 0);
-  const shellCss = css.slice(shellStart, css.indexOf('/* Existing ActionDialog', shellStart));
-  assert.match(shellCss, /\.project-lifecycle-marker\{[^}]*font-size:12px/);
-  const mobile = shellCss.match(/@media\(max-width:700px\)\{[\s\S]*?\n\}/)?.[0] || '';
-  assert.match(mobile, /\.project-lifecycle li\{[^}]*font-size:12px/);
+  const shellCss = read('src/features/projects/ProjectWorkspace.module.css'); // CSS Phase 3 lazy module
+  assert.match(shellCss, /\.projectLifecycleMarker\{[^}]*font-size:12px/);
+  assert.match(shellCss, /@media\(max-width:700px\)\{\.projectLifecycle li\{[^}]*font-size:12px/);
   for (const color of ['#fbfdff','#dbeafe','#f8fbff','#bfdbfe']) assert.equal(shellCss.toLowerCase().includes(color), false, color);
   assert.match(shellCss, /color-mix\(in srgb,var\(--fl-primary-soft\)/);
   assert.match(shellCss, /color-mix\(in srgb,var\(--fl-primary\)/);

@@ -9,7 +9,7 @@ async function ok(name, fn) {
 }
 
 const auth = readFileSync('src/features/auth/Auth.tsx', 'utf8');
-const css = readFileSync('src/styles/design-system.css', 'utf8');
+const css = readFileSync('src/features/auth/Auth.module.css', 'utf8'); // CSS Phase 3: auth rules moved to feature module
 const tokens = readFileSync('src/styles/tokens.css', 'utf8');
 
 await ok('auth keeps one login and two public signup choices', async () => {
@@ -31,7 +31,7 @@ await ok('authentication controls are concise and accessible', async () => {
   assert.match(auth, /Create account/);
   assert.match(auth, /: \"Sign in\"/);
   assert.match(auth, /Forgot password\?/);
-  assert.match(auth, /password-toggle/);
+  assert.match(auth, /passwordToggle/);
   assert.match(auth, /EyeOff/);
   assert.match(auth, /role="tablist"/);
   assert.match(auth, /aria-selected/);
@@ -43,15 +43,15 @@ await ok('premium auth styling uses a 43 57 split enterprise primary and white f
   assert.match(tokens, /--fieldlance-blue: #0a78d8/i);
     assert.match(tokens, /--fieldlance-emerald: #00b96f/i);
     assert.match(tokens, /--fieldlance-navy: #071a32/i);
-  assert.match(css, /\.auth-shell-premium input\{[^}]*background:#fff/);
-  assert.match(css, /auth-account-note/);
-  assert.match(css, /auth-primary-action/);
+  assert.match(css, /\.authShellPremium input\{[^}]*background:#fff/);
+  assert.match(css, /authAccountNote/);
+  assert.match(css, /authPrimaryAction/);
 });
 
 await ok('mobile auth keeps compact brand context instead of squeezing desktop split view', async () => {
   assert.match(css, /@media\(max-width:800px\)/);
-  assert.match(css, /\.auth-shell-premium\{display:block/);
-  assert.match(css, /\.auth-story-main h1[^}]*display:none/);
+  assert.match(css, /\.authShellPremium\{display:block/);
+  assert.match(css, /\.authStoryMain h1[^}]*display:none/);
 });
 
 console.log(`\n${passed} FieldLance 2.13.2 authentication experience scenarios passed.`);
